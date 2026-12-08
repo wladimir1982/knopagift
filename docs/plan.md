@@ -1,0 +1,203 @@
+# KnopaGift — project plan
+
+_Last updated: 2026-12-08. Decisions here change only through a new [ADR](adr/README.md)._
+
+## 1. Goal and context
+
+KnopaGift is an online shop for Anastasiia Sydorovska's handmade products, for retail customers and companies, with online payment from the first release. It is also a full-stack portfolio project: from idea to production.
+
+**What the 2026 market test showed**
+
+- Dried-flower bouquets: no demand.
+- "Nitka i Sosna" Christmas catalog with e-mail outreach: ~1,500 e-mails, ~18 positive replies, 2 corporate orders.
+- Allegro and Etsy: a few orders for Christmas sets.
+- Craft fairs: plush toys sell well.
+- Facebook page: occasional posts, low reach.
+
+**Conclusion:** the site does not replace these channels; it becomes their hub. Outreach e-mails, Facebook, QR codes at fairs and on business cards lead to the site; products from the site are later synced to Allegro and Etsy.
+
+**Brand story.** Knopa is the puppy Anastasiia had chosen and paid for before the landlord forbade pets. The puppy never came home; the name became the brand. Knopa and Persyk, the ginger cat brought from Odesa, are the mascots: illustrations, About page, empty cart, 404.
+
+**Success looks like**
+
+- First paid online orders from retail customers.
+- First corporate request through the on-site calculator instead of a PDF.
+- Anastasiia adds and edits products from her phone without help.
+- Lighthouse 90+ on mobile; WCAG 2.2 AA.
+- A public repository worth showing: ADRs, Storybook, tests, CI/CD.
+
+## 2. Decisions so far
+
+| Topic | Decision |
+| --- | --- |
+| Brand | KnopaGift for the whole range; "Nitka i Sosna" stays as the Christmas collection name |
+| First release | Full shop with on-site payment, plus a section for companies |
+| Storefront locales | PL (default), EN, UK at launch; DE next; FR, IT based on analytics; no Russian |
+| Admin locale | Ukrainian |
+| Repository language | English for all code, docs, issues and PRs |
+| Shipping | Poland first; infrastructure EU-ready; EU enabled after an accountant confirms how the VAT exemption (ZW) and OSS apply |
+| Admin | Usable on any device; responsive PWA |
+| Stack | Next.js storefront + Vite React admin + NestJS API, TypeScript throughout |
+| Repository | Public on GitHub |
+| Budget | €10–25 per month plus domain |
+| Deadlines | None; quality, responsiveness and scalability first |
+| Design | Done by us; original, no template look |
+| 360° photos | Buy a turntable; shoot flagship products |
+
+## 3. Architecture
+
+```text
+ Customer (browser, any device)          Anastasiia (phone or PC, PWA)
+              │                                      │
+              ▼                                      ▼
+   ┌───────────────────────┐            ┌───────────────────────┐
+   │ apps/web · Next.js    │            │ apps/admin · Vite     │
+   │ SSR, SEO, PL/EN/UK    │            │ React, PWA, Ukrainian │
+   └───────────┬───────────┘            └───────────┬───────────┘
+               └──── packages/ui · api-client · config ────┘
+                                  │ REST + OpenAPI
+                                  ▼
+                    ┌───────────────────────────┐
+                    │ apps/api · NestJS         │
+                    │ catalog, orders, B2B,     │
+                    │ content, media            │
+                    └─────┬──────────┬──────────┬┘
+                          ▼          ▼          ▼
+                    PostgreSQL  Cloudflare R2  External services
+                                (media, CDN)   Stripe/P24, InPost,
+                                               Resend, Claude API,
+                                               Telegram
+```
+
+A modular monolith, no microservices. A new feature is a new NestJS module plus pages in `web` or `admin`. The apps never touch the database directly; the client is generated from the API's OpenAPI description.
+
+| Layer | Technologies (final choice in ADRs) |
+| --- | --- |
+| Storefront `apps/web` | Next.js App Router, React, TypeScript, next-intl, Motion, GSAP |
+| Admin `apps/admin` | Vite, React, TanStack Router, TanStack Query, React Hook Form + Zod, PWA |
+| API `apps/api` | NestJS, OpenAPI / Swagger, Prisma or Drizzle |
+| Database | PostgreSQL |
+| Shared packages | `packages/ui` + Storybook, `packages/api-client` (orval), `packages/config` |
+| Quality | Vitest, Playwright, ESLint, Prettier, commitlint, gitleaks |
+| Infrastructure | Docker, GitHub Actions, Coolify, Cloudflare |
+
+## 4. Product data model
+
+Category, collection and availability are three independent axes: _what it is_, _what it is for_, _how you get it_. Final schema in ADR-005.
+
+| Entity | Key fields | Purpose |
+| --- | --- | --- |
+| Category | name, slug, parent (max 2 levels) | What it is: toys → amigurumi, ornaments, car accessories, pet textiles |
+| Collection | name, season, active dates | What it is for: Christmas, Easter, wedding, First Communion, corporate; many-to-many |
+| Product | status, availability, price, lead time, tags | The product card |
+| ProductTranslation | locale, name, description, SEO fields | One row per locale |
+| ProductImage | order, primary, alt text, 360° set or 3D model | Phone photos, resized automatically |
+| Variant | colour, size, own price, stock | Variants of one product |
+| PersonalizationOption | type (text, choice, logo file), limits | Name on an angel, hair colour, logo |
+| PriceTier | min quantity, unit price | B2B price steps, minimum order |
+| InterestRequest | product, e-mail, locale, date | "I want this": demand counter |
+| Order / OrderItem | status, payment, shipping, name and price snapshot | Orders do not change when products do |
+| Quote (B2B) | company, quantity, logo, status, PDF | Quote requests from companies |
+
+**Availability**
+
+| Type | Customer sees | Example |
+| --- | --- | --- |
+| `in_stock` | "Buy", N in stock | Ready Christmas sets |
+| `one_of_a_kind` | "Buy"; after sale "Sold" + "Make one like it" | A unique sewn cat doll |
+| `made_to_order` | "Order", ready in X days | Angel with a name |
+| `on_request` | "I want this" instead of "Buy"; collects e-mails | Car-window cats with custom prints |
+
+**Lifecycle:** draft → published → hidden → archived. Only drafts can be deleted; published products are archived because orders reference them.
+
+**Listing:** a "Show more" button that updates `?page=N`; every page is reachable on its own for SEO; filters and sorting live in the URL. Search: PostgreSQL full-text first, Meilisearch later.
+
+## 5. Localisation
+
+- Locale in the URL: `/pl/…`, `/en/…`, `/uk/…` with `hreflang`.
+- Locale resolution: cookie (manual choice) → browser language (`Accept-Language`) → Polish.
+- Automatic redirect only from `/`, never for crawlers.
+- Locale is never taken from geolocation; geolocation only suggests shipping country and currency.
+- Locale, shipping country and currency (PLN, EUR) are independent settings.
+- Polish is mandatory: product information for Polish consumers must be in Polish.
+- Translations in admin: Anastasiia writes in Ukrainian, AI drafts PL/EN, she reviews and saves. Locales nobody on the team reads (DE) need a separate review decision.
+
+## 6. Design
+
+"Wow" in two or three signature moments; everything else calm and fast. Cart and checkout are boringly reliable.
+
+- **Art direction from the craft, not from trends:** yarn, kraft paper, boxes, thread textures instead of glassy gradients.
+- **Signature motifs:** the button (_knopa_), a thread that stitches the page together on scroll, the mascots Knopa and Persyk.
+- **Fonts** must cover Polish (ą ę ł ż) and Cyrillic (ї є ґ); sources: Fontshare, Google Fonts.
+
+| Tool | Use |
+| --- | --- |
+| Motion | Component animation, gestures |
+| GSAP + ScrollTrigger | Scroll scenes: parallax, the thread, collection reveals |
+| Lenis | Smooth scrolling |
+| View Transitions API | Product photo "flies" from card to product page |
+
+Required: `prefers-reduced-motion` and Core Web Vitals budgets.
+
+| Level | Where | Tools |
+| --- | --- | --- |
+| 360° spin | Most products | Turntable, 24–36 photos, own viewer |
+| 3D model or Gaussian splat | 3–5 flagship products | Polycam or KIRI Engine, `<model-viewer>` or React Three Fiber |
+| 3D scene on the home page | One signature moment | React Three Fiber, lighter fallback for weak phones |
+| Angel configurator | Personalization | Layered 2D images, live colour changes |
+
+**Process:** moodboard (Awwwards, Godly, Mobbin) → 2–3 art-direction prototypes → design tokens → components in Storybook.
+
+## 7. Infrastructure
+
+| What | Service | Approx. cost |
+| --- | --- | --- |
+| DNS, CDN, protection | Cloudflare | free |
+| Photos, 360° sets, 3D models | Cloudflare R2 | free up to 10 GB, no egress fees |
+| web + admin + api + PostgreSQL | Hetzner VPS + Coolify (Docker) | ~€5–9 / month |
+| Database backups | Daily to R2 | ~0 |
+| Customer e-mail | Resend | free up to 3,000 e-mails / month |
+| Errors | Sentry | free tier |
+| Analytics | Plausible or Umami (cookie-free) | €0–9 / month |
+| CI/CD | GitHub Actions | free for public repositories |
+| AI descriptions and translations | Claude API | cents per product |
+| Domain | knopagift (.pl / .com / .eu) | ~PLN 10–60 / year |
+
+Alternative for the database: managed Neon (ADR-008). Payments: Stripe or PayU / Przelewy24 (ADR-009). Shipping: InPost, plus an aggregator for the EU (ADR-010). Invoices: check whether Systim has an API. New-order notifications to Anastasiia via a Telegram bot.
+
+## 8. ADRs to hold
+
+See [adr/README.md](adr/README.md) for the list and status. ADR-001…004 come first: they gate the monorepo skeleton.
+
+## 9. Epics
+
+Tracked as issues with sub-issues; no dates — an epic starts when the previous one closes.
+
+1. **[E0 Foundation](https://github.com/wladimir1982/knopagift/issues/1)** — repository, board, process, ADR-001…004, monorepo skeleton, CI, Claude Code setup.
+2. **[E1 Design](https://github.com/wladimir1982/knopagift/issues/2)** — moodboard, art direction, logo and mascots, tokens, Storybook.
+3. **[E2 Catalog and admin](https://github.com/wladimir1982/knopagift/issues/3)** — data model, admin sign-in, product CRUD, photo upload, translations.
+4. **[E3 Storefront](https://github.com/wladimir1982/knopagift/issues/4)** — home, catalog, product page, search, PL/EN/UK, SEO, "I want this", About.
+5. **[E4 Checkout](https://github.com/wladimir1982/knopagift/issues/5)** — cart, payment, InPost, e-mails, orders in admin, Telegram, legal pages.
+6. **[E5 B2B](https://github.com/wladimir1982/knopagift/issues/6)** — price-tier calculator, logo upload, quote request, PDF.
+7. **[E6 Launch](https://github.com/wladimir1982/knopagift/issues/7)** — production server, domain, backups, monitoring, content, audits.
+8. **[E7 Growth](https://github.com/wladimir1982/knopagift/issues/8)** — configurator, 360°/3D, AI descriptions, Allegro/Etsy sync, Systim invoices, German, reviews, newsletter.
+
+## 10. Open questions and risks
+
+**Questions**
+
+- How the VAT exemption (ZW) combines with sales to consumers in other EU countries (EUR 10,000 threshold, OSS) — for the accountant before EU shipping opens.
+- Does Systim offer an API for automatic invoices?
+- Claude Code in IntelliJ: Claude subscription or pay-per-token API?
+- Who reviews translations in languages we do not read (DE, FR, IT)?
+
+**Risks**
+
+| Risk | Mitigation |
+| --- | --- |
+| No deadlines, so the project drifts | Small tasks, `main` always working, every epic ends with something visible |
+| Visual effects slow the site on phones | Performance budget in ADR-013, lighter fallback, Lighthouse in CI |
+| Licensed characters (e.g. Minions) | Never listed; rule in the publishing checklist |
+| Public repository and secrets | gitleaks, GitHub push protection, no real customer data in code |
+| Uneven photo quality | One shooting style, turntable, automatic image processing |
+| Admin too complex for Anastasiia | Test each admin screen with her on her phone before merging |
