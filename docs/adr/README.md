@@ -1,0 +1,32 @@
+# Architecture decision records
+
+An ADR records one significant decision: the context, the options we weighed, what we chose and what follows from it. We write one when a choice is hard to reverse, affects several parts of the system, or was argued about.
+
+## Process
+
+1. Open an issue with the **Architecture decision** template (label `type: adr`).
+2. Copy [`template.md`](template.md) to `NNNN-short-title.md` (next free number, four digits).
+3. Fill it in with status **Proposed** and open a PR; discussion happens in the PR.
+4. On agreement, set status to **Accepted** and merge.
+5. To change an accepted decision, write a new ADR that **supersedes** it. Accepted ADRs are never rewritten.
+
+## Index
+
+| ADR | Decision | Status | Issue |
+| --- | --- | --- | --- |
+| 0001 | Monorepo tooling | Proposed (not written) | [#11](https://github.com/wladimir1982/knopagift/issues/11) |
+| 0002 | Storefront rendering strategy | Proposed (not written) | [#12](https://github.com/wladimir1982/knopagift/issues/12) |
+| 0003 | Admin application | Proposed (not written) | [#13](https://github.com/wladimir1982/knopagift/issues/13) |
+| 0004 | API contract | Proposed (not written) | [#14](https://github.com/wladimir1982/knopagift/issues/14) |
+| 0005 | Data model and ORM | Not started | — |
+| 0006 | Authentication | Not started | — |
+| 0007 | Localisation | Not started | — |
+| 0008 | Hosting and database | Not started | — |
+| 0009 | Payments | Not started | — |
+| 0010 | Shipping | Not started | — |
+| 0011 | Images and media | Not started | — |
+| 0012 | Styling and design system | Not started | — |
+| 0013 | Animation and 3D, performance budget | Not started | — |
+| 0014 | Client state | Not started | — |
+| 0015 | Testing strategy | Not started | — |
+| 0016 | Monitoring and analytics | Not started | — |

@@ -1,0 +1,44 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Builds and caches
+dist/
+build/
+out/
+.next/
+.turbo/
+.cache/
+coverage/
+storybook-static/
+*.tsbuildinfo
+
+# Test output
+playwright-report/
+test-results/
+
+# Environment and secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Logs
+*.log
+npm-debug.log*
+pnpm-debug.log*
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# IDE (shared settings may be committed deliberately later)
+.idea/
+.vscode/*
+!.vscode/extensions.json
+*.iml
+
+# Claude Code: personal settings stay local
+.claude/settings.local.json

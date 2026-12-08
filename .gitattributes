@@ -1,0 +1,20 @@
+# Normalise line endings: LF in the repository, regardless of OS (we develop on Windows and deploy on Linux).
+* text=auto eol=lf
+
+# Windows-only scripts keep CRLF
+*.bat text eol=crlf
+*.cmd text eol=crlf
+*.ps1 text eol=crlf
+
+# Binary files
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.avif binary
+*.gif binary
+*.ico binary
+*.glb binary
+*.woff binary
+*.woff2 binary
+*.pdf binary

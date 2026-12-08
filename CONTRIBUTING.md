@@ -1,0 +1,62 @@
+# Contributing
+
+How work moves from an idea to `main`. The process is small on purpose: one owner, one reviewer, every change traceable.
+
+## Language
+
+- Everything in the repository is in **English**: code, comments, commit messages, issues, pull requests, docs.
+- Product content is translated (PL, EN, UK); the admin UI is in Ukrainian. Those strings live in translation files, not in code.
+
+## Roles
+
+| Who | Role |
+| --- | --- |
+| @wladimir1982 | Product owner and reviewer. Approves opening every pull request and every merge. |
+| Claude (cloud session) | Architect and reviewer: plan, ADRs, issues, PR reviews, design prototypes. |
+| Claude Code (IntelliJ) | Implementation in branches; runs the apps and tests locally. |
+
+Shared memory lives in the repository, not in chats: [`docs/plan.md`](docs/plan.md), [`docs/adr/`](docs/adr/README.md) and `CLAUDE.md`.
+
+## Workflow (GitHub Flow)
+
+1. Pick an issue in **Ready** on the project board.
+2. Branch from `main`: `<type>/<issue-number>-<short-slug>`, for example `feat/42-product-list` or `chore/9-repository-foundation`.
+3. Commit in small steps (see below). Lint, typecheck and tests pass locally.
+4. When the task is done, ask the owner: *"Issue #N is ready — may I open the PR?"*
+5. **Only after approval**, open a PR using the template, with `Closes #N`.
+6. CI must be green. Review together; discuss decisions in the PR.
+7. Squash-merge into `main`. The issue closes automatically.
+
+`main` is always deployable. Nobody pushes to `main` directly.
+
+## Commits
+
+[Conventional Commits](https://www.conventionalcommits.org/):
+
+```text
+<type>(<scope>): <summary in imperative mood>
+```
+
+- **Types:** `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `build`, `ci`, `chore`, `revert`
+- **Scopes:** `web`, `admin`, `api`, `ui`, `config`, `infra`, `docs`, `deps`
+- Example: `feat(admin): upload product photos from the camera`
+
+## Definition of Done
+
+A task is done when:
+
+- [ ] The acceptance criteria in the issue are met.
+- [ ] Code is typed (no `any` without a comment explaining why) and passes lint.
+- [ ] Tests cover the new behaviour (unit; e2e for user flows).
+- [ ] User-facing text exists in every enabled locale (PL, EN, UK; admin in UK).
+- [ ] It works on a phone and on desktop, in Chrome, Firefox and Safari.
+- [ ] It is accessible: keyboard, screen-reader labels, contrast (WCAG 2.2 AA).
+- [ ] Docs and ADRs are updated when behaviour or a decision changed.
+
+## Decisions
+
+A choice that is hard to reverse, affects several parts, or that we argued about gets an ADR. Copy [`docs/adr/template.md`](docs/adr/template.md), open it as a PR, discuss, merge when accepted.
+
+## Secrets
+
+Never commit secrets or real customer data. Configuration goes in `.env` (ignored); every variable is documented in `.env.example`.
