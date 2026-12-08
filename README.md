@@ -14,7 +14,8 @@ Knopa was the name of a puppy Anastasiia had already chosen and paid for — unt
 
 - **Storefront** in Polish, English and Ukrainian: catalog, product pages with 360° views, personalization (names on angels, colours, company logos), cart and checkout with BLIK, Przelewy24 and cards, InPost delivery.
 - **B2B**: quantity price tiers, logo upload, quote requests with an automatic PDF.
-- **Admin** in Ukrainian, built as a PWA for the phone: products, photos straight from the camera, translations, orders.
+- **Admin** in Ukrainian, built as a PWA for the phone: products, photos and videos straight from the camera, translations, orders.
+- **Craft fairs**: plan fairs and deadlines, record sales at the stand from the phone, compare which fairs and products earn the most.
 - **Demand signals**: "I want this" on archived or on-request items, so new production follows real interest.
 
 ## Planned architecture
