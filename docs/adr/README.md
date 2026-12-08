@@ -16,7 +16,7 @@ An ADR records one significant decision: the context, the options we weighed, wh
 | --- | --- | --- | --- |
 | [0001](0001-monorepo-tooling.md) | Monorepo tooling: pnpm workspaces + Turborepo | Accepted | [#11](https://github.com/wladimir1982/knopagift/issues/11) |
 | [0002](0002-storefront-rendering.md) | Storefront rendering: cached by default, revalidated on events | Accepted | [#12](https://github.com/wladimir1982/knopagift/issues/12) |
-| 0003 | Admin application | Proposed (not written) | [#13](https://github.com/wladimir1982/knopagift/issues/13) |
+| [0003](0003-admin-application.md) | Admin application: separate Vite + React SPA, PWA | Accepted | [#13](https://github.com/wladimir1982/knopagift/issues/13) |
 | 0004 | API contract | Proposed (not written) | [#14](https://github.com/wladimir1982/knopagift/issues/14) |
 | 0005 | Data model and ORM | Not started | — |
 | 0006 | Authentication | Not started | — |
@@ -24,7 +24,7 @@ An ADR records one significant decision: the context, the options we weighed, wh
 | 0008 | Hosting and database | Not started | — |
 | 0009 | Payments | Not started | — |
 | 0010 | Shipping | Not started | — |
-| 0011 | Images and media | Not started | — |
+| 0011 | Images and video: processing, limits, uploads | Not started | — |
 | 0012 | Styling and design system | Not started | — |
 | 0013 | Animation and 3D, performance budget | Not started | — |
 | 0014 | Client state | Not started | — |
