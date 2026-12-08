@@ -14,7 +14,7 @@ An ADR records one significant decision: the context, the options we weighed, wh
 
 | ADR | Decision | Status | Issue |
 | --- | --- | --- | --- |
-| 0001 | Monorepo tooling | Proposed (not written) | [#11](https://github.com/wladimir1982/knopagift/issues/11) |
+| [0001](0001-monorepo-tooling.md) | Monorepo tooling: pnpm workspaces + Turborepo | Accepted | [#11](https://github.com/wladimir1982/knopagift/issues/11) |
 | 0002 | Storefront rendering strategy | Proposed (not written) | [#12](https://github.com/wladimir1982/knopagift/issues/12) |
 | 0003 | Admin application | Proposed (not written) | [#13](https://github.com/wladimir1982/knopagift/issues/13) |
 | 0004 | API contract | Proposed (not written) | [#14](https://github.com/wladimir1982/knopagift/issues/14) |
