@@ -1,6 +1,6 @@
 # KnopaGift — project plan
 
-_Last updated: 2026-12-08. Decisions here change only through a new [ADR](adr/README.md)._
+_Last updated: 2026-12-09. Decisions here change only through a new [ADR](adr/README.md)._
 
 ## 1. Goal and context
 
@@ -43,6 +43,9 @@ KnopaGift is an online shop for Anastasiia Sydorovska's handmade products, for r
 | Deadlines | None; quality, responsiveness and scalability first |
 | Design | Done by us; original, no template look |
 | 360° photos | Buy a turntable; shoot flagship products |
+| Product media | Photos and short videos, uploaded from the phone |
+| Fairs | Craft-fair management in the admin: planning, sales at the stand, analytics (epic E8, after E2) |
+| Domain | `knopagift.com` primary; `knopagift.pl` redirects to `/pl`; subdomains `admin.` and `api.`; `.eu` not used as primary (requires EU residency) |
 
 ## 3. Architecture
 
@@ -91,7 +94,7 @@ Category, collection and availability are three independent axes: _what it is_, 
 | Collection | name, season, active dates | What it is for: Christmas, Easter, wedding, First Communion, corporate; many-to-many |
 | Product | status, availability, price, lead time, tags | The product card |
 | ProductTranslation | locale, name, description, SEO fields | One row per locale |
-| ProductImage | order, primary, alt text, 360° set or 3D model | Phone photos, resized automatically |
+| ProductMedia | type (image, video, 360° set, 3D model), order, primary, alt text, poster | Photos and short videos from the phone, processed automatically |
 | Variant | colour, size, own price, stock | Variants of one product |
 | PersonalizationOption | type (text, choice, logo file), limits | Name on an angel, hair colour, logo |
 | PriceTier | min quantity, unit price | B2B price steps, minimum order |
@@ -107,6 +110,8 @@ Category, collection and availability are three independent axes: _what it is_, 
 | `one_of_a_kind` | "Buy"; after sale "Sold" + "Make one like it" | A unique sewn cat doll |
 | `made_to_order` | "Order", ready in X days | Angel with a name |
 | `on_request` | "I want this" instead of "Buy"; collects e-mails | Car-window cats with custom prints |
+
+**Fairs (epic E8):** Fair, Organizer, FairExpense, FairStockItem (taken / returned), FairSale. A fair sale decreases stock like an online order, so stock stays correct across channels.
 
 **Lifecycle:** draft → published → hidden → archived. Only drafts can be deleted; published products are archived because orders reference them.
 
@@ -161,7 +166,7 @@ Required: `prefers-reduced-motion` and Core Web Vitals budgets.
 | Analytics | Plausible or Umami (cookie-free) | €0–9 / month |
 | CI/CD | GitHub Actions | free for public repositories |
 | AI descriptions and translations | Claude API | cents per product |
-| Domain | knopagift (.pl / .com / .eu) | ~PLN 10–60 / year |
+| Domains | `knopagift.com` (primary) + `knopagift.pl` (redirect) | ~PLN 100–150 / year for both |
 
 Alternative for the database: managed Neon (ADR-008). Payments: Stripe or PayU / Przelewy24 (ADR-009). Shipping: InPost, plus an aggregator for the EU (ADR-010). Invoices: check whether Systim has an API. New-order notifications to Anastasiia via a Telegram bot.
 
@@ -171,16 +176,17 @@ See [adr/README.md](adr/README.md) for the list and status. ADR-001…004 come f
 
 ## 9. Epics
 
-Tracked as issues with sub-issues; no dates — an epic starts when the previous one closes.
+Tracked as issues with sub-issues; no dates — an epic starts when the previous one closes. Listed in delivery order; E8 was added later and runs right after E2.
 
 1. **[E0 Foundation](https://github.com/wladimir1982/knopagift/issues/1)** — repository, board, process, ADR-001…004, monorepo skeleton, CI, Claude Code setup.
 2. **[E1 Design](https://github.com/wladimir1982/knopagift/issues/2)** — moodboard, art direction, logo and mascots, tokens, Storybook.
-3. **[E2 Catalog and admin](https://github.com/wladimir1982/knopagift/issues/3)** — data model, admin sign-in, product CRUD, photo upload, translations.
-4. **[E3 Storefront](https://github.com/wladimir1982/knopagift/issues/4)** — home, catalog, product page, search, PL/EN/UK, SEO, "I want this", About.
-5. **[E4 Checkout](https://github.com/wladimir1982/knopagift/issues/5)** — cart, payment, InPost, e-mails, orders in admin, Telegram, legal pages.
-6. **[E5 B2B](https://github.com/wladimir1982/knopagift/issues/6)** — price-tier calculator, logo upload, quote request, PDF.
-7. **[E6 Launch](https://github.com/wladimir1982/knopagift/issues/7)** — production server, domain, backups, monitoring, content, audits.
-8. **[E7 Growth](https://github.com/wladimir1982/knopagift/issues/8)** — configurator, 360°/3D, AI descriptions, Allegro/Etsy sync, Systim invoices, German, reviews, newsletter.
+3. **[E2 Catalog and admin](https://github.com/wladimir1982/knopagift/issues/3)** — data model, admin sign-in, product CRUD, photo and video upload, translations.
+4. **[E8 Fairs](https://github.com/wladimir1982/knopagift/issues/25)** — fairs and organizers, expenses, stock taken and returned, quick sale entry at the stand, analytics, Telegram deadline reminders.
+5. **[E3 Storefront](https://github.com/wladimir1982/knopagift/issues/4)** — home, catalog, product page, search, PL/EN/UK, SEO, "I want this", About.
+6. **[E4 Checkout](https://github.com/wladimir1982/knopagift/issues/5)** — cart, payment, InPost, e-mails, orders in admin, Telegram, legal pages.
+7. **[E5 B2B](https://github.com/wladimir1982/knopagift/issues/6)** — price-tier calculator, logo upload, quote request, PDF.
+8. **[E6 Launch](https://github.com/wladimir1982/knopagift/issues/7)** — production server, domain, backups, monitoring, content, audits.
+9. **[E7 Growth](https://github.com/wladimir1982/knopagift/issues/8)** — configurator, 360°/3D, AI descriptions, Allegro/Etsy sync, Systim invoices, German, reviews, newsletter.
 
 ## 10. Open questions and risks
 
@@ -188,6 +194,7 @@ Tracked as issues with sub-issues; no dates — an epic starts when the previous
 
 - How the VAT exemption (ZW) combines with sales to consumers in other EU countries (EUR 10,000 threshold, OSS) — for the accountant before EU shipping opens.
 - Does Systim offer an API for automatic invoices?
+- When does selling at fairs to private individuals require a fiscal cash register (kasa fiskalna)? Fair sales in the admin are for bookkeeping and analytics only — for the accountant.
 - Claude Code in IntelliJ: Claude subscription or pay-per-token API?
 - Who reviews translations in languages we do not read (DE, FR, IT)?
 
