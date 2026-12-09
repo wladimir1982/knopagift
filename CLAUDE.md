@@ -30,6 +30,8 @@ The repository is the shared memory. If a decision is made in chat, it goes into
 6. **No new runtime dependency without saying why** in the PR description.
 7. **Never read, print or commit secrets.** `.env` is off limits; document variables in `.env.example`.
 8. **Never invent product facts** (prices, materials, sizes) in seed data or copy; use clearly fake placeholders.
+9. **Commit after every completed step** on the task branch. Committed work can always be recovered; uncommitted work cannot.
+10. **Avoid destructive commands.** For cleanup use `pnpm clean` (removes only build output and caches). Recursive deletes, `git clean`, `git restore`, `git checkout -- …`, `git stash drop/clear` and `git branch -D` always require Volodymyr's confirmation; explain what will be lost before asking.
 
 ## Architecture in one screen
 
