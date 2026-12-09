@@ -17,7 +17,7 @@ An ADR records one significant decision: the context, the options we weighed, wh
 | [0001](0001-monorepo-tooling.md) | Monorepo tooling: pnpm workspaces + Turborepo | Accepted | [#11](https://github.com/wladimir1982/knopagift/issues/11) |
 | [0002](0002-storefront-rendering.md) | Storefront rendering: cached by default, revalidated on events | Accepted | [#12](https://github.com/wladimir1982/knopagift/issues/12) |
 | [0003](0003-admin-application.md) | Admin application: separate Vite + React SPA, PWA | Accepted | [#13](https://github.com/wladimir1982/knopagift/issues/13) |
-| 0004 | API contract | Proposed (not written) | [#14](https://github.com/wladimir1982/knopagift/issues/14) |
+| [0004](0004-api-contract.md) | API contract: REST + OpenAPI, Zod as single source of truth | Accepted | [#14](https://github.com/wladimir1982/knopagift/issues/14) |
 | 0005 | Data model and ORM | Not started | — |
 | 0006 | Authentication | Not started | — |
 | 0007 | Localisation | Not started | — |

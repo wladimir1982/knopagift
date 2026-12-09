@@ -57,7 +57,7 @@ KnopaGift is an online shop for Anastasiia Sydorovska's handmade products, for r
    │ apps/web · Next.js    │            │ apps/admin · Vite     │
    │ SSR, SEO, PL/EN/UK    │            │ React, PWA, Ukrainian │
    └───────────┬───────────┘            └───────────┬───────────┘
-               └──── packages/ui · api-client · config ────┘
+               └── ui · contracts · api-client · config ───┘
                                   │ REST + OpenAPI
                                   ▼
                     ┌───────────────────────────┐
@@ -80,7 +80,7 @@ A modular monolith, no microservices. A new feature is a new NestJS module plus 
 | Admin `apps/admin` | Vite, React, TanStack Router, TanStack Query, React Hook Form + Zod, PWA |
 | API `apps/api` | NestJS, OpenAPI / Swagger, Prisma or Drizzle |
 | Database | PostgreSQL |
-| Shared packages | `packages/ui` + Storybook, `packages/api-client` (orval), `packages/config` |
+| Shared packages | `packages/ui` + Storybook, `packages/contracts` (Zod schemas, ADR-0004), `packages/api-client` (orval), `packages/config` |
 | Quality | Vitest, Playwright, ESLint, Prettier, commitlint, gitleaks |
 | Infrastructure | Docker, GitHub Actions, Coolify, Cloudflare |
 
