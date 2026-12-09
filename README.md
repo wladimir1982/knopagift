@@ -27,6 +27,7 @@ apps/
   api/      NestJS REST API with OpenAPI
 packages/
   ui/          design system + Storybook
+  contracts/   Zod schemas shared by API, admin and storefront
   api-client/  typed client generated from OpenAPI
   config/      shared TypeScript, ESLint, Prettier configs
 docs/

@@ -57,7 +57,7 @@ KnopaGift is an online shop for Anastasiia Sydorovska's handmade products, for r
    │ apps/web · Next.js    │            │ apps/admin · Vite     │
    │ SSR, SEO, PL/EN/UK    │            │ React, PWA, Ukrainian │
    └───────────┬───────────┘            └───────────┬───────────┘
-               └──── packages/ui · api-client · config ────┘
+               └── ui · contracts · api-client · config ───┘
                                   │ REST + OpenAPI
                                   ▼
                     ┌───────────────────────────┐
@@ -80,7 +80,7 @@ A modular monolith, no microservices. A new feature is a new NestJS module plus 
 | Admin `apps/admin` | Vite, React, TanStack Router, TanStack Query, React Hook Form + Zod, PWA |
 | API `apps/api` | NestJS, OpenAPI / Swagger, Prisma or Drizzle |
 | Database | PostgreSQL |
-| Shared packages | `packages/ui` + Storybook, `packages/api-client` (orval), `packages/config` |
+| Shared packages | `packages/ui` + Storybook, `packages/contracts` (Zod schemas, ADR-0004), `packages/api-client` (orval), `packages/config` |
 | Quality | Vitest, Playwright, ESLint, Prettier, commitlint, gitleaks |
 | Infrastructure | Docker, GitHub Actions, Coolify, Cloudflare |
 
@@ -183,8 +183,8 @@ Tracked as issues with sub-issues; no dates — an epic starts when the previous
 3. **[E2 Catalog and admin](https://github.com/wladimir1982/knopagift/issues/3)** — data model, admin sign-in, product CRUD, photo and video upload, translations.
 4. **[E8 Fairs](https://github.com/wladimir1982/knopagift/issues/25)** — fairs and organizers, expenses, stock taken and returned, quick sale entry at the stand, analytics, Telegram deadline reminders.
 5. **[E3 Storefront](https://github.com/wladimir1982/knopagift/issues/4)** — home, catalog, product page, search, PL/EN/UK, SEO, "I want this", About.
-6. **[E4 Checkout](https://github.com/wladimir1982/knopagift/issues/5)** — cart, payment, InPost, e-mails, orders in admin, Telegram, legal pages.
-7. **[E5 B2B](https://github.com/wladimir1982/knopagift/issues/6)** — price-tier calculator, logo upload, quote request, PDF.
+6. **[E4 Checkout](https://github.com/wladimir1982/knopagift/issues/5)** — cart, guest checkout, payment, InPost, e-mails, order status via secure link, orders in admin, Telegram, legal pages; then optional passwordless customer accounts (order history, saved addresses, wishlist).
+7. **[E5 B2B](https://github.com/wladimir1982/knopagift/issues/6)** — price-tier calculator, logo upload, quote request, PDF; company account with invoice details, quote and order history, invoices and one-click reorder of last year's logo order.
 8. **[E6 Launch](https://github.com/wladimir1982/knopagift/issues/7)** — production server, domain, backups, monitoring, content, audits.
 9. **[E7 Growth](https://github.com/wladimir1982/knopagift/issues/8)** — configurator, 360°/3D, AI descriptions, Allegro/Etsy sync, Systim invoices, German, reviews, newsletter.
 
