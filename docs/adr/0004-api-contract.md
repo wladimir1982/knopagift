@@ -68,9 +68,11 @@ packages/contracts    Zod schemas: Product, Order, Fair, …  (single source of 
 
 ### API rules
 
-1. **Two surfaces with a hard boundary:**
-   - `/v1/public/*` — storefront: read-only, published data only, no authentication, cacheable.
-   - `/v1/admin/*` — admin: everything behind authentication (ADR-0006).
+1. **Three surfaces with hard boundaries:**
+   - `/v1/public/*` — storefront catalog: read-only, published data only, no authentication, cacheable.
+   - `/v1/account/*` — signed-in customers (retail and companies): orders, addresses, company profile, reorders. Customer session, never cached. Planned for E4/E5; guest checkout always remains available.
+   - `/v1/admin/*` — admin: everything behind an admin session.
+   Customer and admin sessions are fully separate (different cookies, different tables, different guards), so a customer account can never reach the admin surface. Authentication for both is decided in ADR-0006.
    Webhooks from external services live under `/v1/webhooks/*` and are verified by signature.
 2. **Versioning** with a `/v1` path prefix from day one.
 3. **Errors** follow RFC 9457 (`application/problem+json`) with a stable machine-readable `code`; the admin maps codes to Ukrainian messages, the storefront to the current locale.
@@ -84,7 +86,7 @@ packages/contracts    Zod schemas: Product, Order, Fair, …  (single source of 
   - Types and validation are defined once and shared by API, admin and storefront.
   - The storefront uses plain `fetch` with Next.js cache tags.
   - Swagger UI documents the API for us and for reviewers.
-  - The public/admin split makes the security boundary visible in every URL.
+  - The public / account / admin split makes the security boundary visible in every URL.
 - **Negative / accepted trade-offs:**
   - A generation step: changing the API means running `pnpm generate` (automated in the dev script and enforced in CI).
   - `nestjs-zod` is a community package; if it stalls, the fallback is `zod-to-openapi` with a thin validation pipe of our own.
@@ -93,4 +95,4 @@ packages/contracts    Zod schemas: Product, Order, Fair, …  (single source of 
   - #15 Skeleton: add `packages/contracts` and `packages/api-client`; Swagger UI at `/docs` in non-production environments.
   - #16 Tooling: `pnpm generate` task in Turborepo.
   - #18 CI: contract drift check.
-  - ADR-0006: authentication for `/v1/admin/*`.
+  - ADR-0006: authentication for `/v1/admin/*` and `/v1/account/*` (passwordless for customers).
