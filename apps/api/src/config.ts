@@ -12,8 +12,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): ApiConfig {
   const isProduction = env.NODE_ENV === "production";
 
   const port = env.PORT ? Number(env.PORT) : DEFAULT_PORT;
-  if (!Number.isInteger(port) || port <= 0) {
-    throw new Error(`PORT must be a positive integer, got "${env.PORT}"`);
+  if (!Number.isInteger(port) || port <= 0 || port > 65535) {
+    throw new Error(`PORT must be an integer from 1 to 65535, got "${env.PORT}"`);
   }
 
   const adminOrigins = (env.ADMIN_ORIGIN ?? "")
