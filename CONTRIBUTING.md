@@ -38,7 +38,7 @@ Shared memory lives in the repository, not in chats: [`docs/plan.md`](docs/plan.
 ```
 
 - **Types:** `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `build`, `ci`, `chore`, `revert`
-- **Scopes:** `web`, `admin`, `api`, `ui`, `config`, `infra`, `docs`, `deps`
+- **Scopes:** `web`, `admin`, `api`, `ui`, `contracts`, `api-client`, `config`, `infra`, `docs`, `adr`, `deps`
 - Example: `feat(admin): upload product photos from the camera`
 
 ## Definition of Done
