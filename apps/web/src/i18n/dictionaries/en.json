@@ -1,0 +1,17 @@
+{
+  "meta": {
+    "title": "KnopaGift — handmade gifts",
+    "description": "Handmade gifts from Trzebinia, Poland."
+  },
+  "home": {
+    "heading": "KnopaGift",
+    "tagline": "Handmade gifts.",
+    "status": "The shop is being prepared."
+  },
+  "localeSwitcher": {
+    "label": "Language",
+    "pl": "Polski",
+    "en": "English",
+    "uk": "Українська"
+  }
+}

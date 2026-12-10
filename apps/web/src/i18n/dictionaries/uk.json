@@ -1,0 +1,17 @@
+{
+  "meta": {
+    "title": "KnopaGift — подарунки ручної роботи",
+    "description": "Подарунки ручної роботи з Тшебіні, Польща."
+  },
+  "home": {
+    "heading": "KnopaGift",
+    "tagline": "Подарунки ручної роботи.",
+    "status": "Магазин готується до відкриття."
+  },
+  "localeSwitcher": {
+    "label": "Мова",
+    "pl": "Polski",
+    "en": "English",
+    "uk": "Українська"
+  }
+}

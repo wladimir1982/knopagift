@@ -1,0 +1,17 @@
+{
+  "meta": {
+    "title": "KnopaGift — prezenty robione ręcznie",
+    "description": "Prezenty robione ręcznie w Trzebini."
+  },
+  "home": {
+    "heading": "KnopaGift",
+    "tagline": "Prezenty robione ręcznie.",
+    "status": "Sklep jest w przygotowaniu."
+  },
+  "localeSwitcher": {
+    "label": "Język",
+    "pl": "Polski",
+    "en": "English",
+    "uk": "Українська"
+  }
+}
