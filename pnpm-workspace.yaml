@@ -9,10 +9,12 @@ catalog:
   "@types/node": ^24.19.4
   "@types/react": ^19.3.3
   "@types/react-dom": ^19.3.0
+  eslint: ^10.16.0
   jsdom: ^31.0.1
   react: ^19.3.1
   react-dom: ^19.3.1
-  typescript: ^6.0.3
+  # typescript-eslint supports TypeScript <6.1; widen together.
+  typescript: ~6.0.3
   vitest: ^5.1.2
   zod: ^4.6.7
 
@@ -28,3 +30,8 @@ permissions:
     skills: false
   "@tanstack/router-plugin":
     skills: false
+
+overrides:
+  # eslint-plugin-jsx-a11y 6.10.2 declares ESLint <=9, which is end of life. It uses no API removed
+  # in ESLint 10 and its rules fire there (checked in #16). Drop when a release declares ESLint 10.
+  eslint-plugin-jsx-a11y>eslint:peer: ^10.0.0

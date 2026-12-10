@@ -14,7 +14,15 @@
     "clean": "node scripts/clean.mjs"
   },
   "devDependencies": {
+    "@commitlint/cli": "^21.3.0",
+    "@commitlint/config-conventional": "^21.3.0",
+    "@knopagift/config": "workspace:*",
+    "eslint": "catalog:",
+    "husky": "^9.1.7",
+    "lint-staged": "^17.7.0",
+    "prettier": "^3.10.2",
     "turbo": "^2.11.14",
     "typescript": "catalog:"
-  }
+  },
+  "type": "module"
 }
