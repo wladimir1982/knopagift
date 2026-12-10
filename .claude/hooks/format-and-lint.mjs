@@ -78,6 +78,8 @@ try {
   }
 } catch (error) {
   // A broken hook must not block editing: report it and exit with a non-blocking code.
-  process.stderr.write(`format-and-lint hook failed: ${error instanceof Error ? error.message : String(error)}\n`);
+  process.stderr.write(
+    `format-and-lint hook failed: ${error instanceof Error ? error.message : String(error)}\n`,
+  );
   process.exit(1);
 }

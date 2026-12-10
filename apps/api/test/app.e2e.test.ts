@@ -40,7 +40,9 @@ describe("API smoke test", () => {
     const allowed = await request(server(app)).get("/v1/public/health").set("Origin", ADMIN_ORIGIN);
     expect(allowed.headers["access-control-allow-origin"]).toBe(ADMIN_ORIGIN);
 
-    const other = await request(server(app)).get("/v1/public/health").set("Origin", "https://evil.example");
+    const other = await request(server(app))
+      .get("/v1/public/health")
+      .set("Origin", "https://evil.example");
     expect(other.headers["access-control-allow-origin"]).toBeUndefined();
   });
 

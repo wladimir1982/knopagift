@@ -35,14 +35,14 @@ We want types to flow from the API to every button without hand-written duplicat
 
 ## Criteria
 
-| Criterion | Weight | A: REST + OpenAPI | B: tRPC | C: GraphQL |
-| --- | --- | --- | --- | --- |
-| End-to-end types | high | yes, via codegen | yes, native | yes, via codegen |
-| Fit with NestJS | high | native | third-party | native, verbose |
-| Fit with Next.js tag caching | high | plain `fetch` | custom wrapper | hard |
-| External integrations and webhooks | medium | same style | TS-only | mixed |
-| Documentation | medium | Swagger UI | none | GraphiQL |
-| Complexity for our data model | medium | low | low | high |
+| Criterion                          | Weight | A: REST + OpenAPI | B: tRPC        | C: GraphQL       |
+| ---------------------------------- | ------ | ----------------- | -------------- | ---------------- |
+| End-to-end types                   | high   | yes, via codegen  | yes, native    | yes, via codegen |
+| Fit with NestJS                    | high   | native            | third-party    | native, verbose  |
+| Fit with Next.js tag caching       | high   | plain `fetch`     | custom wrapper | hard             |
+| External integrations and webhooks | medium | same style        | TS-only        | mixed            |
+| Documentation                      | medium | Swagger UI        | none           | GraphiQL         |
+| Complexity for our data model      | medium | low               | low            | high             |
 
 ## Decision
 
@@ -72,8 +72,8 @@ packages/contracts    Zod schemas: Product, Order, Fair, …  (single source of 
    - `/v1/public/*` — storefront catalog: read-only, published data only, no authentication, cacheable.
    - `/v1/account/*` — signed-in customers (retail and companies): orders, addresses, company profile, reorders. Customer session, never cached. Planned for E4/E5; guest checkout always remains available.
    - `/v1/admin/*` — admin: everything behind an admin session.
-   Customer and admin sessions are fully separate (different cookies, different tables, different guards), so a customer account can never reach the admin surface. Authentication for both is decided in ADR-0006.
-   Webhooks from external services live under `/v1/webhooks/*` and are verified by signature.
+     Customer and admin sessions are fully separate (different cookies, different tables, different guards), so a customer account can never reach the admin surface. Authentication for both is decided in ADR-0006.
+     Webhooks from external services live under `/v1/webhooks/*` and are verified by signature.
 2. **Versioning** with a `/v1` path prefix from day one.
 3. **Errors** follow RFC 9457 (`application/problem+json`) with a stable machine-readable `code`; the admin maps codes to Ukrainian messages, the storefront to the current locale.
 4. **Pagination** by page number: `?page=N&limit=24`, returning `items`, `page`, `limit`, `total`. It matches the storefront URLs (ADR-0002); cursor pagination is not needed at our scale.

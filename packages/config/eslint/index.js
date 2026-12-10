@@ -35,11 +35,13 @@ const boundaries = {
         patterns: [
           {
             group: ["@knopagift/*/*", "!@knopagift/config/*"],
-            message: "Import from the package's public API (its exports), not its internals (ADR-0001).",
+            message:
+              "Import from the package's public API (its exports), not its internals (ADR-0001).",
           },
           {
             group: ["**/packages/*/**", "**/apps/*/**"],
-            message: "Do not reach into another workspace by path; depend on it and import its package name.",
+            message:
+              "Do not reach into another workspace by path; depend on it and import its package name.",
           },
         ],
       },
@@ -66,15 +68,24 @@ export function base({ tsconfigRootDir }) {
         },
       },
       rules: {
-        "@typescript-eslint/consistent-type-imports": ["error", { fixStyle: "inline-type-imports" }],
-        "@typescript-eslint/no-unused-vars": ["error", { argsIgnorePattern: "^_", varsIgnorePattern: "^_" }],
+        "@typescript-eslint/consistent-type-imports": [
+          "error",
+          { fixStyle: "inline-type-imports" },
+        ],
+        "@typescript-eslint/no-unused-vars": [
+          "error",
+          { argsIgnorePattern: "^_", varsIgnorePattern: "^_" },
+        ],
       },
     },
     {
       name: "knopagift/javascript",
       files: ["**/*.{js,mjs,cjs}"],
       ...tseslint.configs.disableTypeChecked,
-      languageOptions: { ...tseslint.configs.disableTypeChecked.languageOptions, globals: globals.node },
+      languageOptions: {
+        ...tseslint.configs.disableTypeChecked.languageOptions,
+        globals: globals.node,
+      },
     },
     boundaries,
   );

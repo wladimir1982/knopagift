@@ -34,7 +34,10 @@ describe("admin home", () => {
   });
 
   it("reports the API as offline when the request fails", async () => {
-    vi.stubGlobal("fetch", vi.fn(() => Promise.resolve(new Response(null, { status: 503 }))));
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() => Promise.resolve(new Response(null, { status: 503 }))),
+    );
 
     renderApp();
 

@@ -29,7 +29,11 @@ export function matchAcceptLanguage(header: string | null | undefined): Locale |
       const [tag = "", ...params] = part.trim().split(";");
       const qParam = params.map((param) => param.trim()).find((param) => param.startsWith("q="));
       const quality = qParam === undefined ? 1 : Number(qParam.slice(2));
-      return { tag: tag.trim().toLowerCase(), quality: Number.isFinite(quality) ? quality : 0, index };
+      return {
+        tag: tag.trim().toLowerCase(),
+        quality: Number.isFinite(quality) ? quality : 0,
+        index,
+      };
     })
     .filter((range) => range.tag !== "" && range.quality > 0)
     .sort((a, b) => b.quality - a.quality || a.index - b.index);

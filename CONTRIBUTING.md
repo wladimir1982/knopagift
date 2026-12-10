@@ -9,11 +9,11 @@ How work moves from an idea to `main`. The process is small on purpose: one owne
 
 ## Roles
 
-| Who | Role |
-| --- | --- |
-| @wladimir1982 | Product owner and reviewer. Approves opening every pull request and every merge. |
-| Claude (cloud session) | Architect and reviewer: plan, ADRs, issues, PR reviews, design prototypes. |
-| Claude Code (IntelliJ) | Implementation in branches; runs the apps and tests locally. |
+| Who                    | Role                                                                             |
+| ---------------------- | -------------------------------------------------------------------------------- |
+| @wladimir1982          | Product owner and reviewer. Approves opening every pull request and every merge. |
+| Claude (cloud session) | Architect and reviewer: plan, ADRs, issues, PR reviews, design prototypes.       |
+| Claude Code (IntelliJ) | Implementation in branches; runs the apps and tests locally.                     |
 
 Shared memory lives in the repository, not in chats: [`docs/plan.md`](docs/plan.md), [`docs/adr/`](docs/adr/README.md) and `CLAUDE.md`.
 
@@ -22,7 +22,7 @@ Shared memory lives in the repository, not in chats: [`docs/plan.md`](docs/plan.
 1. Pick an issue in **Ready** on the project board.
 2. Branch from `main`: `<type>/<issue-number>-<short-slug>`, for example `feat/42-product-list` or `chore/9-repository-foundation`.
 3. Commit in small steps (see below). Lint, typecheck and tests pass locally.
-4. When the task is done, ask the owner: *"Issue #N is ready — may I open the PR?"*
+4. When the task is done, ask the owner: _"Issue #N is ready — may I open the PR?"_
 5. **Only after approval**, open a PR using the template, with `Closes #N`.
 6. CI must be green. Review together; discuss decisions in the PR.
 7. Squash-merge into `main`. The issue closes automatically.

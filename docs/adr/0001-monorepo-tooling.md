@@ -38,15 +38,15 @@ Constraints specific to this project:
 
 ## Criteria
 
-| Criterion | Weight | A: Turborepo | B: Nx |
-| --- | --- | --- | --- |
-| Setup and maintenance effort for one developer | high | low | medium–high |
-| Transparency: apps run with native tooling | high | yes | partly, via plugins |
-| Caching and affected-only CI | high | yes | yes, more precise graph |
-| Module-boundary enforcement | medium | via ESLint + `exports` | built in |
-| Code generators | low | no (Claude Code commands instead) | built in |
-| Lock-in / ease of leaving | medium | low | high |
-| Fit for a 6-project graph | medium | good | more than needed |
+| Criterion                                      | Weight | A: Turborepo                      | B: Nx                   |
+| ---------------------------------------------- | ------ | --------------------------------- | ----------------------- |
+| Setup and maintenance effort for one developer | high   | low                               | medium–high             |
+| Transparency: apps run with native tooling     | high   | yes                               | partly, via plugins     |
+| Caching and affected-only CI                   | high   | yes                               | yes, more precise graph |
+| Module-boundary enforcement                    | medium | via ESLint + `exports`            | built in                |
+| Code generators                                | low    | no (Claude Code commands instead) | built in                |
+| Lock-in / ease of leaving                      | medium | low                               | high                    |
+| Fit for a 6-project graph                      | medium | good                              | more than needed        |
 
 ## Decision
 

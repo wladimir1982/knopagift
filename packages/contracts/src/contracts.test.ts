@@ -3,10 +3,18 @@ import { DEFAULT_LOCALE, LOCALES, MoneySchema, cacheTags, isLocale } from "./ind
 
 describe("contracts", () => {
   it("accepts money as safe integer minor units", () => {
-    expect(MoneySchema.parse({ amount: 4200, currency: "PLN" })).toEqual({ amount: 4200, currency: "PLN" });
-    expect(MoneySchema.parse({ amount: -500, currency: "EUR" })).toEqual({ amount: -500, currency: "EUR" });
+    expect(MoneySchema.parse({ amount: 4200, currency: "PLN" })).toEqual({
+      amount: 4200,
+      currency: "PLN",
+    });
+    expect(MoneySchema.parse({ amount: -500, currency: "EUR" })).toEqual({
+      amount: -500,
+      currency: "EUR",
+    });
     expect(MoneySchema.safeParse({ amount: 42.5, currency: "PLN" }).success).toBe(false);
-    expect(MoneySchema.safeParse({ amount: Number.MAX_SAFE_INTEGER + 1, currency: "PLN" }).success).toBe(false);
+    expect(
+      MoneySchema.safeParse({ amount: Number.MAX_SAFE_INTEGER + 1, currency: "PLN" }).success,
+    ).toBe(false);
     expect(MoneySchema.safeParse({ amount: 4200, currency: "USD" }).success).toBe(false);
   });
 
