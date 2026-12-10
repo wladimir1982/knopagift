@@ -79,4 +79,4 @@ A `PostToolUse` hook (`.claude/hooks/format-and-lint.mjs`) runs ESLint `--fix` a
 
 ## Definition of Done
 
-See `CONTRIBUTING.md`. Before asking to open a PR: lint, typecheck, tests and build pass; texts exist in every enabled locale; the change works at a phone viewport; run the `code-reviewer` agent on the diff and fix what it finds.
+See `CONTRIBUTING.md`. Before asking to open a PR: lint, typecheck, tests, build and `pnpm format:check` pass; texts exist in every enabled locale; the change works at a phone viewport; run the `code-reviewer` agent on the diff and fix what it finds.

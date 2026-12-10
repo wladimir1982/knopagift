@@ -62,7 +62,7 @@ Formatting: `pnpm format` writes, `pnpm format:check` checks. Shared configs liv
 A task is done when:
 
 - [ ] The acceptance criteria in the issue are met.
-- [ ] Code is typed (no `any` without a comment explaining why) and passes lint.
+- [ ] Code is typed (no `any` without a comment explaining why), passes lint and is formatted (`pnpm format:check`).
 - [ ] Tests cover the new behaviour (unit; e2e for user flows).
 - [ ] User-facing text exists in every enabled locale (PL, EN, UK; admin in UK).
 - [ ] It works on a phone and on desktop, in Chrome, Firefox and Safari.
