@@ -21,6 +21,7 @@
   "devDependencies": {
     "@knopagift/config": "workspace:*",
     "eslint": "catalog:",
+    "orval": "^8.52.0",
     "typescript": "catalog:"
   }
 }

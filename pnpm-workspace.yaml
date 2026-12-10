@@ -26,6 +26,9 @@ permissions:
     build: false
   "@swc/core":
     build: true
+  # esbuild (via orval) ships its binary as an optional dependency; its install script is not needed.
+  esbuild:
+    build: false
   "@tanstack/react-router":
     skills: false
   "@tanstack/router-plugin":

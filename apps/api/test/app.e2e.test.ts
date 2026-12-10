@@ -49,8 +49,11 @@ describe("API smoke test", () => {
   it("publishes the OpenAPI document outside production", async () => {
     app = await createApp({ NODE_ENV: "test" });
     const response = await request(server(app)).get("/docs-json").expect(200);
-    const body = response.body as { paths: Record<string, unknown> };
-    expect(body.paths).toHaveProperty("/v1/public/health");
+    const body = response.body as {
+      paths: Record<string, { get?: { operationId?: string } }>;
+    };
+    // The generated client names its functions after operation ids.
+    expect(body.paths["/v1/public/health"]?.get?.operationId).toBe("healthCheck");
   });
 
   it("hides the OpenAPI document in production", async () => {
