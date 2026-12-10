@@ -9,13 +9,13 @@
     "dev": "turbo run dev",
     "build": "turbo run build",
     "lint": "turbo run lint //#lint:root",
-    "lint:root": "eslint *.js scripts .claude/hooks",
+    "lint:root": "eslint *.js scripts .claude/hooks --max-warnings=0",
     "typecheck": "turbo run typecheck",
     "test": "turbo run test",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "clean": "node scripts/clean.mjs",
-    "prepare": "husky"
+    "prepare": "node scripts/prepare.mjs"
   },
   "devDependencies": {
     "@commitlint/cli": "^21.3.0",

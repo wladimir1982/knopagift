@@ -51,7 +51,7 @@ The lists live in [`commitlint.config.js`](commitlint.config.js), which the `com
 - **pre-commit:** lint-staged runs ESLint (`--fix`) and Prettier on staged files, then [gitleaks](https://github.com/gitleaks/gitleaks) scans the staged changes for secrets.
 - **commit-msg:** commitlint checks the message.
 
-gitleaks is a separate program: install it once (Windows: `winget install gitleaks`; macOS: `brew install gitleaks`). Without it the hook warns and lets the commit through; CI scans every push and fails on a finding.
+gitleaks is a separate program: install version 8.19 or newer once (Windows: `winget install gitleaks`; macOS: `brew install gitleaks`). Without it the hook warns and lets the commit through; CI will scan every push and fail on a finding (#18).
 
 Do not bypass the hooks with `--no-verify`. If a hook is wrong, fix the hook.
 

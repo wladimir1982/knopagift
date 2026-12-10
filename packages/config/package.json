@@ -32,6 +32,6 @@
     "typescript": "catalog:"
   },
   "scripts": {
-    "lint": "eslint ."
+    "lint": "eslint . --max-warnings=0"
   }
 }

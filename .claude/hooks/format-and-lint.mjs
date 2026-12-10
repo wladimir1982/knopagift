@@ -34,22 +34,25 @@ function editedFile() {
   return file;
 }
 
-/** Returns ESLint errors left after fixing, or an empty string. */
+/** Fixes the file with ESLint. Returns a function that reports the remaining errors, or null. */
 async function eslintFix(file) {
-  if (!ESLINT_EXTENSIONS.test(file)) return "";
+  if (!ESLINT_EXTENSIONS.test(file)) return null;
   const eslintModule = await load("eslint");
-  if (!eslintModule) return "";
+  if (!eslintModule) return null;
   const { ESLint } = eslintModule;
 
-  const eslint = new ESLint({ cwd: projectDir, fix: true });
-  if (await eslint.isPathIgnored(file)) return "";
+  const fixer = new ESLint({ cwd: projectDir, fix: true });
+  if (await fixer.isPathIgnored(file)) return null;
+  await ESLint.outputFixes(await fixer.lintFiles([file]));
 
-  const results = await eslint.lintFiles([file]);
-  await ESLint.outputFixes(results);
-  const errors = ESLint.getErrorResults(results);
-  if (errors.length === 0) return "";
-  const formatter = await eslint.loadFormatter("stylish");
-  return formatter.format(errors);
+  // Report from the final file content, after Prettier has run again, so positions are accurate.
+  return async () => {
+    const linter = new ESLint({ cwd: projectDir });
+    const errors = ESLint.getErrorResults(await linter.lintFiles([file]));
+    if (errors.length === 0) return "";
+    const formatter = await linter.loadFormatter("stylish");
+    return formatter.format(errors);
+  };
 }
 
 async function prettierFormat(file) {
@@ -69,8 +72,10 @@ async function prettierFormat(file) {
 try {
   const file = editedFile();
   if (file) {
-    const errors = await eslintFix(file);
     await prettierFormat(file);
+    const reportErrors = await eslintFix(file);
+    if (reportErrors) await prettierFormat(file);
+    const errors = reportErrors ? await reportErrors() : "";
     if (errors) {
       process.stderr.write(`ESLint errors remain in ${relative(projectDir, file)}:\n${errors}`);
       process.exit(2);

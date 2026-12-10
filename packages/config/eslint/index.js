@@ -34,7 +34,13 @@ const boundaries = {
       {
         patterns: [
           {
-            group: ["@knopagift/*/*", "!@knopagift/config/*"],
+            // Public subpath exports are listed explicitly; add new ones here when a package grows them.
+            group: [
+              "@knopagift/*/*",
+              "!@knopagift/config/eslint",
+              "!@knopagift/config/prettier",
+              "!@knopagift/config/tsconfig/*.json",
+            ],
             message:
               "Import from the package's public API (its exports), not its internals (ADR-0001).",
           },
@@ -91,7 +97,10 @@ export function base({ tsconfigRootDir }) {
   );
 }
 
-/** Plain Node.js scripts outside the workspaces (repository root, scripts/, .claude/hooks/). */
+/**
+ * Plain Node.js scripts outside the workspaces (repository root, scripts/, .claude/hooks/).
+ * These files must be JavaScript: TypeScript belongs in a workspace with a tsconfig.
+ */
 export const scripts = defineConfig(ignores, js.configs.recommended, {
   name: "knopagift/scripts",
   languageOptions: { globals: globals.node },
@@ -111,16 +120,33 @@ export const node = [
 /** React in the browser: hooks rules and accessibility (web, admin, ui). */
 export const react = [
   {
-    name: "knopagift/react",
-    files: ["**/*.{jsx,tsx}"],
+    // Custom hooks often live in .ts files, so the hooks rules cover all source files.
+    name: "knopagift/react-hooks",
+    files: ["**/*.{js,jsx,ts,tsx}"],
     ...reactHooks.configs.flat.recommended,
+  },
+  {
+    name: "knopagift/browser",
+    files: ["**/*.{jsx,tsx}"],
     languageOptions: { globals: globals.browser },
   },
   { ...jsxA11y.flatConfigs.recommended, name: "knopagift/jsx-a11y", files: ["**/*.{jsx,tsx}"] },
 ];
 
-/** Next.js rules, including Core Web Vitals (storefront). */
-export const next = [{ name: "knopagift/next", ...nextPlugin.configs["core-web-vitals"] }];
+/**
+ * Next.js rules, including Core Web Vitals (storefront).
+ * @param {{ rootDir: string }} options the Next.js app directory (`import.meta.dirname`), so the
+ *   rules work the same when ESLint runs from the repository root (lint-staged, Claude Code hook)
+ */
+export function next({ rootDir }) {
+  return [
+    {
+      name: "knopagift/next",
+      ...nextPlugin.configs["core-web-vitals"],
+      settings: { next: { rootDir } },
+    },
+  ];
+}
 
 /** Turns off rules that conflict with Prettier. Always last. */
 export const prettier = [eslintConfigPrettier];
