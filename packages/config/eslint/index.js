@@ -80,6 +80,12 @@ export function base({ tsconfigRootDir }) {
   );
 }
 
+/** Plain Node.js scripts outside the workspaces (repository root, scripts/, .claude/hooks/). */
+export const scripts = defineConfig(ignores, js.configs.recommended, {
+  name: "knopagift/scripts",
+  languageOptions: { globals: globals.node },
+});
+
 /** Node.js code (NestJS API). Decorated classes are often empty, e.g. modules. */
 export const node = [
   {

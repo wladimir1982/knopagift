@@ -1,0 +1,12 @@
+# Generated, built or owned by tools
+pnpm-lock.yaml
+**/dist/
+**/dev-dist/
+**/.next/
+**/.turbo/
+**/coverage/
+**/storybook-static/
+**/next-env.d.ts
+**/routeTree.gen.ts
+# Written by `next dev`; kept byte-for-byte so it does not show up as a change
+apps/web/AGENTS.md
