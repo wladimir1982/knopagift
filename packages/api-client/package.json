@@ -1,0 +1,22 @@
+{
+  "name": "@knopagift/api-client",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Typed API client generated from the OpenAPI document by orval (ADR-0004). Never edit by hand.",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": ["dist"],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@knopagift/config": "workspace:*",
+    "typescript": "catalog:"
+  }
+}
