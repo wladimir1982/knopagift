@@ -39,7 +39,23 @@ Shared memory lives in the repository, not in chats: [`docs/plan.md`](docs/plan.
 
 - **Types:** `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `build`, `ci`, `chore`, `revert`
 - **Scopes:** `web`, `admin`, `api`, `ui`, `contracts`, `api-client`, `config`, `infra`, `docs`, `adr`, `deps`
+- The scope is optional (`docs: fix a typo`), but when present it must be in the list. The summary starts with a lowercase letter.
 - Example: `feat(admin): upload product photos from the camera`
+
+The lists live in [`commitlint.config.js`](commitlint.config.js), which the `commit-msg` hook enforces; this file and `CLAUDE.md` must match it.
+
+## Git hooks
+
+`pnpm install` installs the hooks (husky):
+
+- **pre-commit:** lint-staged runs ESLint (`--fix`) and Prettier on staged files, then [gitleaks](https://github.com/gitleaks/gitleaks) scans the staged changes for secrets.
+- **commit-msg:** commitlint checks the message.
+
+gitleaks is a separate program: install it once (Windows: `winget install gitleaks`; macOS: `brew install gitleaks`). Without it the hook warns and lets the commit through; CI scans every push and fails on a finding.
+
+Do not bypass the hooks with `--no-verify`. If a hook is wrong, fix the hook.
+
+Formatting: `pnpm format` writes, `pnpm format:check` checks. Shared configs live in `packages/config` (TypeScript, ESLint, Prettier).
 
 ## Definition of Done
 

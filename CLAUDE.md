@@ -25,7 +25,7 @@ The repository is the shared memory. If a decision is made in chat, it goes into
 1. **Never commit to `main`.** Work on a branch named `<type>/<issue>-<slug>`, e.g. `feat/42-product-list`.
 2. **Never push, open a PR or merge without Volodymyr's explicit approval in the current conversation.** When a task is done, ask: "Issue #N is ready — may I open the PR?" and wait.
 3. **One issue per branch and per PR.** Reference it: `Closes #N` (or `Refs #N` when the PR does not finish it).
-4. **Conventional Commits:** `<type>(<scope>): <summary>`; types `feat fix docs style refactor perf test build ci chore revert`; scopes `web admin api ui contracts api-client config infra docs adr deps`.
+4. **Conventional Commits:** `<type>(<scope>): <summary>`; types `feat fix docs style refactor perf test build ci chore revert`; scopes `web admin api ui contracts api-client config infra docs adr deps`. The scope is optional but must be from the list; the lists live in `commitlint.config.js` and the `commit-msg` hook enforces them. Never bypass hooks with `--no-verify`.
 5. **Follow accepted ADRs.** To deviate, stop and propose a new ADR instead of coding around it.
 6. **No new runtime dependency without saying why** in the PR description.
 7. **Never read, print or commit secrets.** `.env` is off limits; document variables in `.env.example`.
@@ -55,18 +55,21 @@ packages/config      shared tsconfig, ESLint, Prettier
 
 ## Commands
 
-Available once the skeleton (#15) and tooling (#16) are merged:
-
 ```bash
 pnpm install          # install all workspaces
 pnpm dev              # run web, admin and api
 pnpm build            # build everything (Turborepo)
-pnpm lint             # ESLint
+pnpm lint             # ESLint (type-aware) in every workspace and the repository root
 pnpm typecheck        # tsc --noEmit across workspaces
 pnpm test             # unit tests (Vitest)
-pnpm generate         # regenerate OpenAPI and packages/api-client
+pnpm format           # Prettier (format:check to verify only)
+pnpm clean            # remove build output and caches only
 pnpm --filter <app> <task>   # run a task for one workspace
 ```
+
+`pnpm generate` (OpenAPI and `packages/api-client`) arrives with its own issue.
+
+A `PostToolUse` hook (`.claude/hooks/format-and-lint.mjs`) runs ESLint `--fix` and Prettier on every file you edit; if ESLint errors remain it reports them and you must fix them before moving on.
 
 ## Environment
 
