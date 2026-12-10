@@ -2,6 +2,11 @@ packages:
   - apps/*
   - packages/*
 
+# Dependencies allowed to run install scripts. @scarf/scarf is install telemetry and stays off.
+allowBuilds:
+  "@scarf/scarf": false
+  "@swc/core": true
+
 # Versions shared by several workspaces are pinned once here and referenced as "catalog:".
 catalog:
   "@testing-library/dom": ^10.4.2
