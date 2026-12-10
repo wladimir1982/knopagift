@@ -391,6 +391,9 @@ importers:
 
   apps/web:
     dependencies:
+      '@knopagift/api-client':
+        specifier: workspace:*
+        version: link:../../packages/api-client
       '@knopagift/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
