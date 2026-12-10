@@ -30,7 +30,10 @@ describe("admin home", () => {
 
     expect(await screen.findByRole("heading", { name: messages.home.title })).toBeTruthy();
     expect(await screen.findByText(messages.apiStatus.online)).toBeTruthy();
-    expect(fetchMock).toHaveBeenCalledWith(`${API_URL}/v1/public/health`);
+    expect(fetchMock).toHaveBeenCalledWith(
+      `${API_URL}/v1/public/health`,
+      expect.objectContaining({ method: "GET" }),
+    );
   });
 
   it("reports the API as offline when the request fails", async () => {
