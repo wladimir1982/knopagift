@@ -2,11 +2,6 @@ packages:
   - apps/*
   - packages/*
 
-# Dependencies allowed to run install scripts. @scarf/scarf is install telemetry and stays off.
-allowBuilds:
-  "@scarf/scarf": false
-  "@swc/core": true
-
 # Versions shared by several workspaces are pinned once here and referenced as "catalog:".
 catalog:
   "@testing-library/dom": ^10.4.2
@@ -20,3 +15,16 @@ catalog:
   typescript: ^6.0.3
   vitest: ^5.1.2
   zod: ^4.6.7
+
+# What dependencies may do (pnpm permissions). build: run install scripts; skills: link agent skills
+# into .claude/skills. @scarf/scarf is install telemetry. Agent skills stay off: their content changes
+# with every package update without review.
+permissions:
+  "@scarf/scarf":
+    build: false
+  "@swc/core":
+    build: true
+  "@tanstack/react-router":
+    skills: false
+  "@tanstack/router-plugin":
+    skills: false
