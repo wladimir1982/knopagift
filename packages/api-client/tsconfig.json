@@ -1,9 +1,14 @@
 {
   "extends": "@knopagift/config/tsconfig/library.json",
   "compilerOptions": {
-    "rootDir": "src",
-    "outDir": "dist",
+    // Consumed only by bundlers (Next.js, Vite) and Vitest; orval writes extensionless imports.
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    // fetch, Request and URL: the client runs in browsers and in Next.js server components.
+    "lib": ["ES2024", "DOM", "DOM.Iterable"],
+    "jsx": "react-jsx",
+    "noEmit": true,
     "types": []
   },
-  "include": ["src"]
+  "include": ["src", "*.config.ts"]
 }
