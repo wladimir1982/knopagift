@@ -1,0 +1,24 @@
+/* Placeholder styles until design tokens arrive from @knopagift/ui. Mobile first. */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: system-ui, sans-serif;
+  line-height: 1.5;
+}
+
+.layout {
+  max-width: 40rem;
+  margin: 0 auto;
+  padding: 1rem;
+}
+
+button {
+  min-height: 2.75rem;
+  padding: 0.5rem 1rem;
+  font: inherit;
+}

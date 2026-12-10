@@ -37,6 +37,25 @@ docs/
 
 TypeScript end to end, PostgreSQL, Cloudflare R2 for media, Docker, GitHub Actions. Every significant choice is recorded as an [ADR](docs/adr/README.md) before code is written.
 
+## Getting started
+
+Requires Node 24 (see `.nvmrc`) and pnpm via Corepack (`corepack enable`).
+
+```bash
+pnpm install
+pnpm dev        # storefront :3000, admin :5173, API :4000 (Swagger UI at /docs)
+```
+
+Each app documents its environment variables in its own `.env.example`; the defaults work for local development without any `.env` file.
+
+| Command | What it does |
+| --- | --- |
+| `pnpm dev` | Run every app and watch the shared packages |
+| `pnpm build` | Build everything (Turborepo, cached) |
+| `pnpm typecheck` | Type-check every workspace |
+| `pnpm test` | Run unit and smoke tests (Vitest) |
+| `pnpm clean` | Remove build output and caches only |
+
 ## Documentation
 
 - [Project plan](docs/plan.md)

@@ -1,0 +1,17 @@
+{
+  "app": {
+    "name": "KnopaGift — адмінка",
+    "shortName": "KnopaGift",
+    "description": "Керування магазином KnopaGift."
+  },
+  "home": {
+    "title": "KnopaGift — адмінка",
+    "intro": "Каркас адмінки працює."
+  },
+  "apiStatus": {
+    "checking": "Перевіряємо з'єднання з API…",
+    "online": "API доступний.",
+    "offline": "API недоступний.",
+    "retry": "Перевірити ще раз"
+  }
+}

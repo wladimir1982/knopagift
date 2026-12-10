@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- Placeholder icon until the brand assets exist. -->
+  <rect width="512" height="512" rx="96" fill="#5b4636"/>
+  <circle cx="256" cy="256" r="150" fill="#f4e9dc"/>
+  <circle cx="206" cy="206" r="24" fill="#5b4636"/>
+  <circle cx="306" cy="206" r="24" fill="#5b4636"/>
+  <circle cx="206" cy="306" r="24" fill="#5b4636"/>
+  <circle cx="306" cy="306" r="24" fill="#5b4636"/>
+</svg>

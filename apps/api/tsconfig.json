@@ -1,0 +1,7 @@
+{
+  "extends": "@knopagift/config/tsconfig/nestjs.json",
+  "compilerOptions": {
+    "outDir": "dist"
+  },
+  "include": ["src", "test"]
+}
