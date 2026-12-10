@@ -407,9 +407,6 @@ importers:
       '@knopagift/config':
         specifier: workspace:*
         version: link:../config
-      '@types/node':
-        specifier: 'catalog:'
-        version: 24.19.4
       typescript:
         specifier: 'catalog:'
         version: 6.0.3
@@ -5755,7 +5752,7 @@ snapshots:
   '@rollup/plugin-replace@6.0.3(rollup@4.70.1)':
     dependencies:
       '@rollup/pluginutils': 5.6.0(rollup@4.70.1)
-      magic-string: 0.30.17
+      magic-string: 0.30.21
     optionalDependencies:
       rollup: 4.70.1
 
