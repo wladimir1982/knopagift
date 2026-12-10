@@ -12,6 +12,7 @@
     "lint:root": "eslint *.js scripts .claude/hooks --max-warnings=0",
     "typecheck": "turbo run typecheck",
     "test": "turbo run test",
+    "generate": "turbo run generate",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "clean": "node scripts/clean.mjs",

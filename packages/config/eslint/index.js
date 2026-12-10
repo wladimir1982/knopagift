@@ -40,6 +40,7 @@ const boundaries = {
               "!@knopagift/config/eslint",
               "!@knopagift/config/prettier",
               "!@knopagift/config/tsconfig/*.json",
+              "!@knopagift/api-client/query",
             ],
             message:
               "Import from the package's public API (its exports), not its internals (ADR-0001).",
