@@ -28,7 +28,10 @@ export async function generateMetadata({ params }: LayoutProps<"/[locale]">): Pr
   };
 }
 
-export default async function LocaleLayout({ children, params }: LayoutProps<"/[locale]"> & { children: ReactNode }) {
+export default async function LocaleLayout({
+  children,
+  params,
+}: LayoutProps<"/[locale]"> & { children: ReactNode }) {
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
 

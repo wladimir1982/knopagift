@@ -30,14 +30,14 @@ The storefront (ADR-0002) is a cached, SEO-first Next.js app. The question is wh
 
 ## Criteria
 
-| Criterion | Weight | A: Vite SPA | B: Next.js route | C: Framework |
-| --- | --- | --- | --- | --- |
-| Phone-first UX, full control | high | yes | yes | limited |
-| Isolation from the public storefront | high | full | none | full |
-| PWA: installable, resilient to bad connections | high | natural | harder | possible |
-| Operational cost | medium | static files | shared with web | static files |
-| Implementation effort | medium | medium | lower | lowest at start |
-| Portfolio value | medium | high | medium | low |
+| Criterion                                      | Weight | A: Vite SPA  | B: Next.js route | C: Framework    |
+| ---------------------------------------------- | ------ | ------------ | ---------------- | --------------- |
+| Phone-first UX, full control                   | high   | yes          | yes              | limited         |
+| Isolation from the public storefront           | high   | full         | none             | full            |
+| PWA: installable, resilient to bad connections | high   | natural      | harder           | possible        |
+| Operational cost                               | medium | static files | shared with web  | static files    |
+| Implementation effort                          | medium | medium       | lower            | lowest at start |
+| Portfolio value                                | medium | high         | medium           | low             |
 
 ## Decision
 

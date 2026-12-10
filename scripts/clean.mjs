@@ -5,7 +5,7 @@ import { join } from "node:path";
 
 const root = join(import.meta.dirname, "..");
 const workspaceRoots = ["apps", "packages"];
-const targets = ["dist", ".next", ".turbo", "coverage", "dev-dist"];
+const targets = ["dist", ".next", ".turbo", "coverage", "storybook-static", "dev-dist"];
 
 const dirs = [root];
 for (const group of workspaceRoots) {

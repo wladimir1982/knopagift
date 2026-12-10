@@ -8,13 +8,25 @@
   "scripts": {
     "dev": "turbo run dev",
     "build": "turbo run build",
-    "lint": "turbo run lint",
+    "lint": "turbo run lint //#lint:root",
+    "lint:root": "eslint *.js scripts .claude/hooks --max-warnings=0",
     "typecheck": "turbo run typecheck",
     "test": "turbo run test",
-    "clean": "node scripts/clean.mjs"
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "clean": "node scripts/clean.mjs",
+    "prepare": "node scripts/prepare.mjs"
   },
   "devDependencies": {
+    "@commitlint/cli": "^21.3.0",
+    "@commitlint/config-conventional": "^21.3.0",
+    "@knopagift/config": "workspace:*",
+    "eslint": "catalog:",
+    "husky": "^9.1.7",
+    "lint-staged": "^17.7.0",
+    "prettier": "^3.10.2",
     "turbo": "^2.11.14",
     "typescript": "catalog:"
-  }
+  },
+  "type": "module"
 }

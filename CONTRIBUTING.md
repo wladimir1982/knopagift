@@ -9,11 +9,11 @@ How work moves from an idea to `main`. The process is small on purpose: one owne
 
 ## Roles
 
-| Who | Role |
-| --- | --- |
-| @wladimir1982 | Product owner and reviewer. Approves opening every pull request and every merge. |
-| Claude (cloud session) | Architect and reviewer: plan, ADRs, issues, PR reviews, design prototypes. |
-| Claude Code (IntelliJ) | Implementation in branches; runs the apps and tests locally. |
+| Who                    | Role                                                                             |
+| ---------------------- | -------------------------------------------------------------------------------- |
+| @wladimir1982          | Product owner and reviewer. Approves opening every pull request and every merge. |
+| Claude (cloud session) | Architect and reviewer: plan, ADRs, issues, PR reviews, design prototypes.       |
+| Claude Code (IntelliJ) | Implementation in branches; runs the apps and tests locally.                     |
 
 Shared memory lives in the repository, not in chats: [`docs/plan.md`](docs/plan.md), [`docs/adr/`](docs/adr/README.md) and `CLAUDE.md`.
 
@@ -22,7 +22,7 @@ Shared memory lives in the repository, not in chats: [`docs/plan.md`](docs/plan.
 1. Pick an issue in **Ready** on the project board.
 2. Branch from `main`: `<type>/<issue-number>-<short-slug>`, for example `feat/42-product-list` or `chore/9-repository-foundation`.
 3. Commit in small steps (see below). Lint, typecheck and tests pass locally.
-4. When the task is done, ask the owner: *"Issue #N is ready — may I open the PR?"*
+4. When the task is done, ask the owner: _"Issue #N is ready — may I open the PR?"_
 5. **Only after approval**, open a PR using the template, with `Closes #N`.
 6. CI must be green. Review together; discuss decisions in the PR.
 7. Squash-merge into `main`. The issue closes automatically.
@@ -39,14 +39,30 @@ Shared memory lives in the repository, not in chats: [`docs/plan.md`](docs/plan.
 
 - **Types:** `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `build`, `ci`, `chore`, `revert`
 - **Scopes:** `web`, `admin`, `api`, `ui`, `contracts`, `api-client`, `config`, `infra`, `docs`, `adr`, `deps`
+- The scope is optional (`docs: fix a typo`), but when present it must be in the list. The summary starts with a lowercase letter.
 - Example: `feat(admin): upload product photos from the camera`
+
+The lists live in [`commitlint.config.js`](commitlint.config.js), which the `commit-msg` hook enforces; this file and `CLAUDE.md` must match it.
+
+## Git hooks
+
+`pnpm install` installs the hooks (husky):
+
+- **pre-commit:** lint-staged runs ESLint (`--fix`) and Prettier on staged files, then [gitleaks](https://github.com/gitleaks/gitleaks) scans the staged changes for secrets.
+- **commit-msg:** commitlint checks the message.
+
+gitleaks is a separate program: install version 8.19 or newer once (Windows: `winget install gitleaks`; macOS: `brew install gitleaks`). Without it the hook warns and lets the commit through; CI will scan every push and fail on a finding (#18).
+
+Do not bypass the hooks with `--no-verify`. If a hook is wrong, fix the hook.
+
+Formatting: `pnpm format` writes, `pnpm format:check` checks. Shared configs live in `packages/config` (TypeScript, ESLint, Prettier).
 
 ## Definition of Done
 
 A task is done when:
 
 - [ ] The acceptance criteria in the issue are met.
-- [ ] Code is typed (no `any` without a comment explaining why) and passes lint.
+- [ ] Code is typed (no `any` without a comment explaining why), passes lint and is formatted (`pnpm format:check`).
 - [ ] Tests cover the new behaviour (unit; e2e for user flows).
 - [ ] User-facing text exists in every enabled locale (PL, EN, UK; admin in UK).
 - [ ] It works on a phone and on desktop, in Chrome, Firefox and Safari.

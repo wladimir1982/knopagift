@@ -23,7 +23,7 @@ afterEach(() => {
 
 describe("admin home", () => {
   it("renders the Ukrainian home page and reports the API as online", async () => {
-    const fetchMock = vi.fn(async () => Response.json({ status: "ok" }));
+    const fetchMock = vi.fn(() => Promise.resolve(Response.json({ status: "ok" })));
     vi.stubGlobal("fetch", fetchMock);
 
     renderApp();
@@ -34,7 +34,10 @@ describe("admin home", () => {
   });
 
   it("reports the API as offline when the request fails", async () => {
-    vi.stubGlobal("fetch", vi.fn(async () => new Response(null, { status: 503 })));
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() => Promise.resolve(new Response(null, { status: 503 }))),
+    );
 
     renderApp();
 

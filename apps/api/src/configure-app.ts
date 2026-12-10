@@ -16,6 +16,8 @@ export function configureApp(app: INestApplication, config: ApiConfig): void {
       .setTitle("KnopaGift API")
       .setVersion(API_VERSION_PREFIX)
       .build();
-    SwaggerModule.setup("docs", app, () => cleanupOpenApiDoc(SwaggerModule.createDocument(app, document)));
+    SwaggerModule.setup("docs", app, () =>
+      cleanupOpenApiDoc(SwaggerModule.createDocument(app, document)),
+    );
   }
 }

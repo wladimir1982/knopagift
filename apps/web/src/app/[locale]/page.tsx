@@ -14,7 +14,12 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
         <ul>
           {LOCALES.map((option) => (
             <li key={option}>
-              <Link href={`/${option}`} hrefLang={option} lang={option} aria-current={option === locale ? "page" : undefined}>
+              <Link
+                href={`/${option}`}
+                hrefLang={option}
+                lang={option}
+                aria-current={option === locale ? "page" : undefined}
+              >
                 {dictionary.localeSwitcher[option]}
               </Link>
             </li>

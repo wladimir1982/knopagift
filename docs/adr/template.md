@@ -23,9 +23,9 @@ What problem are we solving, and what constraints apply to KnopaGift specificall
 
 ## Criteria
 
-| Criterion | Weight | A | B |
-| --- | --- | --- | --- |
-| | high / medium / low | | |
+| Criterion | Weight              | A   | B   |
+| --------- | ------------------- | --- | --- |
+|           | high / medium / low |     |     |
 
 ## Decision
 

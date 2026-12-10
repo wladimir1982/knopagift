@@ -2,11 +2,6 @@ packages:
   - apps/*
   - packages/*
 
-# Dependencies allowed to run install scripts. @scarf/scarf is install telemetry and stays off.
-allowBuilds:
-  "@scarf/scarf": false
-  "@swc/core": true
-
 # Versions shared by several workspaces are pinned once here and referenced as "catalog:".
 catalog:
   "@testing-library/dom": ^10.4.2
@@ -14,9 +9,29 @@ catalog:
   "@types/node": ^24.19.4
   "@types/react": ^19.3.3
   "@types/react-dom": ^19.3.0
+  eslint: ^10.16.0
   jsdom: ^31.0.1
   react: ^19.3.1
   react-dom: ^19.3.1
-  typescript: ^6.0.3
+  # typescript-eslint supports TypeScript <6.1; widen together.
+  typescript: ~6.0.3
   vitest: ^5.1.2
   zod: ^4.6.7
+
+# What dependencies may do (pnpm permissions). build: run install scripts; skills: link agent skills
+# into .claude/skills. @scarf/scarf is install telemetry. Agent skills stay off: their content changes
+# with every package update without review.
+permissions:
+  "@scarf/scarf":
+    build: false
+  "@swc/core":
+    build: true
+  "@tanstack/react-router":
+    skills: false
+  "@tanstack/router-plugin":
+    skills: false
+
+overrides:
+  # eslint-plugin-jsx-a11y 6.10.2 declares ESLint <=9, which is end of life. It uses no API removed
+  # in ESLint 10 and its rules fire there (checked in #16). Drop when a release declares ESLint 10.
+  eslint-plugin-jsx-a11y>eslint:peer: ^10.0.0

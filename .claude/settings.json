@@ -55,5 +55,19 @@
       "Read(./**/.env)",
       "Read(./**/.env.*)"
     ]
+  },
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Edit|MultiEdit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/format-and-lint.mjs\"",
+            "timeout": 120
+          }
+        ]
+      }
+    ]
   }
 }

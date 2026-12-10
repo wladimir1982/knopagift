@@ -37,13 +37,13 @@ Next.js Cache Components: cached data and components (`"use cache"`, `cacheTag`,
 
 ## Criteria
 
-| Criterion | Weight | A: SSR | B: SSG | C: Hybrid |
-| --- | --- | --- | --- | --- |
-| Speed on phones, Core Web Vitals | high | medium | best | near best |
-| Freshness after admin edits | high | instant | rebuild needed | seconds |
-| Cart, checkout, live features | high | yes | no | yes |
-| Load on one small VPS | high | high | minimal | low |
-| Implementation complexity | medium | low | low | medium |
+| Criterion                        | Weight | A: SSR  | B: SSG         | C: Hybrid |
+| -------------------------------- | ------ | ------- | -------------- | --------- |
+| Speed on phones, Core Web Vitals | high   | medium  | best           | near best |
+| Freshness after admin edits      | high   | instant | rebuild needed | seconds   |
+| Cart, checkout, live features    | high   | yes     | no             | yes       |
+| Load on one small VPS            | high   | high    | minimal        | low       |
+| Implementation complexity        | medium | low     | low            | medium    |
 
 ## Decision
 
@@ -51,15 +51,15 @@ We choose **Option C: cached by default, revalidated on events.**
 
 ### Per-page strategy
 
-| Page | Strategy | Invalidated by |
-| --- | --- | --- |
-| Home, category, collection pages | Cached | tags `category:{slug}`, `collection:{slug}`, `home` when a product in them changes |
-| Product page | Cached; "Add to cart" state and cart badge are dynamic holes | tag `product:{id}` on admin edit **and** when an order for it is paid |
-| Catalog with filters and sorting (`?color=…&sort=…`) | Cached shell; results rendered dynamically | per request, backed by short-lived API caching |
-| Search | Dynamic | per request |
-| Cart, checkout, order status | Fully dynamic, never cached | — |
-| About, terms, privacy, returns | Static | build |
-| B2B calculator | Static page; calculation runs in the browser | tag `pricing` for price tiers |
+| Page                                                 | Strategy                                                     | Invalidated by                                                                     |
+| ---------------------------------------------------- | ------------------------------------------------------------ | ---------------------------------------------------------------------------------- |
+| Home, category, collection pages                     | Cached                                                       | tags `category:{slug}`, `collection:{slug}`, `home` when a product in them changes |
+| Product page                                         | Cached; "Add to cart" state and cart badge are dynamic holes | tag `product:{id}` on admin edit **and** when an order for it is paid              |
+| Catalog with filters and sorting (`?color=…&sort=…`) | Cached shell; results rendered dynamically                   | per request, backed by short-lived API caching                                     |
+| Search                                               | Dynamic                                                      | per request                                                                        |
+| Cart, checkout, order status                         | Fully dynamic, never cached                                  | —                                                                                  |
+| About, terms, privacy, returns                       | Static                                                       | build                                                                              |
+| B2B calculator                                       | Static page; calculation runs in the browser                 | tag `pricing` for price tiers                                                      |
 
 ### Rules
 
