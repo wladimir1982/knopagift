@@ -4,7 +4,7 @@
 // Needs gitleaks 8.19 or newer for the `git --staged` subcommand.
 import { spawnSync } from "node:child_process";
 
-const result = spawnSync("gitleaks", ["git", "--staged", "--redact", "--no-banner"], {
+const result = spawnSync("gitleaks", ["git", "--staged", "--redact", "--verbose", "--no-banner"], {
   stdio: "inherit",
 });
 
