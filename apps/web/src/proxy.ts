@@ -4,18 +4,22 @@ import { LOCALE_COOKIE, resolveLocale } from "./i18n/resolve-locale";
 
 /**
  * Sends visitors of `/` to their locale. Only `/` is redirected, and never for crawlers:
- * they get the Polish home page in place (docs/plan.md, section 5).
+ * they get the Polish home page in place (docs/plan.md, section 5). The query string
+ * (campaign and referral parameters) is kept.
  */
 export function proxy(request: NextRequest): NextResponse {
+  const url = request.nextUrl.clone();
+
   if (userAgent(request).isBot) {
-    return NextResponse.rewrite(new URL(`/${DEFAULT_LOCALE}`, request.url));
+    url.pathname = `/${DEFAULT_LOCALE}`;
+    return NextResponse.rewrite(url);
   }
 
-  const locale = resolveLocale({
+  url.pathname = `/${resolveLocale({
     cookie: request.cookies.get(LOCALE_COOKIE)?.value,
     acceptLanguage: request.headers.get("accept-language"),
-  });
-  const response = NextResponse.redirect(new URL(`/${locale}`, request.url));
+  })}`;
+  const response = NextResponse.redirect(url);
   response.headers.set("Vary", "Accept-Language, Cookie");
   return response;
 }
