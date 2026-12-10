@@ -1,7 +1,6 @@
 import { Button } from "@knopagift/ui";
-import { useQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
-import { fetchHealth, healthQueryKey } from "../api/health";
+import { useHealthCheck } from "../api";
 import { messages } from "../i18n/messages";
 
 export const Route = createFileRoute("/")({
@@ -9,7 +8,7 @@ export const Route = createFileRoute("/")({
 });
 
 function HomePage() {
-  const health = useQuery({ queryKey: healthQueryKey, queryFn: fetchHealth, retry: false });
+  const health = useHealthCheck({ query: { retry: false } });
 
   const status = health.isFetching
     ? messages.apiStatus.checking

@@ -4,7 +4,7 @@
     "build": {
       "dependsOn": ["^build"],
       "inputs": ["$TURBO_DEFAULT$", ".env*"],
-      "env": ["NODE_ENV", "SITE_URL", "NEXT_PUBLIC_*", "VITE_*"],
+      "env": ["NODE_ENV", "API_URL", "SITE_URL", "NEXT_PUBLIC_*", "VITE_*"],
       "outputs": [".next/**", "!.next/cache/**", "dist/**"]
     },
     "typecheck": {
@@ -31,6 +31,25 @@
         "packages/config/eslint/**",
         "packages/config/package.json"
       ]
+    },
+    "generate": {
+      "cache": false
+    },
+    "api#generate": {
+      "dependsOn": ["build"],
+      "inputs": ["package.json"],
+      "outputs": ["openapi.json"]
+    },
+    "@knopagift/api-client#generate": {
+      "dependsOn": ["api#generate"],
+      "inputs": [
+        "orval.config.ts",
+        "src/http.ts",
+        "$TURBO_ROOT$/apps/api/openapi.json",
+        "$TURBO_ROOT$/prettier.config.js",
+        "$TURBO_ROOT$/packages/config/prettier/**"
+      ],
+      "outputs": ["src/generated/**"]
     }
   }
 }

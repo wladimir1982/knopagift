@@ -13,6 +13,7 @@
     "lint": "eslint . --max-warnings=0"
   },
   "dependencies": {
+    "@knopagift/api-client": "workspace:*",
     "@knopagift/contracts": "workspace:*",
     "next": "^16.5.1",
     "react": "catalog:",

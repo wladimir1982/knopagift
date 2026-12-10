@@ -9,7 +9,7 @@ class HealthResponseDto extends createZodDto(HealthResponseSchema) {}
 @Controller("public/health")
 export class HealthController {
   @Get()
-  @ZodResponse({ type: HealthResponseDto, description: "The API is up." })
+  @ZodResponse({ status: 200, type: HealthResponseDto, description: "The API is up." })
   check(): HealthResponse {
     return { status: "ok" };
   }

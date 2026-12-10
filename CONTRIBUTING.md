@@ -55,6 +55,8 @@ gitleaks is a separate program: install version 8.19 or newer once (Windows: `wi
 
 Do not bypass the hooks with `--no-verify`. If a hook is wrong, fix the hook.
 
+API contract: after changing API routes, DTOs or `packages/contracts`, run `pnpm generate` and commit `apps/api/openapi.json` and `packages/api-client/src/generated/` with the change. Never edit those generated files by hand.
+
 Formatting: `pnpm format` writes, `pnpm format:check` checks. Shared configs live in `packages/config` (TypeScript, ESLint, Prettier).
 
 ## Definition of Done

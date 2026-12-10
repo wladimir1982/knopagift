@@ -40,11 +40,13 @@ apps/web        Next.js App Router storefront   ADR-0002: cached by default, tag
 apps/admin      Vite + React SPA, PWA           ADR-0003: TanStack Router + Query, RHF + Zod
 apps/api        NestJS REST API                 ADR-0004: /v1/public, /v1/account, /v1/admin, /v1/webhooks
 packages/contracts   Zod schemas, enums, cache-tag names — single source of truth
-packages/api-client  generated from OpenAPI by orval — never edit by hand
+packages/api-client  typed client: orval output in src/generated/ + hand-written src/http.ts
 packages/ui          design system + Storybook
 packages/config      shared tsconfig, ESLint, Prettier
 ```
 
+- **Never edit by hand:** `packages/api-client/src/generated/` and `apps/api/openapi.json`. Change the API (or the schemas in `packages/contracts`) and run `pnpm generate`. Everything else in `packages/api-client` (`src/http.ts`, `src/index.ts`, `src/query.ts`) is hand-written.
+- Each app configures the client once, in `src/api.ts` (`configureApiClient({ baseUrl })`), and every API caller imports from that module. The package never reads environment variables.
 - Apps never touch the database directly; only `apps/api` does.
 - Validation schemas live in `packages/contracts` and are reused by API and forms.
 - Money is integer minor units plus currency: `{ amount: 4200, currency: "PLN" }`.
@@ -63,11 +65,12 @@ pnpm lint             # ESLint (type-aware) in every workspace and the repositor
 pnpm typecheck        # tsc --noEmit across workspaces
 pnpm test             # unit tests (Vitest)
 pnpm format           # Prettier (format:check to verify only)
+pnpm generate         # write apps/api/openapi.json and regenerate packages/api-client
 pnpm clean            # remove build output and caches only
 pnpm --filter <app> <task>   # run a task for one workspace
 ```
 
-`pnpm generate` (OpenAPI and `packages/api-client`) arrives with its own issue.
+After any change to API routes, DTOs or `packages/contracts`, run `pnpm generate` and commit the result; CI (#18) will fail on drift.
 
 A `PostToolUse` hook (`.claude/hooks/format-and-lint.mjs`) runs ESLint `--fix` and Prettier on every file you edit; if ESLint errors remain it reports them and you must fix them before moving on.
 
