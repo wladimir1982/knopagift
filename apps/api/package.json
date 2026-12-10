@@ -10,7 +10,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "lint": "eslint . --max-warnings=0",
-    "generate": "nest build && node dist/openapi.js"
+    "generate": "node dist/openapi.js"
   },
   "dependencies": {
     "@knopagift/contracts": "workspace:*",

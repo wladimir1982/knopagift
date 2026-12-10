@@ -1,7 +1,14 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
-import { ApiError, apiFetch, configureApiClient } from "./http";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { ApiError, apiFetch, configureApiClient, resetApiClientForTests } from "./http";
+
+const BASE_URL = "https://api.example.test";
+
+beforeEach(() => {
+  configureApiClient({ baseUrl: BASE_URL });
+});
 
 afterEach(() => {
+  resetApiClientForTests();
   vi.unstubAllGlobals();
 });
 
@@ -11,29 +18,39 @@ function stubFetch(response: Response) {
   return fetchMock;
 }
 
+async function caught(promise: Promise<unknown>): Promise<unknown> {
+  return promise.then(
+    () => undefined,
+    (error: unknown) => error,
+  );
+}
+
+describe("configureApiClient", () => {
+  it("rejects relative URLs and URLs with a query string or fragment", () => {
+    expect(() => configureApiClient({ baseUrl: "/api" })).toThrow();
+    expect(() => configureApiClient({ baseUrl: `${BASE_URL}?a=1` })).toThrow(/query string/);
+    expect(() => configureApiClient({ baseUrl: `${BASE_URL}#x` })).toThrow(/fragment/);
+  });
+});
+
 describe("apiFetch", () => {
-  // Runs first: the module-level configuration is still empty.
   it("refuses to call anything before configureApiClient", async () => {
+    resetApiClientForTests();
     const fetchMock = stubFetch(Response.json({}));
     await expect(apiFetch("/v1/public/health")).rejects.toThrow(/not configured/);
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it("rejects a relative base URL", () => {
-    expect(() => configureApiClient({ baseUrl: "/api" })).toThrow();
-  });
-
   it("joins the base URL, passes init through and returns the JSON body", async () => {
-    configureApiClient({ baseUrl: "https://api.example.test/" });
+    configureApiClient({ baseUrl: `${BASE_URL}/` });
     const fetchMock = stubFetch(Response.json({ status: "ok" }));
     const init = { method: "GET", next: { tags: ["home"] } } as RequestInit;
 
     await expect(apiFetch("/v1/public/health", init)).resolves.toEqual({ status: "ok" });
-    expect(fetchMock).toHaveBeenCalledWith("https://api.example.test/v1/public/health", init);
+    expect(fetchMock).toHaveBeenCalledWith(`${BASE_URL}/v1/public/health`, init);
   });
 
   it("throws ApiError with status and parsed body on a non-2xx response", async () => {
-    configureApiClient({ baseUrl: "https://api.example.test" });
     const problem = { type: "about:blank", title: "Unavailable", status: 503 };
     stubFetch(
       new Response(JSON.stringify(problem), {
@@ -42,8 +59,22 @@ describe("apiFetch", () => {
       }),
     );
 
-    const error: unknown = await apiFetch("/v1/public/health").catch((caught: unknown) => caught);
+    const error = await caught(apiFetch("/v1/public/health"));
     expect(error).toBeInstanceOf(ApiError);
     expect(error).toMatchObject({ status: 503, body: problem });
+  });
+
+  it("keeps the status when an error response is not valid JSON", async () => {
+    const html = "<html><body>Bad gateway</body></html>";
+    stubFetch(new Response(html, { status: 502, headers: { "content-type": "application/json" } }));
+
+    const error = await caught(apiFetch("/v1/public/health"));
+    expect(error).toBeInstanceOf(ApiError);
+    expect(error).toMatchObject({ status: 502, body: html });
+  });
+
+  it("throws on a successful response with an invalid JSON body", async () => {
+    stubFetch(new Response("{", { status: 200, headers: { "content-type": "application/json" } }));
+    await expect(apiFetch("/v1/public/health")).rejects.toThrow(SyntaxError);
   });
 });

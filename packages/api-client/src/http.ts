@@ -14,7 +14,15 @@ let baseUrl: string | undefined;
  */
 export function configureApiClient(options: ApiClientOptions): void {
   const url = new URL(options.baseUrl); // throws on a relative or malformed URL
+  if (url.search || url.hash) {
+    throw new Error(`API base URL must not have a query string or fragment: ${options.baseUrl}`);
+  }
   baseUrl = url.href.replace(/\/+$/, "");
+}
+
+/** Test helper: forgets the configuration. Not exported from the package entry points. */
+export function resetApiClientForTests(): void {
+  baseUrl = undefined;
 }
 
 /** A non-2xx response. `body` is the parsed JSON body (RFC 9457 problem details later), if any. */
@@ -32,11 +40,22 @@ export class ApiError extends Error {
 /** Error type of generated queries (orval reads this export from the mutator). */
 export type ErrorType<_Body = unknown> = ApiError;
 
+/**
+ * Reads the body as JSON when the response says so. A success with an invalid JSON body throws;
+ * an error response falls back to the raw text, so the caller still gets ApiError with the status
+ * (for example a proxy's HTML error page labelled as JSON).
+ */
 async function parseBody(response: Response): Promise<unknown> {
   const text = await response.text();
   if (text === "") return undefined;
   const contentType = response.headers.get("content-type") ?? "";
-  return /[/+]json\b/.test(contentType) ? (JSON.parse(text) as unknown) : text;
+  if (!/[/+]json\b/.test(contentType)) return text;
+  try {
+    return JSON.parse(text) as unknown;
+  } catch (error) {
+    if (response.ok) throw error;
+    return text;
+  }
 }
 
 /**

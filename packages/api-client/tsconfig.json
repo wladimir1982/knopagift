@@ -6,7 +6,6 @@
     "moduleResolution": "bundler",
     // fetch, Request and URL: the client runs in browsers and in Next.js server components.
     "lib": ["ES2024", "DOM", "DOM.Iterable"],
-    "jsx": "react-jsx",
     "noEmit": true,
     "types": []
   },

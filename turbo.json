@@ -36,20 +36,19 @@
       "cache": false
     },
     "api#generate": {
-      "dependsOn": ["^build"],
-      "inputs": [
-        "src/**",
-        "!src/**/*.test.ts",
-        "nest-cli.json",
-        "tsconfig.json",
-        "tsconfig.build.json",
-        "package.json"
-      ],
+      "dependsOn": ["build"],
+      "inputs": ["package.json"],
       "outputs": ["openapi.json"]
     },
     "@knopagift/api-client#generate": {
       "dependsOn": ["api#generate"],
-      "inputs": ["orval.config.ts", "src/http.ts", "$TURBO_ROOT$/apps/api/openapi.json"],
+      "inputs": [
+        "orval.config.ts",
+        "src/http.ts",
+        "$TURBO_ROOT$/apps/api/openapi.json",
+        "$TURBO_ROOT$/prettier.config.js",
+        "$TURBO_ROOT$/packages/config/prettier/**"
+      ],
       "outputs": ["src/generated/**"]
     }
   }
