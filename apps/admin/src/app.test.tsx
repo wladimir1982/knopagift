@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { RouterProvider, createMemoryHistory } from "@tanstack/react-router";
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { API_URL } from "./env";
 import { messages } from "./i18n/messages";
 import { createAppRouter } from "./router";
 
@@ -29,7 +30,7 @@ describe("admin home", () => {
 
     expect(await screen.findByRole("heading", { name: messages.home.title })).toBeTruthy();
     expect(await screen.findByText(messages.apiStatus.online)).toBeTruthy();
-    expect(fetchMock).toHaveBeenCalledWith("http://localhost:4000/v1/public/health");
+    expect(fetchMock).toHaveBeenCalledWith(`${API_URL}/v1/public/health`);
   });
 
   it("reports the API as offline when the request fails", async () => {

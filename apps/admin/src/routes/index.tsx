@@ -11,7 +11,7 @@ export const Route = createFileRoute("/")({
 function HomePage() {
   const health = useQuery({ queryKey: healthQueryKey, queryFn: fetchHealth, retry: false });
 
-  const status = health.isPending
+  const status = health.isFetching
     ? messages.apiStatus.checking
     : health.isSuccess
       ? messages.apiStatus.online
@@ -22,7 +22,13 @@ function HomePage() {
       <h1>{messages.home.title}</h1>
       <p>{messages.home.intro}</p>
       <p role="status">{status}</p>
-      <Button onClick={() => void health.refetch()} disabled={health.isFetching}>
+      {/* aria-disabled instead of disabled keeps keyboard focus on the button while checking. */}
+      <Button
+        aria-disabled={health.isFetching}
+        onClick={() => {
+          if (!health.isFetching) void health.refetch();
+        }}
+      >
         {messages.apiStatus.retry}
       </Button>
     </>
