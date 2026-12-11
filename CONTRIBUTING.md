@@ -39,6 +39,12 @@ The schema is TypeScript in `apps/api/src/db/schema/`, one file per module re-ex
 - `pnpm db:seed` fills an empty local catalog with placeholders; `pnpm db:seed -- --reset` replaces it (localhost only).
 - An integration run that is killed early can leave a `knopagift_test_<hex>` database behind; list them with `docker compose exec postgres psql -U knopagift -c "\l knopagift_test_*"` and drop them with `DROP DATABASE … WITH (FORCE)`.
 
+### Admin endpoints
+
+- Every route under `/v1/admin` is behind an admin session by default: the global `AdminAuthGuard` (`apps/api/src/admin-auth/`) decides by the matched route, so a new admin controller needs nothing to be protected. Never add `@PublicAdminRoute()`; only sign-in and enrolment use it, and `test/admin-auth-guard.e2e.test.ts` fails when the list of public admin routes changes.
+- A sensitive admin action (irreversible delete, managing admins or passkeys) also needs a recent passkey confirmation (step-up, ADR-0006): check `hasRecentStepUp` and answer `step_up_required`.
+- Errors are `ProblemException(status, code)` with a code from `ERROR_CODES` in `packages/contracts` (RFC 9457, ADR-0004).
+
 ## Workflow (GitHub Flow)
 
 1. Pick an issue in **Ready** on the project board.
