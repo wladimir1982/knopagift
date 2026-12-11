@@ -1,5 +1,6 @@
-# Required check for `main`: `pr-title`. Squash-merge turns the PR title into the commit message
-# on `main`, so the title must pass commitlint like any other commit (see CONTRIBUTING.md → CI).
+# Required check for `main`: `pr-title`. With the repository's squash-merge setting "Default commit
+# message: Pull request title", the title becomes the commit message on `main`, so it must pass
+# commitlint like any other commit (see CONTRIBUTING.md → CI).
 # A separate workflow, so editing a PR title or description never re-runs or cancels CI.
 name: PR title
 
@@ -35,8 +36,9 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
 
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+      # Only the root workspace: commitlint and its config are root devDependencies.
+      - name: Install commitlint
+        run: pnpm install --frozen-lockfile --filter knopagift
 
       # The title is untrusted input: it reaches the script only through an environment variable.
       - name: Check the PR title with commitlint

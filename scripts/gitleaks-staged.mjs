@@ -11,7 +11,7 @@ const result = spawnSync("gitleaks", ["git", "--staged", "--redact", "--verbose"
 if (result.error && "code" in result.error && result.error.code === "ENOENT") {
   console.warn(
     "\n⚠ gitleaks is not installed: staged changes were NOT scanned for secrets.\n" +
-      "  Install gitleaks 8.19+ (Windows: winget install gitleaks); CI scans the full history.\n",
+      "  Install gitleaks 8.30.1 (Windows: winget install gitleaks); CI scans the full history.\n",
   );
   process.exit(0);
 }
