@@ -47,6 +47,7 @@ Requires Node 24 (see `.nvmrc`), pnpm via Corepack (`corepack enable`) and Docke
 pnpm install
 pnpm db:up      # PostgreSQL 18 on 127.0.0.1:5432, waits until it accepts connections
 pnpm db:migrate # apply the database migrations
+pnpm db:seed    # optional: fill the catalog with placeholder products
 pnpm dev        # storefront :3000, admin :5173, API :4000 (Swagger UI at /docs)
 ```
 
@@ -75,6 +76,7 @@ Each app documents its environment variables in its own `.env.example`; the defa
 | `pnpm db:migrate`  | Apply pending migrations from `apps/api/drizzle/`               |
 | `pnpm db:generate` | Generate a migration from changes in `apps/api/src/db/schema/`  |
 | `pnpm db:check`    | Check that the committed migrations are consistent              |
+| `pnpm db:seed`     | Fill an empty catalog with placeholder data (never production)  |
 
 The defaults (port `5432`, database, user and password `knopagift`) are local-only values, not secrets. To change them, copy `.env.example` to `.env` in the repository root and update `DATABASE_URL` in `apps/api/.env` to match. If another PostgreSQL already uses port 5432, set `POSTGRES_PORT`. The database, user and password are applied only when the volume is created, so after changing them, reset the database.
 
@@ -85,6 +87,8 @@ docker compose down -v   # WARNING: deletes all local database data, permanently
 pnpm db:up
 pnpm db:migrate
 ```
+
+To replace only the catalog with fresh placeholders, run `pnpm db:seed -- --reset`. It empties the catalog tables, and refuses with `NODE_ENV=production` or when `DATABASE_URL` is not `localhost` or `127.0.0.1`.
 
 Run `pnpm db:migrate` again after pulling changes that add migrations. The API checks the database at `GET /v1/public/health/ready`; `GET /v1/public/health` answers without it. How to change the schema: [CONTRIBUTING.md](CONTRIBUTING.md#database-schema-and-migrations).
 
