@@ -70,7 +70,7 @@ pnpm clean            # remove build output and caches only
 pnpm --filter <app> <task>   # run a task for one workspace
 ```
 
-After any change to API routes, DTOs or `packages/contracts`, run `pnpm generate` and commit the result; CI (#18) will fail on drift.
+After any change to API routes, DTOs or `packages/contracts`, run `pnpm generate` and commit the result; the `verify` check in CI fails on drift.
 
 A `PostToolUse` hook (`.claude/hooks/format-and-lint.mjs`) runs ESLint `--fix` and Prettier on every file you edit; if ESLint errors remain it reports them and you must fix them before moving on.
 
