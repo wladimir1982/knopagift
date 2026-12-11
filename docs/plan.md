@@ -78,15 +78,15 @@ A modular monolith, no microservices. A new feature is a new NestJS module plus 
 | --------------------- | ------------------------------------------------------------------------------------------------------------------------- |
 | Storefront `apps/web` | Next.js App Router, React, TypeScript, next-intl, Motion, GSAP                                                            |
 | Admin `apps/admin`    | Vite, React, TanStack Router, TanStack Query, React Hook Form + Zod, PWA                                                  |
-| API `apps/api`        | NestJS, OpenAPI / Swagger, Prisma or Drizzle                                                                              |
-| Database              | PostgreSQL                                                                                                                |
+| API `apps/api`        | NestJS, OpenAPI / Swagger, Drizzle ORM (ADR-0005)                                                                         |
+| Database              | PostgreSQL 18                                                                                                             |
 | Shared packages       | `packages/ui` + Storybook, `packages/contracts` (Zod schemas, ADR-0004), `packages/api-client` (orval), `packages/config` |
 | Quality               | Vitest, Playwright, ESLint, Prettier, commitlint, gitleaks                                                                |
 | Infrastructure        | Docker, GitHub Actions, Coolify, Cloudflare                                                                               |
 
 ## 4. Product data model
 
-Category, collection and availability are three independent axes: _what it is_, _what it is for_, _how you get it_. Final schema in ADR-005.
+Category, collection and availability are three independent axes: _what it is_, _what it is for_, _how you get it_. Conventions (ids, money, order codes, stock) in ADR-0005.
 
 | Entity                | Key fields                                                                | Purpose                                                                              |
 | --------------------- | ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
