@@ -1,0 +1,101 @@
+// Stock changes (ADR-0005): the only code that writes `product_variants.stock`. Each change is one
+// conditional UPDATE, so concurrent orders and fair sales can never take stock below zero, and the
+// movement is written in the same transaction, so the log always adds up to the stock.
+import type { StockMovementReason } from "@knopagift/contracts";
+import { and, eq, gte, sql } from "drizzle-orm";
+import type { Database, Transaction } from "../db/database.tokens";
+import { productVariants, stockMovements } from "../db/schema";
+
+/** Where a stock change runs: the API's database, or a transaction it takes part in (an order). */
+export type StockExecutor = Database | Transaction;
+
+/** The order, fair or person behind a movement. */
+export interface MovementDetails {
+  /** The order, fair or other record behind the change. */
+  referenceId?: string;
+  note?: string;
+  /** The admin who made the change; omitted for system changes such as online orders. */
+  createdBy?: string;
+}
+
+export interface DecrementStockInput extends MovementDetails {
+  variantId: string;
+  /** Units leaving stock: a positive integer. */
+  quantity: number;
+  reason: Exclude<StockMovementReason, "adjustment" | "fair_returned">;
+}
+
+export interface AdjustStockInput extends MovementDetails {
+  variantId: string;
+  /** Signed correction: positive adds units, negative removes them; never zero. */
+  delta: number;
+}
+
+export type StockChangeResult =
+  | { ok: true; stock: number; movementId: string }
+  /**
+   * Nothing changed: the variant has fewer units than the change removes, does not track stock
+   * (NULL stock), or does not exist.
+   */
+  | { ok: false; error: "not_enough_stock" };
+
+/**
+ * Takes `quantity` units of a variant out of stock (an order, a fair) and logs the movement.
+ * `UPDATE … SET stock = stock - n WHERE id = … AND stock >= n`: zero affected rows means "not enough
+ * stock". A NULL stock never matches, so a variant that does not track stock cannot be sold this way.
+ */
+export async function decrementStock(
+  executor: StockExecutor,
+  input: DecrementStockInput,
+): Promise<StockChangeResult> {
+  if (!Number.isSafeInteger(input.quantity) || input.quantity <= 0) {
+    throw new RangeError(`quantity must be a positive integer, got ${input.quantity}`);
+  }
+  return changeStock(executor, input.variantId, -input.quantity, input.reason, input);
+}
+
+/** A manual correction in the admin app, logged with the reason `adjustment`. */
+export async function adjustStock(
+  executor: StockExecutor,
+  input: AdjustStockInput,
+): Promise<StockChangeResult> {
+  if (!Number.isSafeInteger(input.delta) || input.delta === 0) {
+    throw new RangeError(`delta must be a non-zero integer, got ${input.delta}`);
+  }
+  return changeStock(executor, input.variantId, input.delta, "adjustment", input);
+}
+
+async function changeStock(
+  executor: StockExecutor,
+  variantId: string,
+  delta: number,
+  reason: StockMovementReason,
+  details: MovementDetails,
+): Promise<StockChangeResult> {
+  // On a transaction this is a savepoint, so a failed movement insert never leaves a changed stock.
+  return executor.transaction(async (tx) => {
+    const [variant] = await tx
+      .update(productVariants)
+      .set({ stock: sql`${productVariants.stock} + ${delta}` })
+      // stock >= -delta: for a decrement of n that is `stock >= n`; an increase only needs a stock.
+      .where(and(eq(productVariants.id, variantId), gte(productVariants.stock, -delta)))
+      .returning({ stock: productVariants.stock });
+
+    if (variant?.stock == null) return { ok: false, error: "not_enough_stock" };
+
+    const [movement] = await tx
+      .insert(stockMovements)
+      .values({
+        variantId,
+        delta,
+        reason,
+        referenceId: details.referenceId,
+        note: details.note,
+        createdBy: details.createdBy,
+      })
+      .returning({ id: stockMovements.id });
+    if (!movement) throw new Error("The stock movement was not written");
+
+    return { ok: true, stock: variant.stock, movementId: movement.id };
+  });
+}

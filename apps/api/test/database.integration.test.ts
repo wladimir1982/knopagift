@@ -1,42 +1,19 @@
-import { randomBytes } from "node:crypto";
-import { existsSync, readdirSync } from "node:fs";
-import { join } from "node:path";
+import { readdirSync } from "node:fs";
 import type { INestApplication } from "@nestjs/common";
 import { Test } from "@nestjs/testing";
-import { Client, type Pool } from "pg";
+import type { Pool } from "pg";
 import request from "supertest";
 import type { App } from "supertest/types";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { AppModule } from "../src/app.module";
-import { loadConfig, loadDatabaseUrl } from "../src/config";
+import { loadConfig } from "../src/config";
 import { configureApp } from "../src/configure-app";
 import { PG_POOL } from "../src/db/database.tokens";
 import { MIGRATIONS_FOLDER, runMigrations } from "../src/db/migrations";
+import { createTestDatabase, withClient, type TestDatabase } from "./support/test-database";
 
-// Real PostgreSQL 18, no mocks (ADR-0005, rule 6). Locally: pnpm db:up, then pnpm test:integration.
-// DATABASE_URL comes from the environment, apps/api/.env or the local default (src/config.ts).
-const ENV_FILE = join(__dirname, "..", ".env");
-if (existsSync(ENV_FILE)) process.loadEnvFile(ENV_FILE);
-
-const serverUrl = loadDatabaseUrl();
-// A fresh, empty database for this file, so migrations start from zero and local data is safe.
-// The name is generated here, never from input, so it can be quoted into SQL directly.
-const testDatabase = `knopagift_test_${randomBytes(6).toString("hex")}`;
-const testDatabaseUrl = (() => {
-  const url = new URL(serverUrl);
-  url.pathname = `/${testDatabase}`;
-  return url.href;
-})();
-
-async function withClient<T>(url: string, use: (client: Client) => Promise<T>): Promise<T> {
-  const client = new Client({ connectionString: url });
-  await client.connect();
-  try {
-    return await use(client);
-  } finally {
-    await client.end();
-  }
-}
+let database: TestDatabase;
+let testDatabaseUrl: string;
 
 async function countAppliedMigrations(): Promise<number> {
   return withClient(testDatabaseUrl, async (client) => {
@@ -50,14 +27,12 @@ async function countAppliedMigrations(): Promise<number> {
 describe("database (integration)", () => {
   // Every test starts from the migrated database, so each one can also run alone (-t).
   beforeAll(async () => {
-    await withClient(serverUrl, (client) => client.query(`CREATE DATABASE "${testDatabase}"`));
-    await runMigrations(testDatabaseUrl);
+    database = await createTestDatabase({ migrate: true });
+    testDatabaseUrl = database.url;
   });
 
   afterAll(async () => {
-    await withClient(serverUrl, (client) =>
-      client.query(`DROP DATABASE IF EXISTS "${testDatabase}" WITH (FORCE)`),
-    );
+    await database.drop();
   });
 
   it("applies every committed migration to an empty database", async () => {
