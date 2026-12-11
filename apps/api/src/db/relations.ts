@@ -93,4 +93,14 @@ export const relations = defineRelations(schema, (r) => ({
       optional: false,
     }),
   },
+  admins: {
+    passkeys: r.many.adminPasskeys({ from: r.admins.id, to: r.adminPasskeys.adminId }),
+    sessions: r.many.adminSessions({ from: r.admins.id, to: r.adminSessions.adminId }),
+  },
+  adminPasskeys: {
+    admin: r.one.admins({ from: r.adminPasskeys.adminId, to: r.admins.id, optional: false }),
+  },
+  adminSessions: {
+    admin: r.one.admins({ from: r.adminSessions.adminId, to: r.admins.id, optional: false }),
+  },
 }));

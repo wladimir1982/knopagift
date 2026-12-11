@@ -1,31 +1,15 @@
 import type { INestApplication } from "@nestjs/common";
-import { Test } from "@nestjs/testing";
 import request from "supertest";
-import type { App } from "supertest/types";
 import { afterEach, describe, expect, it } from "vitest";
-import { AppModule } from "../src/app.module";
-import { loadConfig } from "../src/config";
-import { configureApp } from "../src/configure-app";
+import { createTestApp, server } from "./support/test-app";
 
 const ADMIN_ORIGIN = "http://localhost:5173";
 // Nothing listens on port 1: connections are refused at once. These tests run without a database
 // (pnpm test); the ones that need one are *.integration.test.ts (pnpm test:integration).
 const UNREACHABLE_DATABASE_URL = "postgres://test:test@127.0.0.1:1/test";
 
-/** Nest types the HTTP server as any; supertest needs its App type. */
-function server(app: INestApplication): App {
-  return app.getHttpServer() as App;
-}
-
-async function createApp(env: NodeJS.ProcessEnv): Promise<INestApplication> {
-  const config = loadConfig({ DATABASE_URL: UNREACHABLE_DATABASE_URL, ...env });
-  const moduleRef = await Test.createTestingModule({
-    imports: [AppModule.forRoot({ databaseUrl: config.databaseUrl })],
-  }).compile();
-  const app = moduleRef.createNestApplication({ logger: false });
-  configureApp(app, config);
-  await app.init();
-  return app;
+function createApp(env: NodeJS.ProcessEnv): Promise<INestApplication> {
+  return createTestApp({ DATABASE_URL: UNREACHABLE_DATABASE_URL, ...env });
 }
 
 describe("API smoke test", () => {
@@ -70,7 +54,11 @@ describe("API smoke test", () => {
   });
 
   it("hides the OpenAPI document in production", async () => {
-    app = await createApp({ NODE_ENV: "production", ADMIN_ORIGIN });
+    app = await createApp({
+      NODE_ENV: "production",
+      ADMIN_ORIGIN: "https://admin.knopagift.test",
+      ADMIN_RP_ID: "knopagift.test",
+    });
     await request(server(app)).get("/docs-json").expect(404);
   });
 });

@@ -1,7 +1,22 @@
+import { isIP } from "node:net";
+
+/**
+ * Which proxies Express trusts for `X-Forwarded-For`, i.e. where `req.ip` comes from: off, a number
+ * of proxy hops, or proxy addresses. Never `true`: then anyone could set the header and pick their
+ * own IP address, bypassing the per-IP rate limits (ADR-0006, notes).
+ */
+export type TrustProxy = false | number | string[];
+
 export interface ApiConfig {
   port: number;
-  /** Origins allowed by CORS (the admin app). */
+  /**
+   * Origins of the admin app: allowed by CORS, by the Origin check on state-changing admin
+   * requests, and as WebAuthn origins. The first one is used in enrolment links.
+   */
   adminOrigins: string[];
+  /** WebAuthn relying party id: the admin's registrable domain, e.g. `knopagift.com` (ADR-0006). */
+  adminRpId: string;
+  trustProxy: TrustProxy;
   isProduction: boolean;
   /** PostgreSQL connection string (ADR-0005). */
   databaseUrl: string;
@@ -11,6 +26,10 @@ const DEFAULT_PORT = 4000;
 const DEV_ADMIN_ORIGIN = "http://localhost:5173";
 /** The local Docker Compose database (pnpm db:up); local-only values, not a secret. */
 const DEV_DATABASE_URL = "postgres://knopagift:knopagift@127.0.0.1:5432/knopagift";
+/** More hops than any real deployment has: a larger value is a typo. */
+const MAX_PROXY_HOPS = 10;
+/** Address sets Express understands by name. */
+const TRUST_PROXY_NAMES = new Set(["loopback", "linklocal", "uniquelocal"]);
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): ApiConfig {
   const isProduction = env.NODE_ENV === "production";
@@ -20,16 +39,107 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): ApiConfig {
     throw new Error(`PORT must be an integer from 1 to 65535, got "${env.PORT}"`);
   }
 
-  const adminOrigins = (env.ADMIN_ORIGIN ?? "")
+  const adminOrigins = loadAdminOrigins(env.ADMIN_ORIGIN, isProduction);
+  const adminRpId = loadAdminRpId(env.ADMIN_RP_ID, adminOrigins, isProduction);
+
+  return {
+    port,
+    adminOrigins,
+    adminRpId,
+    trustProxy: loadTrustProxy(env.TRUST_PROXY),
+    isProduction,
+    databaseUrl: loadDatabaseUrl(env),
+  };
+}
+
+function loadAdminOrigins(value: string | undefined, isProduction: boolean): string[] {
+  const origins = (value ?? "")
     .split(",")
     .map((origin) => origin.trim())
     .filter(Boolean);
-  if (adminOrigins.length === 0) {
+  if (origins.length === 0) {
     if (isProduction) throw new Error("ADMIN_ORIGIN is required in production");
-    adminOrigins.push(DEV_ADMIN_ORIGIN);
+    return [DEV_ADMIN_ORIGIN];
   }
+  for (const origin of origins) {
+    let url: URL;
+    try {
+      url = new URL(origin);
+    } catch {
+      throw new Error(`ADMIN_ORIGIN contains an invalid origin: "${origin}"`);
+    }
+    // An origin is exactly scheme://host[:port]: no path, query, fragment or trailing slash.
+    if (url.origin !== origin) {
+      throw new Error(
+        `ADMIN_ORIGIN must list origins such as https://admin.example, got "${origin}"`,
+      );
+    }
+    if (isProduction && url.protocol !== "https:") {
+      throw new Error(`ADMIN_ORIGIN must use https in production, got "${origin}"`);
+    }
+  }
+  return origins;
+}
 
-  return { port, adminOrigins, isProduction, databaseUrl: loadDatabaseUrl(env) };
+function loadAdminRpId(
+  value: string | undefined,
+  adminOrigins: readonly string[],
+  isProduction: boolean,
+): string {
+  const rpId = value?.trim().toLowerCase();
+  if (!rpId) {
+    if (isProduction) throw new Error("ADMIN_RP_ID is required in production");
+    // The admin app's own host (localhost by default), so an https tunnel set in ADMIN_ORIGIN to
+    // test on a phone works without also setting ADMIN_RP_ID.
+    const [first = DEV_ADMIN_ORIGIN] = adminOrigins;
+    return new URL(first).hostname;
+  }
+  // WebAuthn accepts an origin only when its host is the RP id or a subdomain of it.
+  for (const origin of adminOrigins) {
+    const host = new URL(origin).hostname;
+    if (host !== rpId && !host.endsWith(`.${rpId}`)) {
+      throw new Error(
+        `ADMIN_RP_ID "${rpId}" must be the host of ${origin} or a parent domain of it`,
+      );
+    }
+  }
+  return rpId;
+}
+
+/** Parses TRUST_PROXY: unset, a hop count, or a comma-separated list of proxy addresses. */
+export function loadTrustProxy(value: string | undefined): TrustProxy {
+  const trimmed = value?.trim() ?? "";
+  if (trimmed === "") return false;
+  if (/^\d+$/.test(trimmed)) {
+    const hops = Number(trimmed);
+    if (hops < 1 || hops > MAX_PROXY_HOPS) {
+      throw new Error(`TRUST_PROXY hop count must be from 1 to ${MAX_PROXY_HOPS}, got ${trimmed}`);
+    }
+    return hops;
+  }
+  const entries = trimmed
+    .split(",")
+    .map((entry) => entry.trim())
+    .filter(Boolean);
+  for (const entry of entries) {
+    if (!isProxyAddress(entry)) {
+      throw new Error(
+        `TRUST_PROXY must be a hop count or proxy addresses (IP, CIDR, loopback, linklocal, ` +
+          `uniquelocal), got "${entry}"`,
+      );
+    }
+  }
+  return entries;
+}
+
+function isProxyAddress(entry: string): boolean {
+  if (TRUST_PROXY_NAMES.has(entry)) return true;
+  const [address = "", prefix, ...rest] = entry.split("/");
+  const version = isIP(address);
+  if (version === 0 || rest.length > 0) return false;
+  if (prefix === undefined) return true;
+  if (!/^\d+$/.test(prefix)) return false;
+  return Number(prefix) <= (version === 4 ? 32 : 128);
 }
 
 /**

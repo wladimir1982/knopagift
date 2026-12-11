@@ -1,3 +1,44 @@
+export {
+  ADMIN_CHALLENGE_PURPOSES,
+  AUTHENTICATOR_TRANSPORTS,
+  AdminDisplayNameSchema,
+  AdminEmailSchema,
+  AdminEnrolmentOptionsRequestSchema,
+  AdminEnrolmentVerifyRequestSchema,
+  AdminMeResponseSchema,
+  AdminPasskeyAssertionRequestSchema,
+  AdminPasskeyListResponseSchema,
+  AdminPasskeyRegistrationVerifyRequestSchema,
+  AdminPasskeySchema,
+  AdminSchema,
+  AdminSessionInfoSchema,
+  AdminStepUpResponseSchema,
+  AuthenticatorTransportSchema,
+  EnrolmentTokenSchema,
+  PasskeyAuthenticationResponseSchema,
+  PasskeyCreationOptionsSchema,
+  PasskeyLabelSchema,
+  PasskeyRegistrationResponseSchema,
+  PasskeyRequestOptionsSchema,
+  RenameAdminPasskeyRequestSchema,
+  type Admin,
+  type AdminChallengePurpose,
+  type AdminEnrolmentOptionsRequest,
+  type AdminEnrolmentVerifyRequest,
+  type AdminMeResponse,
+  type AdminPasskey,
+  type AdminPasskeyAssertionRequest,
+  type AdminPasskeyListResponse,
+  type AdminPasskeyRegistrationVerifyRequest,
+  type AdminSessionInfo,
+  type AdminStepUpResponse,
+  type AuthenticatorTransport,
+  type PasskeyAuthenticationResponse,
+  type PasskeyCreationOptions,
+  type PasskeyRegistrationResponse,
+  type PasskeyRequestOptions,
+  type RenameAdminPasskeyRequest,
+} from "./admin-auth.js";
 export { cacheTags } from "./cache-tags.js";
 export {
   AVAILABILITIES,
@@ -19,4 +60,11 @@ export {
   type ReadinessResponse,
 } from "./health.js";
 export { DEFAULT_LOCALE, LOCALES, LocaleSchema, isLocale, type Locale } from "./locale.js";
+export {
+  ERROR_CODES,
+  ErrorCodeSchema,
+  ProblemDetailsSchema,
+  type ErrorCode,
+  type ProblemDetails,
+} from "./problem.js";
 export { CURRENCIES, CurrencySchema, MoneySchema, type Currency, type Money } from "./money.js";

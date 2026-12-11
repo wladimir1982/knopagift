@@ -8,6 +8,7 @@ import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { NestFactory } from "@nestjs/core";
 import { AppModule } from "./app.module";
+import { loadConfig } from "./config";
 import { configureRouting, createOpenApiDocument } from "./configure-app";
 
 const OPENAPI_FILE = join(__dirname, "..", "openapi.json");
@@ -16,7 +17,10 @@ const PLACEHOLDER_DATABASE_URL = "postgres://openapi-generation.invalid/none";
 
 async function main(): Promise<void> {
   const app = await NestFactory.create(
-    AppModule.forRoot({ databaseUrl: PLACEHOLDER_DATABASE_URL }),
+    // Development defaults: generation reads no environment.
+    AppModule.forRoot({
+      config: loadConfig({ NODE_ENV: "development", DATABASE_URL: PLACEHOLDER_DATABASE_URL }),
+    }),
     { logger: ["error", "warn"] },
   );
   configureRouting(app);

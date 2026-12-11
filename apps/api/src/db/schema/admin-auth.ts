@@ -1,0 +1,181 @@
+// Admin authentication tables (ADR-0006, #50): admins, their passkeys, sessions, one-time enrolment
+// tokens and WebAuthn challenges. Customer accounts get their own tables in E4 (ADR-0004: admin and
+// customer sessions never share a table).
+//
+// Secrets are never stored. A session or enrolment token is `<row id>.<secret>`: the row is found by
+// its id and the SHA-256 hash of the secret is compared in constant time (src/admin-auth/tokens.ts),
+// so a database dump cannot be used to sign in.
+import { ADMIN_CHALLENGE_PURPOSES } from "@knopagift/contracts";
+import { sql } from "drizzle-orm";
+import {
+  bigint,
+  boolean,
+  bytea,
+  check,
+  foreignKey,
+  index,
+  pgEnum,
+  snakeCase,
+  text,
+  uniqueIndex,
+  uuid,
+} from "drizzle-orm/pg-core";
+import { id, timestamps, timestamptz } from "../columns";
+
+/** Length in bytes of a SHA-256 hash. */
+const SHA256_BYTES = 32;
+
+export const adminChallengePurposeEnum = pgEnum(
+  "admin_challenge_purpose",
+  ADMIN_CHALLENGE_PURPOSES,
+);
+
+/** Admin accounts. Created only by the CLI (`pnpm --filter api admin:create`), never over HTTP. */
+export const admins = snakeCase.table(
+  "admins",
+  {
+    id: id(),
+    /** Lower-case; unique, so the CLI can find an admin by it. */
+    email: text().notNull().unique(),
+    displayName: text().notNull(),
+    ...timestamps(),
+  },
+  (table) => [
+    check("admins_email_lower_case", sql`${table.email} = lower(${table.email})`),
+    check("admins_email_not_empty", sql`${table.email} <> ''`),
+    check("admins_display_name_not_empty", sql`${table.displayName} <> ''`),
+  ],
+);
+
+/** WebAuthn credentials (passkeys). An admin signs in only with one of these. */
+export const adminPasskeys = snakeCase.table(
+  "admin_passkeys",
+  {
+    id: id(),
+    adminId: uuid()
+      .notNull()
+      .references(() => admins.id, { onDelete: "cascade" }),
+    /** The credential id chosen by the authenticator, base64url. */
+    credentialId: text().notNull().unique(),
+    /** COSE-encoded public key. */
+    publicKey: bytea().notNull(),
+    /** Signature counter: 0 for synced passkeys; otherwise it must grow with every use. */
+    counter: bigint({ mode: "number" }).notNull().default(0),
+    /** How the browser can reach the authenticator (`internal`, `hybrid`, `usb`, …). */
+    transports: text()
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
+    /** Synced to a cloud keychain (iCloud, Google Password Manager). */
+    backedUp: boolean().notNull(),
+    /** Shown in the admin settings; chosen by the admin app at registration, renamable. */
+    label: text().notNull(),
+    lastUsedAt: timestamptz(),
+    ...timestamps(),
+  },
+  (table) => [
+    check("admin_passkeys_counter_not_negative", sql`${table.counter} >= 0`),
+    check("admin_passkeys_credential_id_not_empty", sql`${table.credentialId} <> ''`),
+    check("admin_passkeys_label_not_empty", sql`${table.label} <> ''`),
+    index().on(table.adminId),
+  ],
+);
+
+/** Signed-in browsers. Deleting a row signs that browser out at once. */
+export const adminSessions = snakeCase.table(
+  "admin_sessions",
+  {
+    id: id(),
+    adminId: uuid()
+      .notNull()
+      .references(() => admins.id, { onDelete: "cascade" }),
+    /** SHA-256 of the token's secret part; the token itself is only in the cookie. */
+    secretHash: bytea().notNull(),
+    expiresAt: timestamptz().notNull(),
+    lastUsedAt: timestamptz().notNull().defaultNow(),
+    /** The last passkey confirmation (sign-in or step-up); sensitive actions need a recent one. */
+    stepUpAt: timestamptz(),
+    /** A short description such as "Safari / iOS", never the full User-Agent header. */
+    userAgent: text(),
+    ...timestamps(),
+  },
+  (table) => [
+    check(
+      "admin_sessions_secret_hash_length",
+      sql`octet_length(${table.secretHash}) = ${sql.raw(String(SHA256_BYTES))}`,
+    ),
+    index().on(table.adminId),
+    index().on(table.expiresAt),
+  ],
+);
+
+/**
+ * One-time enrolment links issued by the CLI (valid 24 hours). An admin has at most one unused
+ * token: issuing a new one deletes the old one, and a partial unique index makes that a rule.
+ */
+export const adminEnrolmentTokens = snakeCase.table(
+  "admin_enrolment_tokens",
+  {
+    id: id(),
+    adminId: uuid()
+      .notNull()
+      .references(() => admins.id, { onDelete: "cascade" }),
+    /** SHA-256 of the token's secret part. */
+    secretHash: bytea().notNull(),
+    expiresAt: timestamptz().notNull(),
+    /** Set when a passkey is enrolled with the token; it can never be used again. */
+    usedAt: timestamptz(),
+    ...timestamps(),
+  },
+  (table) => [
+    check(
+      "admin_enrolment_tokens_secret_hash_length",
+      sql`octet_length(${table.secretHash}) = ${sql.raw(String(SHA256_BYTES))}`,
+    ),
+    uniqueIndex("admin_enrolment_tokens_one_unused_per_admin")
+      .on(table.adminId)
+      .where(sql`${table.usedAt} IS NULL`),
+  ],
+);
+
+/**
+ * Outstanding WebAuthn challenges: single-use, valid 5 minutes. Each is bound to its purpose and,
+ * where known, to the admin, the session and the enrolment token, so a challenge from one ceremony
+ * never verifies another. Verification deletes the row first (DELETE … RETURNING), so a challenge
+ * cannot be replayed even when the verification then fails.
+ */
+export const adminWebauthnChallenges = snakeCase.table(
+  "admin_webauthn_challenges",
+  {
+    id: id(),
+    /** The challenge sent to the browser, base64url; it comes back inside clientDataJSON. */
+    challenge: text().notNull().unique(),
+    purpose: adminChallengePurposeEnum().notNull(),
+    /** NULL only for sign-in, where the admin is not known until the passkey answers. */
+    adminId: uuid().references(() => admins.id, { onDelete: "cascade" }),
+    /** Step-up, and a passkey added from a signed-in session: the session that asked. */
+    sessionId: uuid().references(() => adminSessions.id, { onDelete: "cascade" }),
+    /** Enrolment with a link: the token that asked. */
+    enrolmentTokenId: uuid(),
+    expiresAt: timestamptz().notNull(),
+    ...timestamps(),
+  },
+  (table) => [
+    // Named here: the generated name is longer than PostgreSQL allows, so Drizzle would hash it.
+    foreignKey({
+      name: "admin_webauthn_challenges_enrolment_token_id_fkey",
+      columns: [table.enrolmentTokenId],
+      foreignColumns: [adminEnrolmentTokens.id],
+    }).onDelete("cascade"),
+    check(
+      "admin_webauthn_challenges_binding",
+      sql`CASE ${table.purpose}
+        WHEN 'authentication' THEN ${table.adminId} IS NULL AND ${table.sessionId} IS NULL AND ${table.enrolmentTokenId} IS NULL
+        WHEN 'step_up' THEN ${table.adminId} IS NOT NULL AND ${table.sessionId} IS NOT NULL AND ${table.enrolmentTokenId} IS NULL
+        WHEN 'registration' THEN ${table.adminId} IS NOT NULL AND (${table.sessionId} IS NULL) <> (${table.enrolmentTokenId} IS NULL)
+        ELSE false
+      END`,
+    ),
+    index().on(table.expiresAt),
+  ],
+);

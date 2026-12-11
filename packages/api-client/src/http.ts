@@ -25,7 +25,7 @@ export function resetApiClientForTests(): void {
   baseUrl = undefined;
 }
 
-/** A non-2xx response. `body` is the parsed JSON body (RFC 9457 problem details later), if any. */
+/** A non-2xx response. `body` is the parsed JSON body (RFC 9457 problem details), if any. */
 export class ApiError extends Error {
   constructor(
     readonly status: number,

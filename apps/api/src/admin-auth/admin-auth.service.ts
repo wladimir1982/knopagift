@@ -1,0 +1,622 @@
+// Admin sign-in with passkeys (ADR-0006): enrolment with a one-time link, sign-in, step-up, and
+// passkey management. WebAuthn itself is verified by SimpleWebAuthn; this file decides which
+// challenge, which passkey and which admin a response may prove.
+//
+// Every ceremony failure is answered with one generic error per flow; the reason goes to the log
+// (never a token, a secret or a challenge).
+import {
+  AUTHENTICATOR_TRANSPORTS,
+  type AdminMeResponse,
+  type AdminPasskey,
+  type AuthenticatorTransport,
+  type ErrorCode,
+  type PasskeyAuthenticationResponse,
+  type PasskeyCreationOptions,
+  type PasskeyRegistrationResponse,
+  type PasskeyRequestOptions,
+} from "@knopagift/contracts";
+import { HttpStatus, Inject, Injectable, Logger } from "@nestjs/common";
+import {
+  generateAuthenticationOptions,
+  generateRegistrationOptions,
+  verifyAuthenticationResponse,
+  verifyRegistrationResponse,
+} from "@simplewebauthn/server";
+import { decodeClientDataJSON } from "@simplewebauthn/server/helpers";
+import { and, asc, eq, lt } from "drizzle-orm";
+import { DATABASE, type Database } from "../db/database.tokens";
+import { adminPasskeys, admins } from "../db/schema";
+import { ProblemException } from "../http/problem";
+import { ADMIN_AUTH_OPTIONS, RP_NAME, type AdminAuthOptions } from "./admin-auth.options";
+import { assertRecentStepUp, type AdminSession } from "./admin-session";
+import { AdminSessionsService, type NewSession } from "./admin-sessions.service";
+import { checkEnrolmentToken, useEnrolmentToken, type AdminRecord } from "./enrolment";
+import { CHALLENGE_LIFETIME_MS, stepUpValidUntil } from "./session-policy";
+import { summarizeUserAgent } from "./user-agent";
+import { consumeChallenge, storeChallenge, type Executor } from "./webauthn-challenges";
+
+/** Who is asking: for the security log and the session list. */
+export interface RequestContext {
+  ip: string;
+  /** The raw User-Agent header; only a short summary of it is stored. */
+  userAgent: string | undefined;
+  /** The session cookie the browser already had: replaced on sign-in, never reused. */
+  existingSessionToken: string | undefined;
+}
+
+export interface SignedIn extends NewSession {
+  me: AdminMeResponse;
+}
+
+type PasskeyRow = typeof adminPasskeys.$inferSelect;
+
+interface VerifiedRegistration {
+  credentialId: string;
+  publicKey: Uint8Array;
+  counter: number;
+  transports: AuthenticatorTransport[];
+  backedUp: boolean;
+}
+
+/** A ceremony that must fail; `reason` goes to the log only. */
+class CeremonyFailure extends Error {
+  constructor(
+    /** A fixed code of ours, e.g. `challenge_invalid`. */
+    readonly reason: string,
+    /** Free text that may contain client-controlled data; logged JSON-encoded. */
+    readonly detail?: string,
+  ) {
+    super(reason);
+  }
+}
+
+function fail(reason: string, detail?: string): never {
+  throw new CeremonyFailure(reason, detail);
+}
+
+/** The WebAuthn user handle of an admin: the 16 bytes of its UUID, never the e-mail. */
+function userHandleOf(adminId: string): Uint8Array<ArrayBuffer> {
+  return new Uint8Array(Buffer.from(adminId.replaceAll("-", ""), "hex"));
+}
+
+function encodedUserHandleOf(adminId: string): string {
+  return Buffer.from(userHandleOf(adminId)).toString("base64url");
+}
+
+function knownTransports(values: readonly string[] | undefined): AuthenticatorTransport[] {
+  const known = new Set<string>(AUTHENTICATOR_TRANSPORTS);
+  return [...new Set(values ?? [])].filter((value): value is AuthenticatorTransport =>
+    known.has(value),
+  );
+}
+
+/** The challenge a response answers, from its clientDataJSON (verified again by SimpleWebAuthn). */
+function challengeOf(clientDataJSON: string): string {
+  try {
+    const { challenge } = decodeClientDataJSON(clientDataJSON);
+    if (typeof challenge === "string" && challenge !== "") return challenge;
+  } catch {
+    // Reported below.
+  }
+  return fail("client_data_malformed");
+}
+
+function errorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
+
+@Injectable()
+export class AdminAuthService {
+  private readonly logger = new Logger("AdminAuth");
+
+  constructor(
+    @Inject(DATABASE) private readonly db: Database,
+    @Inject(ADMIN_AUTH_OPTIONS) private readonly options: AdminAuthOptions,
+    private readonly sessions: AdminSessionsService,
+  ) {}
+
+  // -------------------------------------------------------------------------------------------
+  // Enrolment with a one-time link (no session)
+
+  async enrolmentOptions(
+    token: string,
+    context: RequestContext,
+    now: Date,
+  ): Promise<PasskeyCreationOptions> {
+    return this.ceremony(
+      "enrolment",
+      "enrolment_failed",
+      HttpStatus.BAD_REQUEST,
+      context,
+      async () => {
+        const check = await checkEnrolmentToken(this.db, token, now);
+        if (!check.ok) fail(`token_${check.problem}`);
+        const { admin } = check.token;
+        const options = await this.creationOptions(admin);
+        await storeChallenge(
+          this.db,
+          options.challenge,
+          { purpose: "registration", adminId: admin.id, enrolmentTokenId: check.token.id },
+          now,
+        );
+        return options;
+      },
+    );
+  }
+
+  /** Enrols the passkey, uses the token up and signs the admin in. */
+  async enrol(
+    input: { token: string; credential: PasskeyRegistrationResponse; label: string },
+    context: RequestContext,
+    now: Date,
+  ): Promise<SignedIn> {
+    return this.ceremony(
+      "enrolment",
+      "enrolment_failed",
+      HttpStatus.BAD_REQUEST,
+      context,
+      async () => {
+        const check = await checkEnrolmentToken(this.db, input.token, now);
+        if (!check.ok) fail(`token_${check.problem}`);
+        const { admin } = check.token;
+        const stored = await consumeChallenge(
+          this.db,
+          challengeOf(input.credential.response.clientDataJSON),
+          { purpose: "registration", adminId: admin.id, enrolmentTokenId: check.token.id },
+          now,
+        );
+        if (!stored) fail("challenge_invalid");
+        const verified = await this.verifyRegistration(input.credential, stored.challenge);
+
+        const { passkey, signedIn } = await this.db.transaction(async (tx) => {
+          const locked = await checkEnrolmentToken(tx, input.token, now, { forUpdate: true });
+          if (!locked.ok) fail(`token_${locked.problem}`);
+          if (!(await useEnrolmentToken(tx, locked.token.id, now))) fail("token_used");
+          const passkey = await this.insertPasskey(tx, admin.id, verified, input.label);
+          if (context.existingSessionToken) {
+            await this.sessions.revokeToken(tx, context.existingSessionToken);
+          }
+          const signedIn = await this.sessions.create(tx, admin.id, this.userAgentOf(context), now);
+          return { passkey, signedIn };
+        });
+
+        this.logger.log(
+          `passkey added by enrolment link admin=${admin.id} passkey=${passkey.id} ip=${context.ip}`,
+        );
+        this.logger.log(`sign-in succeeded by enrolment admin=${admin.id} ip=${context.ip}`);
+        return { ...signedIn, me: this.meOf(admin, signedIn.session) };
+      },
+    );
+  }
+
+  // -------------------------------------------------------------------------------------------
+  // Sign-in (no session; discoverable passkeys, so no e-mail is asked)
+
+  async signInOptions(now: Date): Promise<PasskeyRequestOptions> {
+    const options = await generateAuthenticationOptions({
+      rpID: this.options.rpId,
+      userVerification: "required",
+      timeout: CHALLENGE_LIFETIME_MS,
+    });
+    await storeChallenge(this.db, options.challenge, { purpose: "authentication" }, now);
+    return options as PasskeyRequestOptions;
+  }
+
+  async signIn(
+    credential: PasskeyAuthenticationResponse,
+    context: RequestContext,
+    now: Date,
+  ): Promise<SignedIn> {
+    return this.ceremony(
+      "sign-in",
+      "sign_in_failed",
+      HttpStatus.UNAUTHORIZED,
+      context,
+      async () => {
+        const stored = await consumeChallenge(
+          this.db,
+          challengeOf(credential.response.clientDataJSON),
+          { purpose: "authentication" },
+          now,
+        );
+        if (!stored) fail("challenge_invalid");
+        const passkey = await this.findPasskey(credential.id);
+        if (!passkey) fail("unknown_credential");
+        // A discoverable credential always returns the user handle it was created with.
+        if (credential.response.userHandle !== encodedUserHandleOf(passkey.adminId)) {
+          fail("user_handle_mismatch", `passkey=${passkey.id}`);
+        }
+        const newCounter = await this.verifyAssertion(credential, stored.challenge, passkey);
+
+        const signedIn = await this.db.transaction(async (tx) => {
+          await this.recordPasskeyUse(tx, passkey, newCounter, now);
+          if (context.existingSessionToken) {
+            await this.sessions.revokeToken(tx, context.existingSessionToken);
+          }
+          return this.sessions.create(tx, passkey.adminId, this.userAgentOf(context), now);
+        });
+
+        this.logger.log(
+          `sign-in succeeded admin=${passkey.adminId} passkey=${passkey.id} ip=${context.ip}`,
+        );
+        return {
+          ...signedIn,
+          me: this.meOf(await this.adminOf(passkey.adminId), signedIn.session),
+        };
+      },
+    );
+  }
+
+  // -------------------------------------------------------------------------------------------
+  // Step-up: a fresh passkey confirmation inside a session
+
+  async stepUpOptions(session: AdminSession, now: Date): Promise<PasskeyRequestOptions> {
+    const passkeys = await this.passkeysOf(session.adminId);
+    const options = await generateAuthenticationOptions({
+      rpID: this.options.rpId,
+      userVerification: "required",
+      timeout: CHALLENGE_LIFETIME_MS,
+      allowCredentials: passkeys.map((passkey) => ({
+        id: passkey.credentialId,
+        transports: passkey.transports,
+      })),
+    });
+    await storeChallenge(
+      this.db,
+      options.challenge,
+      { purpose: "step_up", adminId: session.adminId, sessionId: session.id },
+      now,
+    );
+    return options as PasskeyRequestOptions;
+  }
+
+  /** Records the confirmation on the session; returns until when it allows sensitive actions. */
+  async stepUp(
+    session: AdminSession,
+    credential: PasskeyAuthenticationResponse,
+    context: RequestContext,
+    now: Date,
+  ): Promise<Date> {
+    return this.ceremony("step-up", "step_up_failed", HttpStatus.FORBIDDEN, context, async () => {
+      const stored = await consumeChallenge(
+        this.db,
+        challengeOf(credential.response.clientDataJSON),
+        { purpose: "step_up", adminId: session.adminId, sessionId: session.id },
+        now,
+      );
+      if (!stored) fail("challenge_invalid");
+      const passkey = await this.findPasskey(credential.id);
+      if (passkey?.adminId !== session.adminId) fail("credential_not_of_admin");
+      const { userHandle } = credential.response;
+      if (userHandle !== undefined && userHandle !== encodedUserHandleOf(session.adminId)) {
+        fail("user_handle_mismatch", `passkey=${passkey.id}`);
+      }
+      const newCounter = await this.verifyAssertion(credential, stored.challenge, passkey);
+      await this.db.transaction(async (tx) => {
+        await this.recordPasskeyUse(tx, passkey, newCounter, now);
+      });
+      await this.sessions.recordStepUp(session.id, now);
+      this.logger.log(
+        `step-up succeeded admin=${session.adminId} passkey=${passkey.id} ip=${context.ip}`,
+      );
+      return stepUpValidUntil(now) ?? now;
+    });
+  }
+
+  // -------------------------------------------------------------------------------------------
+  // Another passkey for the signed-in admin (needs a step-up)
+
+  async registrationOptions(session: AdminSession, now: Date): Promise<PasskeyCreationOptions> {
+    assertRecentStepUp(session, now);
+    const options = await this.creationOptions(await this.adminOf(session.adminId));
+    await storeChallenge(
+      this.db,
+      options.challenge,
+      { purpose: "registration", adminId: session.adminId, sessionId: session.id },
+      now,
+    );
+    return options;
+  }
+
+  async registerPasskey(
+    session: AdminSession,
+    input: { credential: PasskeyRegistrationResponse; label: string },
+    context: RequestContext,
+    now: Date,
+  ): Promise<AdminPasskey> {
+    assertRecentStepUp(session, now);
+    return this.ceremony(
+      "passkey registration",
+      "passkey_registration_failed",
+      HttpStatus.BAD_REQUEST,
+      context,
+      async () => {
+        const stored = await consumeChallenge(
+          this.db,
+          challengeOf(input.credential.response.clientDataJSON),
+          { purpose: "registration", adminId: session.adminId, sessionId: session.id },
+          now,
+        );
+        if (!stored) fail("challenge_invalid");
+        const verified = await this.verifyRegistration(input.credential, stored.challenge);
+        const passkey = await this.insertPasskey(this.db, session.adminId, verified, input.label);
+        this.logger.log(
+          `passkey added admin=${session.adminId} passkey=${passkey.id} ip=${context.ip}`,
+        );
+        return this.toPasskey(passkey);
+      },
+    );
+  }
+
+  // -------------------------------------------------------------------------------------------
+  // Passkey management
+
+  async listPasskeys(adminId: string): Promise<AdminPasskey[]> {
+    return (await this.passkeysOf(adminId)).map((passkey) => this.toPasskey(passkey));
+  }
+
+  async renamePasskey(adminId: string, passkeyId: string, label: string): Promise<AdminPasskey> {
+    const [row] = await this.db
+      .update(adminPasskeys)
+      .set({ label })
+      .where(and(eq(adminPasskeys.id, passkeyId), eq(adminPasskeys.adminId, adminId)))
+      .returning();
+    if (!row) throw new ProblemException(HttpStatus.NOT_FOUND, "passkey_not_found");
+    return this.toPasskey(row);
+  }
+
+  /** Removes a passkey (needs a step-up); the last one never goes. */
+  async removePasskey(
+    session: AdminSession,
+    passkeyId: string,
+    context: RequestContext,
+    now: Date,
+  ): Promise<void> {
+    assertRecentStepUp(session, now);
+    await this.db.transaction(async (tx) => {
+      // Lock the admin, so two concurrent removals cannot each see "one more left". NO KEY UPDATE,
+      // not UPDATE: it does not block the KEY SHARE lock a concurrent sign-in takes when it inserts a
+      // session (foreign key), which would deadlock with deleting the passkey that signs in.
+      await tx
+        .select({ id: admins.id })
+        .from(admins)
+        .where(eq(admins.id, session.adminId))
+        .for("no key update");
+      const passkeys = await tx
+        .select({ id: adminPasskeys.id })
+        .from(adminPasskeys)
+        .where(eq(adminPasskeys.adminId, session.adminId));
+      if (!passkeys.some((passkey) => passkey.id === passkeyId)) {
+        throw new ProblemException(HttpStatus.NOT_FOUND, "passkey_not_found");
+      }
+      if (passkeys.length <= 1) {
+        throw new ProblemException(HttpStatus.CONFLICT, "last_passkey");
+      }
+      await tx.delete(adminPasskeys).where(eq(adminPasskeys.id, passkeyId));
+    });
+    this.logger.log(
+      `passkey removed admin=${session.adminId} passkey=${passkeyId} ip=${context.ip}`,
+    );
+  }
+
+  // -------------------------------------------------------------------------------------------
+  // Session
+
+  async me(session: AdminSession): Promise<AdminMeResponse> {
+    return this.meOf(await this.adminOf(session.adminId), session);
+  }
+
+  async signOut(session: AdminSession): Promise<void> {
+    await this.sessions.revoke(session.id);
+  }
+
+  async signOutEverywhere(session: AdminSession, context: RequestContext): Promise<void> {
+    const count = await this.sessions.revokeAll(session.adminId);
+    this.logger.log(
+      `signed out everywhere admin=${session.adminId} sessions=${count} ip=${context.ip}`,
+    );
+  }
+
+  // -------------------------------------------------------------------------------------------
+  // Helpers
+
+  /**
+   * Runs a ceremony; a CeremonyFailure or a WebAuthn verification error becomes the flow's one
+   * generic error, and its reason is logged. Anything else (the database) stays a server error.
+   */
+  private async ceremony<T>(
+    event: string,
+    code: ErrorCode,
+    status: HttpStatus,
+    context: RequestContext,
+    run: () => Promise<T>,
+  ): Promise<T> {
+    try {
+      return await run();
+    } catch (error) {
+      if (error instanceof CeremonyFailure) {
+        const detail = error.detail === undefined ? "" : ` detail=${JSON.stringify(error.detail)}`;
+        // The detail is JSON-encoded: it can quote clientDataJSON, so it must not forge log lines.
+        this.logger.warn(`${event} failed reason=${error.reason}${detail} ip=${context.ip}`);
+        throw new ProblemException(status, code);
+      }
+      throw error;
+    }
+  }
+
+  private async creationOptions(admin: AdminRecord): Promise<PasskeyCreationOptions> {
+    const existing = await this.passkeysOf(admin.id);
+    const options = await generateRegistrationOptions({
+      rpName: RP_NAME,
+      rpID: this.options.rpId,
+      userName: admin.email,
+      userDisplayName: admin.displayName,
+      userID: userHandleOf(admin.id),
+      attestationType: "none",
+      timeout: CHALLENGE_LIFETIME_MS,
+      // The same authenticator cannot be enrolled twice.
+      excludeCredentials: existing.map((passkey) => ({
+        id: passkey.credentialId,
+        transports: passkey.transports,
+      })),
+      // Discoverable credentials are required: sign-in asks for no e-mail, so a credential the
+      // authenticator cannot find by itself would be unusable. User verification is required too.
+      authenticatorSelection: { residentKey: "required", userVerification: "required" },
+      // Lets the browser report whether the credential really is discoverable.
+      extensions: { credProps: true },
+    });
+    return options as PasskeyCreationOptions;
+  }
+
+  private async verifyRegistration(
+    credential: PasskeyRegistrationResponse,
+    expectedChallenge: string,
+  ): Promise<VerifiedRegistration> {
+    let result;
+    try {
+      result = await verifyRegistrationResponse({
+        response: credential,
+        expectedChallenge,
+        expectedOrigin: this.options.origins,
+        expectedRPID: this.options.rpId,
+        requireUserVerification: true,
+      });
+    } catch (error) {
+      return fail("registration_invalid", errorMessage(error));
+    }
+    if (!result.verified) fail("registration_not_verified");
+    const credProps = credential.clientExtensionResults.credProps as { rk?: unknown } | undefined;
+    if (credProps?.rk === false) fail("credential_not_discoverable");
+
+    const { credential: created, credentialBackedUp } = result.registrationInfo;
+    return {
+      credentialId: created.id,
+      publicKey: created.publicKey,
+      counter: created.counter,
+      transports: knownTransports(credential.response.transports),
+      backedUp: credentialBackedUp,
+    };
+  }
+
+  /** Verifies an assertion against a stored passkey; returns the authenticator's new counter. */
+  private async verifyAssertion(
+    credential: PasskeyAuthenticationResponse,
+    expectedChallenge: string,
+    passkey: PasskeyRow,
+  ): Promise<number> {
+    let result;
+    try {
+      result = await verifyAuthenticationResponse({
+        response: credential,
+        expectedChallenge,
+        expectedOrigin: this.options.origins,
+        expectedRPID: this.options.rpId,
+        credential: {
+          id: passkey.credentialId,
+          publicKey: new Uint8Array(passkey.publicKey),
+          counter: passkey.counter,
+          transports: passkey.transports,
+        },
+        requireUserVerification: true,
+      });
+    } catch (error) {
+      // Includes a non-zero counter that did not increase: a cloned authenticator.
+      return fail("assertion_invalid", `passkey=${passkey.id}: ${errorMessage(error)}`);
+    }
+    if (!result.verified) fail("assertion_not_verified", `passkey=${passkey.id}`);
+    return result.authenticationInfo.newCounter;
+  }
+
+  /**
+   * Stores the new counter, conditionally: 0 stays 0 (synced passkeys never count), anything else
+   * must be larger than what is stored. A concurrent use with the same counter therefore fails.
+   */
+  private async recordPasskeyUse(
+    executor: Executor,
+    passkey: PasskeyRow,
+    newCounter: number,
+    now: Date,
+  ): Promise<void> {
+    const counterCondition =
+      newCounter === 0 ? eq(adminPasskeys.counter, 0) : lt(adminPasskeys.counter, newCounter);
+    const rows = await executor
+      .update(adminPasskeys)
+      .set({ counter: newCounter, lastUsedAt: now })
+      .where(and(eq(adminPasskeys.id, passkey.id), counterCondition))
+      .returning({ id: adminPasskeys.id });
+    if (rows.length !== 1) fail("counter_not_increasing", `passkey=${passkey.id}`);
+  }
+
+  private async insertPasskey(
+    executor: Executor,
+    adminId: string,
+    verified: VerifiedRegistration,
+    label: string,
+  ): Promise<PasskeyRow> {
+    const [row] = await executor
+      .insert(adminPasskeys)
+      .values({
+        adminId,
+        credentialId: verified.credentialId,
+        publicKey: Buffer.from(verified.publicKey),
+        counter: verified.counter,
+        transports: verified.transports,
+        backedUp: verified.backedUp,
+        label,
+      })
+      .onConflictDoNothing({ target: adminPasskeys.credentialId })
+      .returning();
+    return row ?? fail("credential_already_enrolled");
+  }
+
+  private async findPasskey(credentialId: string): Promise<PasskeyRow | undefined> {
+    const [row] = await this.db
+      .select()
+      .from(adminPasskeys)
+      .where(eq(adminPasskeys.credentialId, credentialId));
+    return row;
+  }
+
+  private async passkeysOf(adminId: string): Promise<PasskeyRow[]> {
+    return this.db
+      .select()
+      .from(adminPasskeys)
+      .where(eq(adminPasskeys.adminId, adminId))
+      .orderBy(asc(adminPasskeys.createdAt), asc(adminPasskeys.id));
+  }
+
+  private async adminOf(adminId: string): Promise<AdminRecord> {
+    const [row] = await this.db
+      .select({ id: admins.id, email: admins.email, displayName: admins.displayName })
+      .from(admins)
+      .where(eq(admins.id, adminId));
+    // The session row cascades with the admin, so this only happens in a race with a deletion.
+    if (!row) throw new ProblemException(HttpStatus.UNAUTHORIZED, "unauthenticated");
+    return row;
+  }
+
+  private userAgentOf(context: RequestContext): string | null {
+    return summarizeUserAgent(context.userAgent);
+  }
+
+  private meOf(admin: AdminRecord, session: AdminSession): AdminMeResponse {
+    return {
+      admin: { id: admin.id, email: admin.email, displayName: admin.displayName },
+      session: {
+        expiresAt: session.expiresAt.toISOString(),
+        stepUpValidUntil: stepUpValidUntil(session.stepUpAt)?.toISOString() ?? null,
+      },
+    };
+  }
+
+  private toPasskey(row: PasskeyRow): AdminPasskey {
+    return {
+      id: row.id,
+      label: row.label,
+      backedUp: row.backedUp,
+      transports: knownTransports(row.transports),
+      createdAt: row.createdAt.toISOString(),
+      lastUsedAt: row.lastUsedAt?.toISOString() ?? null,
+    };
+  }
+}

@@ -92,6 +92,27 @@ To replace only the catalog with fresh placeholders, run `pnpm db:seed -- --rese
 
 Run `pnpm db:migrate` again after pulling changes that add migrations. The API checks the database at `GET /v1/public/health/ready`; `GET /v1/public/health` answers without it. How to change the schema: [CONTRIBUTING.md](CONTRIBUTING.md#database-schema-and-migrations).
 
+### Admin sign-in locally
+
+Admins sign in with passkeys only ([ADR-0006](docs/adr/0006-authentication.md)); there is no sign-up. An admin is created on the command line, which prints a one-time enrolment link, valid 24 hours:
+
+```bash
+pnpm --filter api build   # the commands run from apps/api/dist
+pnpm --filter api admin:create --email you@example.com --name "Your name"
+pnpm --filter api admin:enrol --email you@example.com   # a new link; the previous one stops working
+```
+
+The link is a credential: share it only with the admin it is for. Opening it registers a passkey on that device and signs the admin in. Another admin can always issue a new link, which is how a lost device is recovered.
+
+The session cookie `__Host-kg_admin` has the same flags everywhere (`Secure`, `HttpOnly`, `SameSite=Strict`, `Path=/`, no `Domain`); local development never weakens them. It works on plain HTTP locally because browsers treat `http://localhost` as a secure origin:
+
+- Use `localhost`, not `127.0.0.1`, for both the admin app and the API. Passkeys belong to the relying party id `localhost` (`ADMIN_RP_ID`), and `localhost:5173` and `localhost:4000` are the same site, so the `SameSite=Strict` cookie is sent.
+- Chrome, Edge and Firefox accept `Secure` cookies from `http://localhost`; Safari may not, so develop sign-in in one of them.
+- The admin app must send API requests with `credentials: "include"` (the API is another origin, `:4000`); without it the browser neither stores nor sends the cookie. `packages/api-client` does not set it yet: that comes with the admin sign-in screens.
+- Every state-changing `/v1/admin` request must carry an `Origin` listed in `ADMIN_ORIGIN`; the browser sends it, a hand-written `curl` must add it.
+
+In production, `NODE_ENV=production` must be set (without it the API keeps its local defaults and serves Swagger UI), `ADMIN_ORIGIN` must be HTTPS, `ADMIN_RP_ID` the shared registrable domain (`knopagift.com`), and `TRUST_PROXY` set when the API runs behind a reverse proxy (`apps/api/.env.example`).
+
 ## Documentation
 
 - [Project plan](docs/plan.md)
