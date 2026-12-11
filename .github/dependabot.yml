@@ -1,5 +1,5 @@
-# Keeps the SHA-pinned GitHub Actions current (version comments are updated too).
-# Titles look like `ci(deps): bump …`, which passes the pr-title check.
+# Keeps the SHA-pinned GitHub Actions and the Docker Compose images current.
+# Titles look like `ci(deps): bump …` and `build(deps): bump …`, which pass the pr-title check.
 version: 2
 updates:
   - package-ecosystem: github-actions
@@ -12,3 +12,17 @@ updates:
     groups:
       github-actions:
         patterns: ["*"]
+
+  # compose.yaml: postgres:18.N-<codename>. Minor updates only; the next PostgreSQL major
+  # is a planned upgrade (ADR-0005), not a Dependabot bump. Keep the CI service container
+  # (#45) on the same tag when merging one of these.
+  - package-ecosystem: docker-compose
+    directory: /
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: build
+      include: scope
+    ignore:
+      - dependency-name: postgres
+        update-types: ["version-update:semver-major"]
