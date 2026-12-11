@@ -8,9 +8,13 @@ describe("loadConfig", () => {
     expect(loadConfig({ NODE_ENV: "test", DATABASE_URL }).databaseUrl).toBe(DATABASE_URL);
   });
 
-  it("requires DATABASE_URL", () => {
-    expect(() => loadConfig({ NODE_ENV: "test" })).toThrow(/DATABASE_URL is required/);
-    expect(() => loadDatabaseUrl({ DATABASE_URL: "  " })).toThrow(/DATABASE_URL is required/);
+  it("requires DATABASE_URL in production and defaults to the local database otherwise", () => {
+    expect(() =>
+      loadConfig({ NODE_ENV: "production", ADMIN_ORIGIN: "https://admin.example" }),
+    ).toThrow(/DATABASE_URL is required in production/);
+    expect(loadDatabaseUrl({ NODE_ENV: "development", DATABASE_URL: "  " })).toBe(
+      "postgres://knopagift:knopagift@127.0.0.1:5432/knopagift",
+    );
   });
 
   it("accepts only PostgreSQL URLs and never repeats the value", () => {

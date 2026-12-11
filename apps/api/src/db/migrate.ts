@@ -1,6 +1,7 @@
 // Applies pending migrations from apps/api/drizzle/: `pnpm db:migrate`, or `node dist/db/migrate.js`
 // as a deploy step before the new API version starts (ADR-0005, rule 4). The API never migrates on
-// start-up. Run it once per deploy, not from several processes at the same time.
+// start-up. Run it once per deploy, not from several processes at the same time, with
+// NODE_ENV=production: outside production a missing DATABASE_URL means the local database.
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { loadDatabaseUrl } from "../config";

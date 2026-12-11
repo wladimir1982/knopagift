@@ -9,6 +9,8 @@ export interface ApiConfig {
 
 const DEFAULT_PORT = 4000;
 const DEV_ADMIN_ORIGIN = "http://localhost:5173";
+/** The local Docker Compose database (pnpm db:up); local-only values, not a secret. */
+const DEV_DATABASE_URL = "postgres://knopagift:knopagift@127.0.0.1:5432/knopagift";
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): ApiConfig {
   const isProduction = env.NODE_ENV === "production";
@@ -31,13 +33,15 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): ApiConfig {
 }
 
 /**
- * Reads DATABASE_URL. Shared by the API and the migration script. The error never repeats the
- * value: it contains the password.
+ * Reads DATABASE_URL, shared by the API and the migration script. Required in production; otherwise
+ * it defaults to the local Docker Compose database. Errors never repeat the value: it contains the
+ * password.
  */
 export function loadDatabaseUrl(env: NodeJS.ProcessEnv = process.env): string {
   const value = env.DATABASE_URL?.trim();
   if (!value) {
-    throw new Error("DATABASE_URL is required (for local development see apps/api/.env.example)");
+    if (env.NODE_ENV === "production") throw new Error("DATABASE_URL is required in production");
+    return DEV_DATABASE_URL;
   }
   let protocol: string;
   try {

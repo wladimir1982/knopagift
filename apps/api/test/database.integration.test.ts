@@ -14,6 +14,7 @@ import { PG_POOL } from "../src/db/database.tokens";
 import { runMigrations } from "../src/db/migrations";
 
 // Real PostgreSQL 18, no mocks (ADR-0005, rule 6). Locally: pnpm db:up, then pnpm test:integration.
+// DATABASE_URL comes from the environment, apps/api/.env or the local default (src/config.ts).
 const ENV_FILE = join(__dirname, "..", ".env");
 if (existsSync(ENV_FILE)) process.loadEnvFile(ENV_FILE);
 
