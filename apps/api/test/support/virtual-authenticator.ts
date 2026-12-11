@@ -70,7 +70,11 @@ export class VirtualAuthenticator {
   /** `navigator.credentials.create()`: a new discoverable credential. */
   register(
     options: PasskeyCreationOptions,
-    overrides: CeremonyOverrides & { credProps?: { rk: boolean } } = {},
+    overrides: CeremonyOverrides & {
+      credProps?: { rk: boolean };
+      /** Reuse this credential id (base64url), e.g. one that is already enrolled. */
+      credentialId?: string;
+    } = {},
   ): PasskeyRegistrationResponse {
     const rpId = options.rp.id ?? new URL(this.options.origin).hostname;
     const { privateKey, publicKey } = generateKeyPairSync("ec", { namedCurve: "P-256" });
@@ -84,7 +88,9 @@ export class VirtualAuthenticator {
         [-3, new Uint8Array(Buffer.from(jwk.y ?? "", "base64url"))],
       ]),
     );
-    const credentialId = randomBytes(16);
+    const credentialId = overrides.credentialId
+      ? Buffer.from(overrides.credentialId, "base64url")
+      : randomBytes(16);
     const credential: StoredCredential = {
       id: base64Url(credentialId),
       rpId,

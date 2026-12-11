@@ -2,6 +2,7 @@
 import { createParamDecorator, HttpStatus, type ExecutionContext } from "@nestjs/common";
 import type { Request } from "express";
 import { ProblemException } from "../http/problem";
+import { hasRecentStepUp } from "./session-policy";
 
 export interface AdminSession {
   id: string;
@@ -20,6 +21,17 @@ export function attachAdminSession(request: Request, session: AdminSession): voi
 
 export function getAdminSession(request: Request): AdminSession | undefined {
   return (request as RequestWithSession)[SESSION];
+}
+
+/**
+ * Sensitive admin actions (adding or removing a passkey, managing admins, irreversible deletes) need
+ * a passkey confirmation within the last 10 minutes (ADR-0006, step-up). Call this first in the
+ * service method; the admin app answers `step_up_required` by running the step-up ceremony.
+ */
+export function assertRecentStepUp(session: AdminSession, now: Date): void {
+  if (!hasRecentStepUp(session.stepUpAt, now)) {
+    throw new ProblemException(HttpStatus.FORBIDDEN, "step_up_required");
+  }
 }
 
 /**

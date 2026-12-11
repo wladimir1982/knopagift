@@ -161,7 +161,7 @@ describe("enrolment with a one-time link", () => {
       .update(adminEnrolmentTokens)
       .set({ expiresAt: new Date(Date.now() - 1000) })
       .where(eq(adminEnrolmentTokens.adminId, adminId));
-    await client.post("/enrolment/verify", { token, credential }).expect(400);
+    await client.post("/enrolment/verify", { token, label: "Phone", credential }).expect(400);
   });
 
   it("refuses a link that was used", async () => {
@@ -171,11 +171,19 @@ describe("enrolment with a one-time link", () => {
     // A second options request while the link is still unused, to try verify twice.
     const secondOptions = await client.enrolmentOptions(token);
     await client
-      .post("/enrolment/verify", { token, credential: authenticator.register(firstOptions) })
+      .post("/enrolment/verify", {
+        token,
+        label: "Phone",
+        credential: authenticator.register(firstOptions),
+      })
       .expect(200);
 
     const reused = await client
-      .post("/enrolment/verify", { token, credential: authenticator.register(secondOptions) })
+      .post("/enrolment/verify", {
+        token,
+        label: "Phone",
+        credential: authenticator.register(secondOptions),
+      })
       .expect(400);
     expect(codeOf(reused.body)).toBe("enrolment_failed");
     await client.post("/enrolment/options", { token }).expect(400);
@@ -203,13 +211,46 @@ describe("enrolment with a one-time link", () => {
     await client.enrolmentOptions(second);
   });
 
+  it("refuses a credential that is already enrolled, and keeps the link usable", async () => {
+    const existing = await enrolNewAdmin(client, db);
+    const takenId = existing.authenticator.credentials[0]?.id ?? "";
+    const { token } = await newEnrolmentToken();
+    const authenticator = new VirtualAuthenticator({ origin: ADMIN_ORIGIN });
+    const duplicate = authenticator.register(await client.enrolmentOptions(token), {
+      credentialId: takenId,
+    });
+    const response = await client
+      .post("/enrolment/verify", { token, label: "Phone", credential: duplicate })
+      .expect(400);
+    expect(codeOf(response.body)).toBe("enrolment_failed");
+
+    // The transaction rolled back: the link is not used up.
+    const fresh = authenticator.register(await client.enrolmentOptions(token));
+    await client
+      .post("/enrolment/verify", { token, label: "Phone", credential: fresh })
+      .expect(200);
+  });
+
+  it("replaces the session the browser already had", async () => {
+    const previous = await enrolNewAdmin(client, db);
+    const { token } = await newEnrolmentToken();
+    const credential = new VirtualAuthenticator({ origin: ADMIN_ORIGIN }).register(
+      await client.enrolmentOptions(token),
+    );
+    const response = await client
+      .post("/enrolment/verify", { token, label: "Phone", credential }, previous.cookie)
+      .expect(200);
+    await client.get("/me", sessionCookieOf(response.headers)).expect(200);
+    await client.get("/me", previous.cookie).expect(401);
+  });
+
   it("refuses a registration without user verification", async () => {
     const { token } = await newEnrolmentToken();
     const credential = new VirtualAuthenticator({ origin: ADMIN_ORIGIN }).register(
       await client.enrolmentOptions(token),
       { userVerified: false },
     );
-    await client.post("/enrolment/verify", { token, credential }).expect(400);
+    await client.post("/enrolment/verify", { token, label: "Phone", credential }).expect(400);
   });
 
   it("refuses a credential the browser reports as not discoverable", async () => {
@@ -218,7 +259,7 @@ describe("enrolment with a one-time link", () => {
       await client.enrolmentOptions(token),
       { credProps: { rk: false } },
     );
-    await client.post("/enrolment/verify", { token, credential }).expect(400);
+    await client.post("/enrolment/verify", { token, label: "Phone", credential }).expect(400);
   });
 
   it("refuses a registration made for another origin (phishing)", async () => {
@@ -227,7 +268,7 @@ describe("enrolment with a one-time link", () => {
       await client.enrolmentOptions(token),
       { origin: "https://admin.knopagift.evil" },
     );
-    await client.post("/enrolment/verify", { token, credential }).expect(400);
+    await client.post("/enrolment/verify", { token, label: "Phone", credential }).expect(400);
   });
 
   it("refuses a challenge issued for another ceremony or another link", async () => {
@@ -241,6 +282,7 @@ describe("enrolment with a one-time link", () => {
     await client
       .post("/enrolment/verify", {
         token,
+        label: "Phone",
         credential: authenticator.register(options, { challenge: signIn.challenge }),
       })
       .expect(400);
@@ -250,6 +292,7 @@ describe("enrolment with a one-time link", () => {
     await client
       .post("/enrolment/verify", {
         token,
+        label: "Phone",
         credential: authenticator.register(options, { challenge: otherOptions.challenge }),
       })
       .expect(400);

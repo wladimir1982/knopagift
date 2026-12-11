@@ -101,7 +101,9 @@ export async function enrolNewAdmin(
   const { token } = await issueEnrolmentToken(db, admin.id, new Date());
   const authenticator = new VirtualAuthenticator({ origin: ADMIN_ORIGIN, ...authenticatorOptions });
   const credential = authenticator.register(await client.enrolmentOptions(token));
-  const response = await client.post("/enrolment/verify", { token, credential }).expect(200);
+  const response = await client
+    .post("/enrolment/verify", { token, label: "Phone", credential })
+    .expect(200);
   return {
     adminId: admin.id,
     email,

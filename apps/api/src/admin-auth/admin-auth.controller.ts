@@ -49,7 +49,7 @@ function clearSessionCookie(response: Response): void {
 }
 
 @ApiTags("admin")
-@ApiProblems(403, 429)
+@ApiProblems(403)
 @Controller("admin/auth")
 export class AdminAuthController {
   constructor(private readonly auth: AdminAuthService) {}

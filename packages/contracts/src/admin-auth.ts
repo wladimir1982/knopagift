@@ -42,7 +42,7 @@ export const AdminEmailSchema = z.string().trim().toLowerCase().max(254).pipe(z.
 
 export const AdminDisplayNameSchema = z.string().trim().min(1).max(100);
 
-/** A passkey's name in the admin settings, e.g. "Phone" or "Chrome on Windows". */
+/** A passkey's name in the admin settings, chosen in the admin app, e.g. "Телефон". */
 export const PasskeyLabelSchema = z.string().trim().min(1).max(64);
 
 export const AdminSchema = z.object({
@@ -206,8 +206,11 @@ export type AdminEnrolmentOptionsRequest = z.infer<typeof AdminEnrolmentOptionsR
 export const AdminEnrolmentVerifyRequestSchema = z.object({
   token: EnrolmentTokenSchema,
   credential: PasskeyRegistrationResponseSchema,
-  /** Defaults to a description of the browser, such as "Safari on iOS". */
-  label: PasskeyLabelSchema.optional(),
+  /**
+   * Required: the admin app proposes a name in Ukrainian (for example from the device), so the
+   * server never invents user-facing text.
+   */
+  label: PasskeyLabelSchema,
 });
 
 export type AdminEnrolmentVerifyRequest = z.infer<typeof AdminEnrolmentVerifyRequestSchema>;
@@ -215,7 +218,8 @@ export type AdminEnrolmentVerifyRequest = z.infer<typeof AdminEnrolmentVerifyReq
 /** `POST /v1/admin/auth/passkeys/registration/verify`: another passkey for the signed-in admin. */
 export const AdminPasskeyRegistrationVerifyRequestSchema = z.object({
   credential: PasskeyRegistrationResponseSchema,
-  label: PasskeyLabelSchema.optional(),
+  /** Required, like at enrolment. */
+  label: PasskeyLabelSchema,
 });
 
 export type AdminPasskeyRegistrationVerifyRequest = z.infer<

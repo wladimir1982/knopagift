@@ -10,7 +10,7 @@ export interface RateLimit {
 }
 
 export interface AdminAuthRateLimits {
-  /** Per client IP address (IPv6: per /56 subnet). */
+  /** Per client IP address (IPv6: per /64 subnet, the throttler's default). */
   ip: RateLimit;
   /** Per account: the admin, the passkey that answers, or the enrolment link. */
   account: RateLimit;

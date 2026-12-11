@@ -5,6 +5,7 @@
 // Running several instances (ADR-0008) needs a shared store (Redis or PostgreSQL) first, otherwise
 // every instance counts separately and the limits multiply.
 import { applyDecorators, SetMetadata, UseGuards, type ExecutionContext } from "@nestjs/common";
+import { ApiProblems } from "../http/problem-openapi";
 import { ThrottlerGuard, type ThrottlerModuleOptions } from "@nestjs/throttler";
 import type { Request } from "express";
 import type { AdminAuthRateLimits } from "./admin-auth.options";
@@ -26,8 +27,12 @@ function accountKeyOf(context: ExecutionContext): string | undefined {
 /** Rate-limits an endpoint per IP and, when `accountKey` names one, per account. */
 export function RateLimited(accountKey?: AccountKey): MethodDecorator {
   return accountKey
-    ? applyDecorators(SetMetadata(ACCOUNT_KEY, accountKey), UseGuards(ThrottlerGuard))
-    : applyDecorators(UseGuards(ThrottlerGuard));
+    ? applyDecorators(
+        SetMetadata(ACCOUNT_KEY, accountKey),
+        UseGuards(ThrottlerGuard),
+        ApiProblems(429),
+      )
+    : applyDecorators(UseGuards(ThrottlerGuard), ApiProblems(429));
 }
 
 export function throttlerOptions(limits: AdminAuthRateLimits): ThrottlerModuleOptions {

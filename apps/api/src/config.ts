@@ -24,7 +24,6 @@ export interface ApiConfig {
 
 const DEFAULT_PORT = 4000;
 const DEV_ADMIN_ORIGIN = "http://localhost:5173";
-const DEV_ADMIN_RP_ID = "localhost";
 /** The local Docker Compose database (pnpm db:up); local-only values, not a secret. */
 const DEV_DATABASE_URL = "postgres://knopagift:knopagift@127.0.0.1:5432/knopagift";
 /** More hops than any real deployment has: a larger value is a typo. */
@@ -90,7 +89,10 @@ function loadAdminRpId(
   const rpId = value?.trim().toLowerCase();
   if (!rpId) {
     if (isProduction) throw new Error("ADMIN_RP_ID is required in production");
-    return DEV_ADMIN_RP_ID;
+    // The admin app's own host (localhost by default), so an https tunnel set in ADMIN_ORIGIN to
+    // test on a phone works without also setting ADMIN_RP_ID.
+    const [first = DEV_ADMIN_ORIGIN] = adminOrigins;
+    return new URL(first).hostname;
   }
   // WebAuthn accepts an origin only when its host is the RP id or a subdomain of it.
   for (const origin of adminOrigins) {

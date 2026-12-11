@@ -303,7 +303,7 @@ export interface EnrolmentVerifyRequestDto {
    * @minLength 1
    * @maxLength 64
    */
-  label?: string;
+  label: string;
 }
 
 export type AdminMeResponseDtoOutputAdmin = {
@@ -569,7 +569,7 @@ export interface PasskeyRegistrationRequestDto {
    * @minLength 1
    * @maxLength 64
    */
-  label?: string;
+  label: string;
 }
 
 export type PasskeyDtoOutputTransportsItem =

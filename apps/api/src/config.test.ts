@@ -63,6 +63,15 @@ describe("admin origins and WebAuthn relying party", () => {
     expect(() => loadConfig({ ...origins, ADMIN_RP_ID: "gift.com" })).toThrow(/ADMIN_RP_ID/);
   });
 
+  it("defaults the RP id to the admin app's host outside production", () => {
+    const config = loadConfig({
+      NODE_ENV: "development",
+      DATABASE_URL,
+      ADMIN_ORIGIN: "https://kg.tunnel.example",
+    });
+    expect(config.adminRpId).toBe("kg.tunnel.example");
+  });
+
   it("accepts only bare origins, and only https ones in production", () => {
     const rpId = { ADMIN_RP_ID: "knopagift.com" };
     expect(() =>

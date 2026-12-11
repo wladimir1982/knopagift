@@ -68,7 +68,7 @@ export const adminPasskeys = snakeCase.table(
       .default(sql`'{}'::text[]`),
     /** Synced to a cloud keychain (iCloud, Google Password Manager). */
     backedUp: boolean().notNull(),
-    /** Shown in the admin settings, e.g. "Chrome on Android"; the admin can rename it. */
+    /** Shown in the admin settings; chosen by the admin app at registration, renamable. */
     label: text().notNull(),
     lastUsedAt: timestamptz(),
     ...timestamps(),
@@ -95,7 +95,7 @@ export const adminSessions = snakeCase.table(
     lastUsedAt: timestamptz().notNull().defaultNow(),
     /** The last passkey confirmation (sign-in or step-up); sensitive actions need a recent one. */
     stepUpAt: timestamptz(),
-    /** A short description such as "Safari on iOS", never the full User-Agent header. */
+    /** A short description such as "Safari / iOS", never the full User-Agent header. */
     userAgent: text(),
     ...timestamps(),
   },

@@ -1,5 +1,6 @@
-// A short, human description of a browser, such as "Safari on iOS", for the session list and the
-// default passkey label. The full User-Agent header is never stored (data minimisation).
+// A short description of a browser, such as "Safari / iOS", stored with a session. Only product
+// names and a separator, no words in any language: the admin app shows it as it is. The full
+// User-Agent header is never stored (data minimisation).
 
 const BROWSERS: [RegExp, string][] = [
   // Order matters: Edge, Opera and Samsung Internet also say "Chrome"; Chrome also says "Safari".
@@ -29,6 +30,6 @@ export function summarizeUserAgent(userAgent: string | undefined): string | null
   if (!userAgent) return null;
   const browser = firstMatch(userAgent, BROWSERS);
   const system = firstMatch(userAgent, SYSTEMS);
-  if (browser && system) return `${browser} on ${system}`;
+  if (browser && system) return `${browser} / ${system}`;
   return browser ?? system ?? null;
 }

@@ -28,10 +28,10 @@ import { DATABASE, type Database } from "../db/database.tokens";
 import { adminPasskeys, admins } from "../db/schema";
 import { ProblemException } from "../http/problem";
 import { ADMIN_AUTH_OPTIONS, RP_NAME, type AdminAuthOptions } from "./admin-auth.options";
-import type { AdminSession } from "./admin-session";
+import { assertRecentStepUp, type AdminSession } from "./admin-session";
 import { AdminSessionsService, type NewSession } from "./admin-sessions.service";
 import { checkEnrolmentToken, useEnrolmentToken, type AdminRecord } from "./enrolment";
-import { CHALLENGE_LIFETIME_MS, hasRecentStepUp, stepUpValidUntil } from "./session-policy";
+import { CHALLENGE_LIFETIME_MS, stepUpValidUntil } from "./session-policy";
 import { summarizeUserAgent } from "./user-agent";
 import { consumeChallenge, storeChallenge, type Executor } from "./webauthn-challenges";
 
@@ -60,13 +60,18 @@ interface VerifiedRegistration {
 
 /** A ceremony that must fail; `reason` goes to the log only. */
 class CeremonyFailure extends Error {
-  constructor(readonly reason: string) {
+  constructor(
+    /** A fixed code of ours, e.g. `challenge_invalid`. */
+    readonly reason: string,
+    /** Free text that may contain client-controlled data; logged JSON-encoded. */
+    readonly detail?: string,
+  ) {
     super(reason);
   }
 }
 
-function fail(reason: string): never {
-  throw new CeremonyFailure(reason);
+function fail(reason: string, detail?: string): never {
+  throw new CeremonyFailure(reason, detail);
 }
 
 /** The WebAuthn user handle of an admin: the 16 bytes of its UUID, never the e-mail. */
@@ -141,7 +146,7 @@ export class AdminAuthService {
 
   /** Enrols the passkey, uses the token up and signs the admin in. */
   async enrol(
-    input: { token: string; credential: PasskeyRegistrationResponse; label?: string | undefined },
+    input: { token: string; credential: PasskeyRegistrationResponse; label: string },
     context: RequestContext,
     now: Date,
   ): Promise<SignedIn> {
@@ -167,7 +172,7 @@ export class AdminAuthService {
           const locked = await checkEnrolmentToken(tx, input.token, now, { forUpdate: true });
           if (!locked.ok) fail(`token_${locked.problem}`);
           if (!(await useEnrolmentToken(tx, locked.token.id, now))) fail("token_used");
-          const passkey = await this.insertPasskey(tx, admin.id, verified, input.label, context);
+          const passkey = await this.insertPasskey(tx, admin.id, verified, input.label);
           if (context.existingSessionToken) {
             await this.sessions.revokeToken(tx, context.existingSessionToken);
           }
@@ -216,10 +221,10 @@ export class AdminAuthService {
         );
         if (!stored) fail("challenge_invalid");
         const passkey = await this.findPasskey(credential.id);
-        if (!passkey) fail(`unknown_credential`);
+        if (!passkey) fail("unknown_credential");
         // A discoverable credential always returns the user handle it was created with.
         if (credential.response.userHandle !== encodedUserHandleOf(passkey.adminId)) {
-          fail(`user_handle_mismatch passkey=${passkey.id}`);
+          fail("user_handle_mismatch", `passkey=${passkey.id}`);
         }
         const newCounter = await this.verifyAssertion(credential, stored.challenge, passkey);
 
@@ -284,7 +289,7 @@ export class AdminAuthService {
       if (passkey?.adminId !== session.adminId) fail("credential_not_of_admin");
       const { userHandle } = credential.response;
       if (userHandle !== undefined && userHandle !== encodedUserHandleOf(session.adminId)) {
-        fail(`user_handle_mismatch passkey=${passkey.id}`);
+        fail("user_handle_mismatch", `passkey=${passkey.id}`);
       }
       const newCounter = await this.verifyAssertion(credential, stored.challenge, passkey);
       await this.db.transaction(async (tx) => {
@@ -302,7 +307,7 @@ export class AdminAuthService {
   // Another passkey for the signed-in admin (needs a step-up)
 
   async registrationOptions(session: AdminSession, now: Date): Promise<PasskeyCreationOptions> {
-    this.assertStepUp(session, now);
+    assertRecentStepUp(session, now);
     const options = await this.creationOptions(await this.adminOf(session.adminId));
     await storeChallenge(
       this.db,
@@ -315,11 +320,11 @@ export class AdminAuthService {
 
   async registerPasskey(
     session: AdminSession,
-    input: { credential: PasskeyRegistrationResponse; label?: string | undefined },
+    input: { credential: PasskeyRegistrationResponse; label: string },
     context: RequestContext,
     now: Date,
   ): Promise<AdminPasskey> {
-    this.assertStepUp(session, now);
+    assertRecentStepUp(session, now);
     return this.ceremony(
       "passkey registration",
       "passkey_registration_failed",
@@ -334,13 +339,7 @@ export class AdminAuthService {
         );
         if (!stored) fail("challenge_invalid");
         const verified = await this.verifyRegistration(input.credential, stored.challenge);
-        const passkey = await this.insertPasskey(
-          this.db,
-          session.adminId,
-          verified,
-          input.label,
-          context,
-        );
+        const passkey = await this.insertPasskey(this.db, session.adminId, verified, input.label);
         this.logger.log(
           `passkey added admin=${session.adminId} passkey=${passkey.id} ip=${context.ip}`,
         );
@@ -373,14 +372,16 @@ export class AdminAuthService {
     context: RequestContext,
     now: Date,
   ): Promise<void> {
-    this.assertStepUp(session, now);
+    assertRecentStepUp(session, now);
     await this.db.transaction(async (tx) => {
-      // Lock the admin, so two concurrent removals cannot each see "one more left".
+      // Lock the admin, so two concurrent removals cannot each see "one more left". NO KEY UPDATE,
+      // not UPDATE: it does not block the KEY SHARE lock a concurrent sign-in takes when it inserts a
+      // session (foreign key), which would deadlock with deleting the passkey that signs in.
       await tx
         .select({ id: admins.id })
         .from(admins)
         .where(eq(admins.id, session.adminId))
-        .for("update");
+        .for("no key update");
       const passkeys = await tx
         .select({ id: adminPasskeys.id })
         .from(adminPasskeys)
@@ -434,16 +435,12 @@ export class AdminAuthService {
       return await run();
     } catch (error) {
       if (error instanceof CeremonyFailure) {
-        this.logger.warn(`${event} failed reason=${error.reason} ip=${context.ip}`);
+        const detail = error.detail === undefined ? "" : ` detail=${JSON.stringify(error.detail)}`;
+        // The detail is JSON-encoded: it can quote clientDataJSON, so it must not forge log lines.
+        this.logger.warn(`${event} failed reason=${error.reason}${detail} ip=${context.ip}`);
         throw new ProblemException(status, code);
       }
       throw error;
-    }
-  }
-
-  private assertStepUp(session: AdminSession, now: Date): void {
-    if (!hasRecentStepUp(session.stepUpAt, now)) {
-      throw new ProblemException(HttpStatus.FORBIDDEN, "step_up_required");
     }
   }
 
@@ -485,7 +482,7 @@ export class AdminAuthService {
         requireUserVerification: true,
       });
     } catch (error) {
-      return fail(`registration_invalid: ${errorMessage(error)}`);
+      return fail("registration_invalid", errorMessage(error));
     }
     if (!result.verified) fail("registration_not_verified");
     const credProps = credential.clientExtensionResults.credProps as { rk?: unknown } | undefined;
@@ -524,9 +521,9 @@ export class AdminAuthService {
       });
     } catch (error) {
       // Includes a non-zero counter that did not increase: a cloned authenticator.
-      return fail(`assertion_invalid passkey=${passkey.id}: ${errorMessage(error)}`);
+      return fail("assertion_invalid", `passkey=${passkey.id}: ${errorMessage(error)}`);
     }
-    if (!result.verified) fail(`assertion_not_verified passkey=${passkey.id}`);
+    if (!result.verified) fail("assertion_not_verified", `passkey=${passkey.id}`);
     return result.authenticationInfo.newCounter;
   }
 
@@ -547,15 +544,14 @@ export class AdminAuthService {
       .set({ counter: newCounter, lastUsedAt: now })
       .where(and(eq(adminPasskeys.id, passkey.id), counterCondition))
       .returning({ id: adminPasskeys.id });
-    if (rows.length !== 1) fail(`counter_not_increasing passkey=${passkey.id}`);
+    if (rows.length !== 1) fail("counter_not_increasing", `passkey=${passkey.id}`);
   }
 
   private async insertPasskey(
     executor: Executor,
     adminId: string,
     verified: VerifiedRegistration,
-    label: string | undefined,
-    context: RequestContext,
+    label: string,
   ): Promise<PasskeyRow> {
     const [row] = await executor
       .insert(adminPasskeys)
@@ -566,7 +562,7 @@ export class AdminAuthService {
         counter: verified.counter,
         transports: verified.transports,
         backedUp: verified.backedUp,
-        label: label ?? summarizeUserAgent(context.userAgent) ?? "Passkey",
+        label,
       })
       .onConflictDoNothing({ target: adminPasskeys.credentialId })
       .returning();

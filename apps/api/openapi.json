@@ -436,16 +436,6 @@
                 }
               }
             }
-          },
-          "429": {
-            "description": "Too Many Requests (problem details; see `code`)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetailsDto_Output"
-                }
-              }
-            }
           }
         },
         "tags": [
@@ -473,16 +463,6 @@
           },
           "403": {
             "description": "Forbidden (problem details; see `code`)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetailsDto_Output"
-                }
-              }
-            }
-          },
-          "429": {
-            "description": "Too Many Requests (problem details; see `code`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -531,16 +511,6 @@
                 }
               }
             }
-          },
-          "429": {
-            "description": "Too Many Requests (problem details; see `code`)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetailsDto_Output"
-                }
-              }
-            }
           }
         },
         "tags": [
@@ -575,16 +545,6 @@
           },
           "403": {
             "description": "Forbidden (problem details; see `code`)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetailsDto_Output"
-                }
-              }
-            }
-          },
-          "429": {
-            "description": "Too Many Requests (problem details; see `code`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -794,16 +754,6 @@
                 }
               }
             }
-          },
-          "429": {
-            "description": "Too Many Requests (problem details; see `code`)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetailsDto_Output"
-                }
-              }
-            }
           }
         },
         "tags": [
@@ -868,16 +818,6 @@
           },
           "409": {
             "description": "Conflict (problem details; see `code`)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetailsDto_Output"
-                }
-              }
-            }
-          },
-          "429": {
-            "description": "Too Many Requests (problem details; see `code`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -1278,7 +1218,8 @@
         },
         "required": [
           "token",
-          "credential"
+          "credential",
+          "label"
         ]
       },
       "AdminMeResponseDto_Output": {
@@ -1666,7 +1607,8 @@
           }
         },
         "required": [
-          "credential"
+          "credential",
+          "label"
         ]
       },
       "PasskeyDto_Output": {

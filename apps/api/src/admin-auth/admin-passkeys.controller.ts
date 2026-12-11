@@ -41,7 +41,7 @@ class PasskeyRegistrationRequestDto extends createZodDto(
 class RenamePasskeyRequestDto extends createZodDto(RenameAdminPasskeyRequestSchema) {}
 
 @ApiTags("admin")
-@ApiProblems(401, 403, 429)
+@ApiProblems(401, 403)
 @Controller("admin/auth/passkeys")
 export class AdminPasskeysController {
   constructor(private readonly auth: AdminAuthService) {}

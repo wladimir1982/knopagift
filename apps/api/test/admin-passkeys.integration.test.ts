@@ -10,7 +10,7 @@ import type { NestExpressApplication } from "@nestjs/platform-express";
 import { eq } from "drizzle-orm";
 import { Pool } from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { AdminExistsError } from "../src/admin-auth/enrolment";
+import { AdminExistsError, createAdmin, issueEnrolmentToken } from "../src/admin-auth/enrolment";
 import { parseToken } from "../src/admin-auth/tokens";
 import { UsageError, runAdminCommand } from "../src/cli/admin-cli";
 import { createDatabase } from "../src/db/database";
@@ -96,7 +96,7 @@ describe("step-up", () => {
       options.body as PasskeyCreationOptions,
     );
     const late = await client
-      .post("/passkeys/registration/verify", { credential }, admin.cookie)
+      .post("/passkeys/registration/verify", { credential, label: "Laptop" }, admin.cookie)
       .expect(403);
     expect(codeOf(late.body)).toBe("step_up_required");
     const refused = await client
@@ -166,7 +166,7 @@ describe("passkeys", () => {
     expect(added.body).toMatchObject({ label: "Laptop", backedUp: true, lastUsedAt: null });
 
     const passkeys = await passkeysOf(admin.cookie);
-    expect(passkeys.map((p) => p.label)).toEqual(["Passkey", "Laptop"]);
+    expect(passkeys.map((p) => p.label)).toEqual(["Phone", "Laptop"]);
 
     const renamed = await client
       .patch(`/passkeys/${passkeys[0]?.id}`, { label: " Phone " }, admin.cookie)
@@ -224,7 +224,7 @@ describe("passkeys", () => {
       .patch(`/passkeys/${othersPasskey?.id}`, { label: "Mine now" }, admin.cookie)
       .expect(404);
     await client.delete(`/passkeys/${othersPasskey?.id}`, admin.cookie).expect(404);
-    expect((await passkeysOf(other.cookie))[0]?.label).toBe("Passkey");
+    expect((await passkeysOf(other.cookie))[0]?.label).toBe("Phone");
   });
 });
 
@@ -259,6 +259,34 @@ describe("rate limits", () => {
     expect(response.headers["retry-after-ip"]).toBeDefined();
   });
 
+  it("ignores a spoofed X-Forwarded-For without TRUST_PROXY", async () => {
+    // Runs after the per-IP test: this client's sign-in/options bucket is full.
+    for (const forwarded of ["203.0.113.7", "198.51.100.1, 203.0.113.8"]) {
+      await limitedClient.post("/sign-in/options").set("X-Forwarded-For", forwarded).expect(429);
+    }
+  });
+
+  it("limits enrolment per link", async () => {
+    const admin = await createAdmin(db, { email: fakeEmail(), displayName: "Test Admin" });
+    const { token } = await issueEnrolmentToken(db, admin.id, new Date());
+    const attempts = [];
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      attempts.push(await limitedClient.post("/enrolment/options", { token }));
+    }
+    expect(attempts.map((r) => r.status)).toEqual([200, 200, 429]);
+    expect(attempts[2]?.headers["retry-after-account"]).toBeDefined();
+  });
+
+  it("limits step-up per admin", async () => {
+    const admin = await enrolNewAdmin(client, db);
+    const attempts = [];
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      attempts.push(await limitedClient.post("/step-up/options", undefined, admin.cookie));
+    }
+    expect(attempts.map((r) => r.status)).toEqual([200, 200, 429]);
+    expect(attempts[2]?.headers["retry-after-account"]).toBeDefined();
+  });
+
   it("limits sign-in per passkey", async () => {
     const admin = await enrolNewAdmin(client, db);
     // Valid options from the relaxed app; the limited app counts verify requests per credential.
@@ -288,7 +316,9 @@ describe("admin CLI", () => {
 
     const authenticator = new VirtualAuthenticator({ origin: ADMIN_ORIGIN });
     const credential = authenticator.register(await client.enrolmentOptions(token));
-    const response = await client.post("/enrolment/verify", { token, credential }).expect(200);
+    const response = await client
+      .post("/enrolment/verify", { token, label: "Phone", credential })
+      .expect(200);
     expect(sessionCookieOf(response.headers)).toMatch(/^__Host-kg_admin=/);
   });
 
