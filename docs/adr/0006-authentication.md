@@ -1,6 +1,6 @@
 # 0006. Authentication: server-side sessions, passkeys for admins, e-mail codes for customers
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-11
 - **Deciders:** @wladimir1982, Claude
 - **Issue:** #48
