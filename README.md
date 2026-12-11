@@ -46,30 +46,35 @@ Requires Node 24 (see `.nvmrc`), pnpm via Corepack (`corepack enable`) and Docke
 ```bash
 pnpm install
 pnpm db:up      # PostgreSQL 18 on 127.0.0.1:5432, waits until it accepts connections
+pnpm db:migrate # apply the database migrations
 pnpm dev        # storefront :3000, admin :5173, API :4000 (Swagger UI at /docs)
 ```
 
 Each app documents its environment variables in its own `.env.example`; the defaults work for local development without any `.env` file. The database settings for Docker Compose are in the root `.env.example`.
 
-| Command          | What it does                                      |
-| ---------------- | ------------------------------------------------- |
-| `pnpm dev`       | Run every app and watch the shared packages       |
-| `pnpm build`     | Build everything (Turborepo, cached)              |
-| `pnpm lint`      | ESLint in every workspace and the repository root |
-| `pnpm typecheck` | Type-check every workspace                        |
-| `pnpm test`      | Run unit and smoke tests (Vitest)                 |
-| `pnpm format`    | Format with Prettier (`format:check` only checks) |
-| `pnpm clean`     | Remove build output and caches only               |
+| Command                 | What it does                                          |
+| ----------------------- | ----------------------------------------------------- |
+| `pnpm dev`              | Run every app and watch the shared packages           |
+| `pnpm build`            | Build everything (Turborepo, cached)                  |
+| `pnpm lint`             | ESLint in every workspace and the repository root     |
+| `pnpm typecheck`        | Type-check every workspace                            |
+| `pnpm test`             | Run unit and smoke tests (Vitest)                     |
+| `pnpm test:integration` | Run the tests against PostgreSQL (needs `pnpm db:up`) |
+| `pnpm format`           | Format with Prettier (`format:check` only checks)     |
+| `pnpm clean`            | Remove build output and caches only                   |
 
 ### Local database
 
 `compose.yaml` runs PostgreSQL 18 ([ADR-0005](docs/adr/0005-data-model-and-orm.md)) for development only. Its data lives in the Docker volume `knopagift_postgres-data`, so it survives restarts and `pnpm db:down`.
 
-| Command        | What it does                                                    |
-| -------------- | --------------------------------------------------------------- |
-| `pnpm db:up`   | Start PostgreSQL in the background and wait until it is healthy |
-| `pnpm db:down` | Stop and remove the container; the data stays in the volume     |
-| `pnpm db:logs` | Follow the PostgreSQL logs (Ctrl+C to stop)                     |
+| Command            | What it does                                                    |
+| ------------------ | --------------------------------------------------------------- |
+| `pnpm db:up`       | Start PostgreSQL in the background and wait until it is healthy |
+| `pnpm db:down`     | Stop and remove the container; the data stays in the volume     |
+| `pnpm db:logs`     | Follow the PostgreSQL logs (Ctrl+C to stop)                     |
+| `pnpm db:migrate`  | Apply pending migrations from `apps/api/drizzle/`               |
+| `pnpm db:generate` | Generate a migration from changes in `apps/api/src/db/schema/`  |
+| `pnpm db:check`    | Check that the committed migrations are consistent              |
 
 The defaults (port `5432`, database, user and password `knopagift`) are local-only values, not secrets. To change them, copy `.env.example` to `.env` in the repository root and update `DATABASE_URL` in `apps/api/.env` to match. If another PostgreSQL already uses port 5432, set `POSTGRES_PORT`. The database, user and password are applied only when the volume is created, so after changing them, reset the database.
 
@@ -78,7 +83,10 @@ To reset the database to an empty state:
 ```bash
 docker compose down -v   # WARNING: deletes all local database data, permanently
 pnpm db:up
+pnpm db:migrate
 ```
+
+Run `pnpm db:migrate` again after pulling changes that add migrations. The API checks the database at `GET /v1/public/health/ready`; `GET /v1/public/health` answers without it. How to change the schema: [CONTRIBUTING.md](CONTRIBUTING.md#database-schema-and-migrations).
 
 ## Documentation
 

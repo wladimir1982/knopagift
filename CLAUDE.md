@@ -63,17 +63,23 @@ pnpm dev              # run web, admin and api
 pnpm build            # build everything (Turborepo)
 pnpm lint             # ESLint (type-aware) in every workspace and the repository root
 pnpm typecheck        # tsc --noEmit across workspaces
-pnpm test             # unit tests (Vitest)
+pnpm test             # unit tests (Vitest), no database needed
+pnpm test:integration # tests against real PostgreSQL (*.integration.test.ts; needs pnpm db:up)
 pnpm format           # Prettier (format:check to verify only)
 pnpm generate         # write apps/api/openapi.json and regenerate packages/api-client
 pnpm clean            # remove build output and caches only
 pnpm db:up            # start local PostgreSQL 18 (Docker Compose) and wait until healthy
 pnpm db:down          # stop it; data stays in the volume (reset: README, deletes data)
 pnpm db:logs          # follow the PostgreSQL logs
+pnpm db:generate      # schema in apps/api/src/db/schema → new SQL migration in apps/api/drizzle
+pnpm db:migrate       # apply pending migrations to DATABASE_URL (never on API start-up)
+pnpm db:check         # check that the committed migrations are consistent
 pnpm --filter <app> <task>   # run a task for one workspace
 ```
 
 After any change to API routes, DTOs or `packages/contracts`, run `pnpm generate` and commit the result; the `verify` check in CI fails on drift.
+
+After any change to the database schema (`apps/api/src/db/schema/`), run `pnpm db:generate`, review the SQL and commit the migration; CI fails when they disagree. Define tables with `snakeCase.table` (Drizzle 1.0 has no global casing option). Never edit a migration that is on `main`.
 
 A `PostToolUse` hook (`.claude/hooks/format-and-lint.mjs`) runs ESLint `--fix` and Prettier on every file you edit; if ESLint errors remain it reports them and you must fix them before moving on.
 
