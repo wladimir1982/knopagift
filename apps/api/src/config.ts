@@ -3,6 +3,8 @@ export interface ApiConfig {
   /** Origins allowed by CORS (the admin app). */
   adminOrigins: string[];
   isProduction: boolean;
+  /** PostgreSQL connection string (ADR-0005). */
+  databaseUrl: string;
 }
 
 const DEFAULT_PORT = 4000;
@@ -25,5 +27,26 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): ApiConfig {
     adminOrigins.push(DEV_ADMIN_ORIGIN);
   }
 
-  return { port, adminOrigins, isProduction };
+  return { port, adminOrigins, isProduction, databaseUrl: loadDatabaseUrl(env) };
+}
+
+/**
+ * Reads DATABASE_URL. Shared by the API and the migration script. The error never repeats the
+ * value: it contains the password.
+ */
+export function loadDatabaseUrl(env: NodeJS.ProcessEnv = process.env): string {
+  const value = env.DATABASE_URL?.trim();
+  if (!value) {
+    throw new Error("DATABASE_URL is required (for local development see apps/api/.env.example)");
+  }
+  let protocol: string;
+  try {
+    protocol = new URL(value).protocol;
+  } catch {
+    throw new Error("DATABASE_URL is not a valid URL");
+  }
+  if (protocol !== "postgres:" && protocol !== "postgresql:") {
+    throw new Error("DATABASE_URL must start with postgres:// or postgresql://");
+  }
+  return value;
 }

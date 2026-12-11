@@ -8,6 +8,9 @@ import { loadConfig } from "../src/config";
 import { configureApp } from "../src/configure-app";
 
 const ADMIN_ORIGIN = "http://localhost:5173";
+// Nothing listens on port 1: connections are refused at once. These tests run without a database
+// (pnpm test); the ones that need one are *.integration.test.ts (pnpm test:integration).
+const UNREACHABLE_DATABASE_URL = "postgres://test:test@127.0.0.1:1/test";
 
 /** Nest types the HTTP server as any; supertest needs its App type. */
 function server(app: INestApplication): App {
@@ -15,9 +18,12 @@ function server(app: INestApplication): App {
 }
 
 async function createApp(env: NodeJS.ProcessEnv): Promise<INestApplication> {
-  const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile();
+  const config = loadConfig({ DATABASE_URL: UNREACHABLE_DATABASE_URL, ...env });
+  const moduleRef = await Test.createTestingModule({
+    imports: [AppModule.forRoot({ databaseUrl: config.databaseUrl })],
+  }).compile();
   const app = moduleRef.createNestApplication({ logger: false });
-  configureApp(app, loadConfig(env));
+  configureApp(app, config);
   await app.init();
   return app;
 }
@@ -30,9 +36,16 @@ describe("API smoke test", () => {
     app = undefined;
   });
 
-  it("answers the public health check", async () => {
+  it("answers the public health check without the database", async () => {
     app = await createApp({ NODE_ENV: "test" });
     await request(server(app)).get("/v1/public/health").expect(200, { status: "ok" });
+  });
+
+  it("reports not ready, without details or caching, when the database is unreachable", async () => {
+    app = await createApp({ NODE_ENV: "test" });
+    const response = await request(server(app)).get("/v1/public/health/ready").expect(503);
+    expect(response.body).toEqual({ status: "unavailable" });
+    expect(response.headers["cache-control"]).toBe("no-store");
   });
 
   it("allows CORS only for the admin origin", async () => {
