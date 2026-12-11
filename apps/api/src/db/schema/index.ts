@@ -6,3 +6,4 @@
 // `pgTable`). Plural table names: `products`, `product_translations`.
 export * from "./common";
 export * from "./catalog";
+export * from "./admin-auth";
