@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_LOCALE, LOCALES, MoneySchema, cacheTags, isLocale } from "./index.js";
+import {
+  DEFAULT_LOCALE,
+  LOCALES,
+  MoneySchema,
+  ReadinessResponseSchema,
+  cacheTags,
+  isLocale,
+} from "./index.js";
 
 describe("contracts", () => {
   it("accepts money as safe integer minor units", () => {
@@ -28,5 +35,12 @@ describe("contracts", () => {
   it("builds cache tags", () => {
     expect(cacheTags.product("abc")).toBe("product:abc");
     expect(cacheTags.category("angels")).toBe("category:angels");
+  });
+
+  it("allows only the two readiness states", () => {
+    expect(ReadinessResponseSchema.parse({ status: "unavailable" })).toEqual({
+      status: "unavailable",
+    });
+    expect(ReadinessResponseSchema.safeParse({ status: "down" }).success).toBe(false);
   });
 });
