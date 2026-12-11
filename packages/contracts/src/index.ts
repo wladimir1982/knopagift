@@ -1,5 +1,18 @@
 export { cacheTags } from "./cache-tags.js";
 export {
+  AVAILABILITIES,
+  AvailabilitySchema,
+  PRODUCT_STATUSES,
+  ProductStatusSchema,
+  STOCK_MOVEMENT_REASONS,
+  STOCK_TRACKED_AVAILABILITIES,
+  StockMovementReasonSchema,
+  tracksStock,
+  type Availability,
+  type ProductStatus,
+  type StockMovementReason,
+} from "./catalog.js";
+export {
   HealthResponseSchema,
   ReadinessResponseSchema,
   type HealthResponse,

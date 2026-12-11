@@ -1,0 +1,47 @@
+import { z } from "zod";
+
+/**
+ * Product lifecycle (docs/plan.md, section 4): draft → published → hidden → archived. Only drafts
+ * can be deleted; published products are archived because orders reference them.
+ */
+export const PRODUCT_STATUSES = ["draft", "published", "hidden", "archived"] as const;
+
+export const ProductStatusSchema = z.enum(PRODUCT_STATUSES);
+
+export type ProductStatus = z.infer<typeof ProductStatusSchema>;
+
+/**
+ * How a customer gets the product (docs/plan.md, section 4). `in_stock` and `one_of_a_kind` track
+ * stock on every variant; `made_to_order` and `on_request` do not (their variants have no stock).
+ */
+export const AVAILABILITIES = ["in_stock", "one_of_a_kind", "made_to_order", "on_request"] as const;
+
+export const AvailabilitySchema = z.enum(AVAILABILITIES);
+
+export type Availability = z.infer<typeof AvailabilitySchema>;
+
+/** Availabilities whose variants carry a stock count. */
+export const STOCK_TRACKED_AVAILABILITIES = [
+  "in_stock",
+  "one_of_a_kind",
+] as const satisfies readonly Availability[];
+
+export function tracksStock(availability: Availability): boolean {
+  return (STOCK_TRACKED_AVAILABILITIES as readonly Availability[]).includes(availability);
+}
+
+/**
+ * Why a variant's stock changed (ADR-0005). One stock count is shared by online orders, B2B orders
+ * and craft fairs (E8); `adjustment` is a manual correction in the admin app.
+ */
+export const STOCK_MOVEMENT_REASONS = [
+  "order",
+  "fair_taken",
+  "fair_returned",
+  "fair_sold",
+  "adjustment",
+] as const;
+
+export const StockMovementReasonSchema = z.enum(STOCK_MOVEMENT_REASONS);
+
+export type StockMovementReason = z.infer<typeof StockMovementReasonSchema>;

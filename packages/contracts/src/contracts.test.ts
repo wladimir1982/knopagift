@@ -1,11 +1,15 @@
 import { describe, expect, it } from "vitest";
 import {
+  AvailabilitySchema,
   DEFAULT_LOCALE,
   LOCALES,
   MoneySchema,
+  ProductStatusSchema,
   ReadinessResponseSchema,
+  StockMovementReasonSchema,
   cacheTags,
   isLocale,
+  tracksStock,
 } from "./index.js";
 
 describe("contracts", () => {
@@ -30,6 +34,25 @@ describe("contracts", () => {
     expect(DEFAULT_LOCALE).toBe("pl");
     expect(isLocale("uk")).toBe(true);
     expect(isLocale("ru")).toBe(false);
+  });
+
+  it("defines the catalog enums", () => {
+    expect(ProductStatusSchema.options).toEqual(["draft", "published", "hidden", "archived"]);
+    expect(AvailabilitySchema.options).toEqual([
+      "in_stock",
+      "one_of_a_kind",
+      "made_to_order",
+      "on_request",
+    ]);
+    expect(StockMovementReasonSchema.safeParse("fair_sold").success).toBe(true);
+    expect(StockMovementReasonSchema.safeParse("theft").success).toBe(false);
+  });
+
+  it("tracks stock only for in_stock and one_of_a_kind", () => {
+    expect(tracksStock("in_stock")).toBe(true);
+    expect(tracksStock("one_of_a_kind")).toBe(true);
+    expect(tracksStock("made_to_order")).toBe(false);
+    expect(tracksStock("on_request")).toBe(false);
   });
 
   it("builds cache tags", () => {
