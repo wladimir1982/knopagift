@@ -18,7 +18,7 @@ An ADR records one significant decision: the context, the options we weighed, wh
 | [0002](0002-storefront-rendering.md) | Storefront rendering: cached by default, revalidated on events | Accepted    | [#12](https://github.com/wladimir1982/knopagift/issues/12) |
 | [0003](0003-admin-application.md)    | Admin application: separate Vite + React SPA, PWA              | Accepted    | [#13](https://github.com/wladimir1982/knopagift/issues/13) |
 | [0004](0004-api-contract.md)         | API contract: REST + OpenAPI, Zod as single source of truth    | Accepted    | [#14](https://github.com/wladimir1982/knopagift/issues/14) |
-| [0005](0005-data-model-and-orm.md)   | Data model and ORM: Drizzle ORM on PostgreSQL 18               | Proposed    | [#43](https://github.com/wladimir1982/knopagift/issues/43) |
+| [0005](0005-data-model-and-orm.md)   | Data model and ORM: Drizzle ORM on PostgreSQL 18               | Accepted    | [#43](https://github.com/wladimir1982/knopagift/issues/43) |
 | 0006                                 | Authentication: admin sessions, passwordless customer accounts | Not started | —                                                          |
 | 0007                                 | Localisation                                                   | Not started | —                                                          |
 | 0008                                 | Hosting and database                                           | Not started | —                                                          |

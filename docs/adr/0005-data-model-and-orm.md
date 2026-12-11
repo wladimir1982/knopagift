@@ -1,6 +1,6 @@
 # 0005. Data model and ORM: Drizzle ORM on PostgreSQL 18
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-11
 - **Deciders:** @wladimir1982, Claude
 - **Issue:** #43
