@@ -1,5 +1,7 @@
 # KnopaGift
 
+[![CI](https://github.com/wladimir1982/knopagift/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/wladimir1982/knopagift/actions/workflows/ci.yml)
+
 Handmade gifts, made by hand in Trzebinia, Poland — and the full-stack web shop that sells them.
 
 KnopaGift is a family business: Anastasiia makes macramé angels, crocheted plush toys, sewn dolls, decorations and corporate gifts; this repository is the online shop for retail customers and companies, with an admin panel she runs from her phone.

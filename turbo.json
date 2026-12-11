@@ -13,6 +13,13 @@
     "lint": {
       "dependsOn": ["^build"]
     },
+    "web#typecheck": {
+      "dependsOn": ["^build"],
+      "outputs": [".next/types/**", "next-env.d.ts"]
+    },
+    "web#lint": {
+      "dependsOn": ["^build", "typecheck"]
+    },
     "test": {
       "dependsOn": ["^build"],
       "inputs": ["$TURBO_DEFAULT$", ".env*"],

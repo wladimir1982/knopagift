@@ -1,0 +1,139 @@
+# Required checks for `main`: `verify` and `secrets` (see CONTRIBUTING.md → CI).
+# The PR title check lives in pr-title.yml: it must run on `edited`, and an edited PR title must
+# never re-run (or cancel) these jobs.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+# One run per PR: a new push cancels the previous run. Pushes to `main` are grouped by commit, so
+# they are never cancelled or replaced.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  verify:
+    name: verify
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      NEXT_TELEMETRY_DISABLED: 1
+      TURBO_TELEMETRY_DISABLED: 1
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # No `version`: pnpm is taken from `packageManager` in package.json.
+      - name: Set up pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - name: Set up Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      # Turborepo local cache (ADR-0001). Every run restores the latest entry saved from `main`;
+      # only `main` saves (see the end of the job), so PRs do not fill the repository cache quota.
+      - name: Restore Turborepo cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .turbo/cache
+          key: turbo-${{ runner.os }}-${{ github.sha }}
+          restore-keys: |
+            turbo-${{ runner.os }}-
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Check formatting
+        run: pnpm format:check
+
+      # Keep lint, typecheck and build as separate, sequential steps: `next build` clears
+      # apps/web/.next, including the route types that lint and typecheck read.
+
+      - name: Lint
+        run: pnpm lint
+
+      - name: Typecheck
+        run: pnpm typecheck
+
+      - name: Test
+        run: pnpm test
+
+      - name: Build
+        run: pnpm build
+
+      # Before the drift check, so its hint is never blamed for a file another step changed.
+      - name: Check that no step changed tracked files
+        run: |
+          if [ -n "$(git status --porcelain)" ]; then
+            git status --short
+            echo "::error title=Working tree changed::A step above modified or created files; fix that step or .gitignore"
+            exit 1
+          fi
+
+      # ADR-0004, rule 6: regenerate the OpenAPI document and the client without the cache and
+      # fail if the working tree changed.
+      - name: Check the API contract for drift
+        run: |
+          pnpm generate --force
+          if [ -n "$(git status --porcelain)" ]; then
+            git status --short
+            git --no-pager diff --stat
+            echo "::error title=API contract drift::Generated files differ from the commit: run pnpm generate and commit"
+            exit 1
+          fi
+
+      # Turborepo never prunes its cache: drop entries unused for 7 days (the archive keeps file
+      # times), then save. Only on `main`; a failed run saves nothing.
+      - name: Prune Turborepo cache
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: |
+          if [ -d .turbo/cache ]; then find .turbo/cache -type f -mtime +7 -delete; fi
+
+      - name: Save Turborepo cache
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .turbo/cache
+          key: turbo-${{ runner.os }}-${{ github.sha }}
+
+  secrets:
+    name: secrets
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      # The version CONTRIBUTING.md recommends for the local pre-commit hook. The checksum comes
+      # from the release's gitleaks_<version>_checksums.txt; update both together.
+      GITLEAKS_VERSION: 8.30.1
+      GITLEAKS_SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+    steps:
+      - name: Check out the full history
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Install gitleaks
+        run: |
+          archive="gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          bin_dir="$RUNNER_TEMP/gitleaks"
+          mkdir -p "$bin_dir"
+          curl --fail --silent --show-error --location --retry 3 \
+            --output "$RUNNER_TEMP/$archive" \
+            "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/${archive}"
+          echo "${GITLEAKS_SHA256}  $RUNNER_TEMP/$archive" | sha256sum --check --strict
+          tar -xzf "$RUNNER_TEMP/$archive" -C "$bin_dir" gitleaks
+          echo "$bin_dir" >> "$GITHUB_PATH"
+
+      - name: Scan the git history for secrets
+        run: gitleaks git --redact --verbose --no-banner .

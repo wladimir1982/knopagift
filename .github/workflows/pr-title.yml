@@ -1,0 +1,47 @@
+# Required check for `main`: `pr-title`. With the repository's squash-merge setting "Default commit
+# message: Pull request title", the title becomes the commit message on `main`, so it must pass
+# commitlint like any other commit (see CONTRIBUTING.md → CI).
+# A separate workflow, so editing a PR title or description never re-runs or cancels CI.
+name: PR title
+
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  pr-title:
+    name: pr-title
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # No `version`: pnpm is taken from `packageManager` in package.json.
+      - name: Set up pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - name: Set up Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      # Only the root workspace: commitlint and its config are root devDependencies.
+      - name: Install commitlint
+        run: pnpm install --frozen-lockfile --filter knopagift
+
+      # The title is untrusted input: it reaches the script only through an environment variable.
+      - name: Check the PR title with commitlint
+        env:
+          TITLE: ${{ github.event.pull_request.title }}
+        run: printf '%s\n' "$TITLE" | pnpm exec commitlint --verbose

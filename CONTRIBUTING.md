@@ -24,8 +24,8 @@ Shared memory lives in the repository, not in chats: [`docs/plan.md`](docs/plan.
 3. Commit in small steps (see below). Lint, typecheck and tests pass locally.
 4. When the task is done, ask the owner: _"Issue #N is ready — may I open the PR?"_
 5. **Only after approval**, open a PR using the template, with `Closes #N`.
-6. CI must be green. Review together; discuss decisions in the PR.
-7. Squash-merge into `main`. The issue closes automatically.
+6. CI must be green (see [CI](#ci)). Review together; discuss decisions in the PR.
+7. Squash-merge into `main`. The PR title becomes the commit message (so it follows the commit rules below), and the issue closes automatically.
 
 `main` is always deployable. Nobody pushes to `main` directly.
 
@@ -51,13 +51,43 @@ The lists live in [`commitlint.config.js`](commitlint.config.js), which the `com
 - **pre-commit:** lint-staged runs ESLint (`--fix`) and Prettier on staged files, then [gitleaks](https://github.com/gitleaks/gitleaks) scans the staged changes for secrets.
 - **commit-msg:** commitlint checks the message.
 
-gitleaks is a separate program: install version 8.19 or newer once (Windows: `winget install gitleaks`; macOS: `brew install gitleaks`). Without it the hook warns and lets the commit through; CI will scan every push and fail on a finding (#18).
+gitleaks is a separate program: install version 8.30.1, the one CI uses, once (8.19 is the minimum; Windows: `winget install gitleaks`; macOS: `brew install gitleaks`). Without it the hook warns and lets the commit through; the `secrets` check in CI scans the full history and fails on a finding.
 
 Do not bypass the hooks with `--no-verify`. If a hook is wrong, fix the hook.
+
+ESLint and TypeScript in `apps/web` need the route types that `next typegen` writes to `apps/web/.next/types`. After a fresh clone or `pnpm clean`, run `pnpm typecheck` (or `pnpm --filter web typegen`) once before committing web files, or the pre-commit ESLint fails on `LayoutProps` and `PageProps`.
 
 API contract: after changing API routes, DTOs or `packages/contracts`, run `pnpm generate` and commit `apps/api/openapi.json` and `packages/api-client/src/generated/` with the change. Never edit those generated files by hand.
 
 Formatting: `pnpm format` writes, `pnpm format:check` checks. Shared configs live in `packages/config` (TypeScript, ESLint, Prettier).
+
+## CI
+
+GitHub Actions runs on every pull request and on every push to `main`.
+
+| Required check | Workflow                                         | What it does                                                                                                                                                                                                                                 |
+| -------------- | ------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `verify`       | [`ci.yml`](.github/workflows/ci.yml)             | `pnpm install --frozen-lockfile`, `format:check`, `lint`, `typecheck`, `test`, `build`; checks that no step changed tracked files; then the API contract drift check ([ADR-0004](docs/adr/0004-api-contract.md), rule 6).                    |
+| `secrets`      | [`ci.yml`](.github/workflows/ci.yml)             | gitleaks 8.30.1 (checksum-verified release binary) scans the full git history.                                                                                                                                                               |
+| `pr-title`     | [`pr-title.yml`](.github/workflows/pr-title.yml) | commitlint checks the PR title, which becomes the commit message on `main` (see the repository settings below). Keep it under about 90 characters: GitHub appends ` (#N)`. Fix a failure by editing the title; the check re-runs on its own. |
+
+When a check fails:
+
+- **Drift check** (_"run pnpm generate and commit"_): run `pnpm generate` locally and commit `apps/api/openapi.json` and `packages/api-client/src/generated/`.
+- **`secrets`**: a full-history scan means a finding in an old commit blocks every PR. Rotate the secret first, then add the finding's fingerprint to `.gitleaksignore`. Never rewrite history without the owner.
+
+Repository settings, set by the owner in the GitHub UI (not in code):
+
+- **Branch protection for `main`:** changes only through a pull request; required status checks `verify`, `secrets` and `pr-title`; the rule applies to admins too; no force-push or deletion. Branch protection requires no review approval, but the owner still approves every merge.
+- **Pull requests:** allow squash merging only (merge commits and rebase merging off), with _Default commit message: Pull request title_. Without that setting a single-commit PR is squashed with the commit's own message, and the `pr-title` check protects nothing.
+
+Notes:
+
+- A new push to a PR cancels its previous run; runs on `main` are never cancelled.
+- Turborepo's cache is restored on every run and saved only from `main`, so unchanged workspaces are not rebuilt; the drift check ignores the cache.
+- `pr-title` reads `commitlint.config.js` from the PR itself, so review changes to that file with extra care.
+- Every action is pinned to a commit SHA with its version in a comment. Dependabot ([`.github/dependabot.yml`](.github/dependabot.yml)) proposes updates weekly as `ci(deps): bump …` PRs.
+- To upgrade gitleaks, change `GITLEAKS_VERSION` and `GITLEAKS_SHA256` in `ci.yml` together (the checksum is in the release's `gitleaks_<version>_checksums.txt`), and install the same version locally.
 
 ## Definition of Done
 
