@@ -1,9 +1,20 @@
-import type { INestApplication } from "@nestjs/common";
+import type { INestApplication, NestApplicationOptions } from "@nestjs/common";
+import type { NestExpressApplication } from "@nestjs/platform-express";
 import { DocumentBuilder, SwaggerModule, type OpenAPIObject } from "@nestjs/swagger";
 import { cleanupOpenApiDoc } from "nestjs-zod";
 import type { ApiConfig } from "./config";
 
 export const API_VERSION_PREFIX = "v1";
+
+/**
+ * Options for creating the application: Nest's default body parsers are off, because they also
+ * parse URL-encoded forms; configureApp() adds a JSON parser only (ADR-0006, CSRF: request bodies
+ * are JSON only).
+ */
+export const APP_OPTIONS = { bodyParser: false } as const satisfies NestApplicationOptions;
+
+/** Large enough for a WebAuthn attestation with a certificate chain. */
+const JSON_BODY_LIMIT = "100kb";
 
 /** Routing shared by the server, the tests and OpenAPI generation. */
 export function configureRouting(app: INestApplication): void {
@@ -30,7 +41,11 @@ export function createOpenApiDocument(app: INestApplication): OpenAPIObject {
 }
 
 /** Applies settings shared by the running server and the tests. */
-export function configureApp(app: INestApplication, config: ApiConfig): void {
+export function configureApp(app: NestExpressApplication, config: ApiConfig): void {
+  // Where req.ip comes from; never `true` (src/config.ts).
+  app.set("trust proxy", config.trustProxy);
+  app.disable("x-powered-by");
+  app.useBodyParser("json", { limit: JSON_BODY_LIMIT });
   configureRouting(app);
   app.enableCors({ origin: config.adminOrigins, credentials: true });
   app.enableShutdownHooks();

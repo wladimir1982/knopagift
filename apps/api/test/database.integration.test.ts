@@ -1,15 +1,12 @@
 import { readdirSync } from "node:fs";
 import type { INestApplication } from "@nestjs/common";
-import { Test } from "@nestjs/testing";
 import type { Pool } from "pg";
 import request from "supertest";
 import type { App } from "supertest/types";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { AppModule } from "../src/app.module";
-import { loadConfig } from "../src/config";
-import { configureApp } from "../src/configure-app";
 import { PG_POOL } from "../src/db/database.tokens";
 import { MIGRATIONS_FOLDER, runMigrations } from "../src/db/migrations";
+import { createTestApp } from "./support/test-app";
 import { createTestDatabase, withClient, type TestDatabase } from "./support/test-database";
 
 let database: TestDatabase;
@@ -68,13 +65,7 @@ describe("database (integration)", () => {
     let app: INestApplication;
 
     beforeAll(async () => {
-      const config = loadConfig({ NODE_ENV: "test", DATABASE_URL: testDatabaseUrl });
-      const moduleRef = await Test.createTestingModule({
-        imports: [AppModule.forRoot({ databaseUrl: config.databaseUrl })],
-      }).compile();
-      app = moduleRef.createNestApplication({ logger: false });
-      configureApp(app, config);
-      await app.init();
+      app = await createTestApp({ NODE_ENV: "test", DATABASE_URL: testDatabaseUrl });
     });
 
     // The last test closes the app; this only cleans up when a test failed before it did.

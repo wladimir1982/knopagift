@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { loadConfig, loadDatabaseUrl } from "./config";
+import { loadConfig, loadDatabaseUrl, loadTrustProxy } from "./config";
 
 const DATABASE_URL = "postgres://user:secret@127.0.0.1:5432/knopagift";
 
@@ -10,7 +10,11 @@ describe("loadConfig", () => {
 
   it("requires DATABASE_URL in production and defaults to the local database otherwise", () => {
     expect(() =>
-      loadConfig({ NODE_ENV: "production", ADMIN_ORIGIN: "https://admin.example" }),
+      loadConfig({
+        NODE_ENV: "production",
+        ADMIN_ORIGIN: "https://admin.example",
+        ADMIN_RP_ID: "example",
+      }),
     ).toThrow(/DATABASE_URL is required in production/);
     expect(loadDatabaseUrl({ NODE_ENV: "development", DATABASE_URL: "  " })).toBe(
       "postgres://knopagift:knopagift@127.0.0.1:5432/knopagift",
@@ -27,5 +31,77 @@ describe("loadConfig", () => {
     expect(() => loadDatabaseUrl({ DATABASE_URL: "user:secret@host" })).toThrow(
       /^DATABASE_URL (is not a valid URL|must start with)/,
     );
+  });
+});
+
+describe("admin origins and WebAuthn relying party", () => {
+  const production = { NODE_ENV: "production", DATABASE_URL };
+
+  it("defaults to the local admin app outside production", () => {
+    const config = loadConfig({ NODE_ENV: "development", DATABASE_URL });
+    expect(config.adminOrigins).toEqual(["http://localhost:5173"]);
+    expect(config.adminRpId).toBe("localhost");
+  });
+
+  it("requires ADMIN_ORIGIN and ADMIN_RP_ID in production", () => {
+    expect(() => loadConfig(production)).toThrow(/ADMIN_ORIGIN is required/);
+    expect(() =>
+      loadConfig({ ...production, ADMIN_ORIGIN: "https://admin.knopagift.com" }),
+    ).toThrow(/ADMIN_RP_ID is required/);
+  });
+
+  it("accepts the registrable domain or the host itself as the RP id", () => {
+    const origins = { ...production, ADMIN_ORIGIN: "https://admin.knopagift.com" };
+    expect(loadConfig({ ...origins, ADMIN_RP_ID: "knopagift.com" }).adminRpId).toBe(
+      "knopagift.com",
+    );
+    expect(loadConfig({ ...origins, ADMIN_RP_ID: "admin.knopagift.com" }).adminRpId).toBe(
+      "admin.knopagift.com",
+    );
+    expect(() => loadConfig({ ...origins, ADMIN_RP_ID: "evil.com" })).toThrow(/ADMIN_RP_ID/);
+    // A suffix is not a parent domain.
+    expect(() => loadConfig({ ...origins, ADMIN_RP_ID: "gift.com" })).toThrow(/ADMIN_RP_ID/);
+  });
+
+  it("accepts only bare origins, and only https ones in production", () => {
+    const rpId = { ADMIN_RP_ID: "knopagift.com" };
+    expect(() =>
+      loadConfig({ ...production, ...rpId, ADMIN_ORIGIN: "http://admin.knopagift.com" }),
+    ).toThrow(/https in production/);
+    expect(() =>
+      loadConfig({ ...production, ...rpId, ADMIN_ORIGIN: "https://admin.knopagift.com/" }),
+    ).toThrow(/must list origins/);
+    expect(() => loadConfig({ NODE_ENV: "test", DATABASE_URL, ADMIN_ORIGIN: "admin" })).toThrow(
+      /invalid origin/,
+    );
+  });
+});
+
+describe("loadTrustProxy", () => {
+  it("is off unless set", () => {
+    expect(loadTrustProxy(undefined)).toBe(false);
+    expect(loadTrustProxy("  ")).toBe(false);
+  });
+
+  it("accepts a hop count", () => {
+    expect(loadTrustProxy("1")).toBe(1);
+    expect(() => loadTrustProxy("0")).toThrow(/from 1 to 10/);
+    expect(() => loadTrustProxy("11")).toThrow(/from 1 to 10/);
+  });
+
+  it("accepts proxy addresses, CIDR ranges and Express address names", () => {
+    expect(loadTrustProxy("10.0.0.1, 172.16.0.0/12,fd00::/8,loopback")).toEqual([
+      "10.0.0.1",
+      "172.16.0.0/12",
+      "fd00::/8",
+      "loopback",
+    ]);
+  });
+
+  it("never trusts every proxy", () => {
+    expect(() => loadTrustProxy("true")).toThrow(/TRUST_PROXY/);
+    expect(() => loadTrustProxy("*")).toThrow(/TRUST_PROXY/);
+    expect(() => loadTrustProxy("0.0.0.0/33")).toThrow(/TRUST_PROXY/);
+    expect(() => loadTrustProxy("proxy.internal")).toThrow(/TRUST_PROXY/);
   });
 });
