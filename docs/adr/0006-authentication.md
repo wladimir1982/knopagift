@@ -116,3 +116,15 @@ The admin app, the storefront and the API live on **subdomains of one registrabl
   - E2 tasks: admin auth API (tables, sessions, passkeys, e-mail codes, CLI enrolment, rate limits, Origin check); admin sign-in and passkey management screens.
   - E4: customer accounts with e-mail codes; guest order links.
   - #20 domains before the first deploy; ADR-0008 must keep admin, storefront and API on one registrable domain.
+
+## Notes
+
+- **2026-12-11 (#50):** refinements for the admin auth API, agreed before implementation; the decision above is unchanged.
+  - **Rate limits:** `@nestjs/throttler` with its in-memory store, because there is one API instance. Several instances (ADR-0008) need shared storage first.
+  - **Challenges** are stored in `admin_webauthn_challenges`, single-use, valid 5 minutes, and bound to their purpose (registration, authentication, step-up) and, where known, to the admin: a challenge from one ceremony never verifies another.
+  - **Step-up:** `/v1/admin/auth/step-up/options` and `/verify` record a passkey confirmation on the session; sensitive actions require one within the last 10 minutes. Signing in counts as a confirmation.
+  - **Passkeys:** user verification and resident keys (discoverable credentials) are both **required**: sign-in has no e-mail field, so a non-discoverable credential would be unusable. Signature counter: 0 is accepted (synced passkeys), a non-zero counter that does not increase is rejected (cloned authenticator).
+  - **Enrolment link:** `${ADMIN_ORIGIN}/enrol#token=…`; the token is in the fragment, so it never reaches server logs or `Referer`. A new link for the same admin revokes the previous one. A successful enrolment signs the admin in.
+  - **Guard and Origin check:** the admin guard decides by the matched route, not the raw URL; a test enumerates every `/v1/admin/*` route and fails if one is unprotected and not on an explicit allowlist. The `Origin` check applies to `/v1/admin/*` only (webhooks carry no `Origin`; `/v1/account/*` gets its own allowlist in E4).
+  - **Client IP behind a proxy:** `TRUST_PROXY` is off by default and accepts only a hop count or proxy addresses, never `true`: with `true` anyone could spoof `X-Forwarded-For` and bypass the per-IP rate limit.
+  - **Errors and logs:** every sign-in failure returns one generic error, details go to the log. Security events (sign-in, failed sign-in, passkey added or removed, sign-out everywhere) are logged without tokens or challenges.
