@@ -2,7 +2,7 @@
   "type": "diff",
   "version": "10",
   "dialect": "postgres",
-  "id": "c1912cf8-0e8c-43c1-9720-51125d4518a5",
+  "id": "fc01028c-9977-4059-b859-310e2859a01d",
   "prevIds": [
     "bc6e50b5-6bee-4001-b35d-1cedbceca221"
   ],
@@ -2608,8 +2608,8 @@
       "row": {
         "schema": "public",
         "table": "products",
-        "name": "products_category_unless_draft",
-        "value": "\"status\" = 'draft' OR \"category_id\" IS NOT NULL",
+        "name": "products_category_unless_draft_or_archived",
+        "value": "\"status\" IN ('draft', 'archived') OR \"category_id\" IS NOT NULL",
         "entityType": "checks"
       }
     },

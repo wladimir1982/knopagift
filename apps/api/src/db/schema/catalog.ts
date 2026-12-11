@@ -131,7 +131,10 @@ export const products = snakeCase.table(
     availability: availabilityEnum().notNull(),
     /** Days to make the product; only for `made_to_order` (required there when publishing, #54). */
     leadTimeDays: integer(),
-    /** Optional only while the product is a draft. */
+    /**
+     * Required while the product is published or hidden. Optional for a draft, and for an archived
+     * product, so a draft without a category that already has stock movements can be archived.
+     */
     categoryId: uuid().references(() => categories.id, { onDelete: "restrict" }),
     /** Set exactly when the status is `archived`. */
     archivedAt: timestamptz(),
@@ -139,8 +142,8 @@ export const products = snakeCase.table(
   },
   (table) => [
     check(
-      "products_category_unless_draft",
-      sql`${table.status} = 'draft' OR ${table.categoryId} IS NOT NULL`,
+      "products_category_unless_draft_or_archived",
+      sql`${table.status} IN ('draft', 'archived') OR ${table.categoryId} IS NOT NULL`,
     ),
     check(
       "products_lead_time",

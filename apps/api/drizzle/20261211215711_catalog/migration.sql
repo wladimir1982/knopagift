@@ -115,7 +115,7 @@ CREATE TABLE "products" (
 	"archived_at" timestamp with time zone,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL,
-	CONSTRAINT "products_category_unless_draft" CHECK ("status" = 'draft' OR "category_id" IS NOT NULL),
+	CONSTRAINT "products_category_unless_draft_or_archived" CHECK ("status" IN ('draft', 'archived') OR "category_id" IS NOT NULL),
 	CONSTRAINT "products_lead_time" CHECK ("lead_time_days" IS NULL OR ("availability" = 'made_to_order' AND "lead_time_days" > 0)),
 	CONSTRAINT "products_archived_at" CHECK (("status" = 'archived') = ("archived_at" IS NOT NULL))
 );

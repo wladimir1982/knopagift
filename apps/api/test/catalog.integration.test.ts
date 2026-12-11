@@ -110,14 +110,27 @@ describe("catalog schema (integration)", () => {
   });
 
   describe("products", () => {
-    it("needs a category unless it is a draft", async () => {
+    it("needs a category when published or hidden, not as a draft or archived", async () => {
       await createProduct(db, { status: "draft" });
-      await expectDatabaseError(createProduct(db, { status: "published" }), {
-        code: SqlState.checkViolation,
-        constraint: "products_category_unless_draft",
-      });
+      for (const status of ["published", "hidden"] as const) {
+        await expectDatabaseError(createProduct(db, { status }), {
+          code: SqlState.checkViolation,
+          constraint: "products_category_unless_draft_or_archived",
+        });
+      }
       const categoryId = await createCategory(db);
       await createProduct(db, { status: "published", categoryId });
+    });
+
+    it("archives a draft without a category that has stock movements", async () => {
+      const { productId } = await createProduct(db, { status: "draft", stock: 2 });
+      // It cannot be deleted (its variant has movements), so archiving is the way out.
+      await db
+        .update(products)
+        .set({ status: "archived", archivedAt: new Date() })
+        .where(eq(products.id, productId));
+      const [product] = await db.select().from(products).where(eq(products.id, productId));
+      expect(product).toMatchObject({ status: "archived", categoryId: null });
     });
 
     it("has archived_at exactly when archived", async () => {
