@@ -1,0 +1,96 @@
+// Relations for Drizzle's relational queries (`db.query.products.findMany({ with: … })`). They
+// describe joins for TypeScript only; foreign keys live in the schema and its migrations.
+import { defineRelations } from "drizzle-orm";
+import * as schema from "./schema";
+
+export const relations = defineRelations(schema, (r) => ({
+  categories: {
+    parent: r.one.categories({
+      from: r.categories.parentId,
+      to: r.categories.id,
+      alias: "category_parent",
+    }),
+    children: r.many.categories({
+      from: r.categories.id,
+      to: r.categories.parentId,
+      alias: "category_parent",
+    }),
+    translations: r.many.categoryTranslations({
+      from: r.categories.id,
+      to: r.categoryTranslations.categoryId,
+    }),
+    products: r.many.products({ from: r.categories.id, to: r.products.categoryId }),
+  },
+  categoryTranslations: {
+    category: r.one.categories({
+      from: r.categoryTranslations.categoryId,
+      to: r.categories.id,
+      optional: false,
+    }),
+  },
+  collections: {
+    translations: r.many.collectionTranslations({
+      from: r.collections.id,
+      to: r.collectionTranslations.collectionId,
+    }),
+    products: r.many.products({
+      from: r.collections.id.through(r.productCollections.collectionId),
+      to: r.products.id.through(r.productCollections.productId),
+    }),
+  },
+  collectionTranslations: {
+    collection: r.one.collections({
+      from: r.collectionTranslations.collectionId,
+      to: r.collections.id,
+      optional: false,
+    }),
+  },
+  products: {
+    category: r.one.categories({ from: r.products.categoryId, to: r.categories.id }),
+    translations: r.many.productTranslations({
+      from: r.products.id,
+      to: r.productTranslations.productId,
+    }),
+    variants: r.many.productVariants({ from: r.products.id, to: r.productVariants.productId }),
+    collections: r.many.collections({
+      from: r.products.id.through(r.productCollections.productId),
+      to: r.collections.id.through(r.productCollections.collectionId),
+    }),
+  },
+  productTranslations: {
+    product: r.one.products({
+      from: r.productTranslations.productId,
+      to: r.products.id,
+      optional: false,
+    }),
+  },
+  productVariants: {
+    product: r.one.products({
+      from: r.productVariants.productId,
+      to: r.products.id,
+      optional: false,
+    }),
+    translations: r.many.productVariantTranslations({
+      from: r.productVariants.id,
+      to: r.productVariantTranslations.variantId,
+    }),
+    stockMovements: r.many.stockMovements({
+      from: r.productVariants.id,
+      to: r.stockMovements.variantId,
+    }),
+  },
+  productVariantTranslations: {
+    variant: r.one.productVariants({
+      from: r.productVariantTranslations.variantId,
+      to: r.productVariants.id,
+      optional: false,
+    }),
+  },
+  stockMovements: {
+    variant: r.one.productVariants({
+      from: r.stockMovements.variantId,
+      to: r.productVariants.id,
+      optional: false,
+    }),
+  },
+}));

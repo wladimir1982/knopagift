@@ -23,6 +23,7 @@
     "db:generate": "pnpm --filter api db:generate",
     "db:check": "pnpm --filter api db:check",
     "db:migrate": "turbo run db:migrate",
+    "db:seed": "turbo run db:seed",
     "prepare": "node scripts/prepare.mjs"
   },
   "devDependencies": {

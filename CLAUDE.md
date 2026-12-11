@@ -74,6 +74,7 @@ pnpm db:logs          # follow the PostgreSQL logs
 pnpm db:generate      # schema in apps/api/src/db/schema → new SQL migration in apps/api/drizzle
 pnpm db:migrate       # apply pending migrations to DATABASE_URL (never on API start-up)
 pnpm db:check         # check that the committed migrations are consistent
+pnpm db:seed          # placeholder catalog in an empty local database (-- --reset replaces it)
 pnpm --filter <app> <task>   # run a task for one workspace
 ```
 

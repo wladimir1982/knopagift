@@ -67,6 +67,11 @@
       "dependsOn": ["build"],
       "cache": false,
       "passThroughEnv": ["DATABASE_URL", "NODE_ENV", "PG*"]
+    },
+    "db:seed": {
+      "dependsOn": ["build"],
+      "cache": false,
+      "passThroughEnv": ["DATABASE_URL", "NODE_ENV", "PG*"]
     }
   }
 }
