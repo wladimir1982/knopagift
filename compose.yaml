@@ -1,0 +1,34 @@
+# Local development services. Not for production (ADR-0008).
+# Start: pnpm db:up · Stop: pnpm db:down · Logs: pnpm db:logs
+# Variables come from the root .env (see .env.example); the defaults work without one.
+
+# Fixed project name, so the volume is knopagift_postgres-data whatever the folder is called.
+name: knopagift
+
+services:
+  postgres:
+    # PostgreSQL 18 (ADR-0005), pinned to an exact minor and Debian release: collation comes
+    # from glibc, and a silent base-OS change could reorder text indexes.
+    # Dependabot proposes updates. The CI service container (#45) must use the same tag.
+    image: postgres:18.7-trixie
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-knopagift}
+      POSTGRES_USER: ${POSTGRES_USER:-knopagift}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-knopagift}
+    ports:
+      # Bound to localhost only: the database is not reachable from the network.
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      # Since PostgreSQL 18 the image keeps data in /var/lib/postgresql/18/docker,
+      # so the volume is mounted one level up (not at /var/lib/postgresql/data).
+      - postgres-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", 'pg_isready -U "$${POSTGRES_USER}" -d "$${POSTGRES_DB}"']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+volumes:
+  # Survives `docker compose down`; `docker compose down -v` deletes it.
+  postgres-data:
