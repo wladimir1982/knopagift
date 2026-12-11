@@ -108,3 +108,7 @@ Drizzle gives us exact, typed SQL for the operations a shop cannot get wrong, mi
   - New task (E2): database module in `apps/api` — Drizzle and `pg`, `drizzle.config.ts`, first migration (extensions), `db:generate` / `db:migrate` scripts, CI drift check and a PostgreSQL service for integration tests.
   - ADR-0008 (hosting and database), ADR-0009 (prices per currency), ADR-0006 (personal data erasure).
   - `docs/plan.md`: replace "Prisma or Drizzle" with Drizzle ORM (ADR-0005).
+
+## Notes
+
+- **2026-12-11 (#45):** Drizzle 1.0.0-rc.6 removed the `casing` option. snake_case is applied per table with `snakeCase.table(...)`, and ESLint forbids `pgTable`, `pgView`, `pgMaterializedView`, `pgSchema` and `camelCase` so the convention cannot be bypassed. The decision (snake_case in the database) is unchanged.
