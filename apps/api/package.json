@@ -9,8 +9,12 @@
     "start": "node dist/main.js",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
+    "test:integration": "vitest run --config vitest.integration.config.mts",
     "lint": "eslint . --max-warnings=0",
-    "generate": "node dist/openapi.js"
+    "generate": "node dist/openapi.js",
+    "db:generate": "drizzle-kit generate",
+    "db:check": "drizzle-kit check",
+    "db:migrate": "node dist/db/migrate.js"
   },
   "dependencies": {
     "@knopagift/contracts": "workspace:*",

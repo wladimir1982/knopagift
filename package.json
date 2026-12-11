@@ -12,6 +12,7 @@
     "lint:root": "eslint *.js scripts .claude/hooks --max-warnings=0",
     "typecheck": "turbo run typecheck",
     "test": "turbo run test",
+    "test:integration": "turbo run test:integration",
     "generate": "turbo run generate",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
@@ -19,6 +20,9 @@
     "db:up": "docker compose up -d --wait",
     "db:down": "docker compose down",
     "db:logs": "docker compose logs -f postgres",
+    "db:generate": "pnpm --filter api db:generate",
+    "db:check": "pnpm --filter api db:check",
+    "db:migrate": "turbo run db:migrate",
     "prepare": "node scripts/prepare.mjs"
   },
   "devDependencies": {
