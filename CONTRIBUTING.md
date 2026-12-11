@@ -17,6 +17,14 @@ How work moves from an idea to `main`. The process is small on purpose: one owne
 
 Shared memory lives in the repository, not in chats: [`docs/plan.md`](docs/plan.md), [`docs/adr/`](docs/adr/README.md) and `CLAUDE.md`.
 
+## Local development
+
+Setup and commands are in the [README](README.md#getting-started). The local PostgreSQL runs in Docker Compose, so Docker is required: on Windows, Docker Desktop with the WSL 2 backend; on Linux, Docker Engine with the Compose plugin.
+
+- `pnpm db:up` starts the database and waits until it accepts connections; `pnpm db:down` stops it and keeps the data; `pnpm db:logs` follows the logs.
+- Reset: `docker compose down -v`, then `pnpm db:up`. **This permanently deletes all local database data.** It is deliberately not a `pnpm` script.
+- Tests that touch the database run against this real PostgreSQL, never a mock (ADR-0005).
+
 ## Workflow (GitHub Flow)
 
 1. Pick an issue in **Ready** on the project board.
@@ -87,6 +95,7 @@ Notes:
 - Turborepo's cache is restored on every run and saved only from `main`, so unchanged workspaces are not rebuilt; the drift check ignores the cache.
 - `pr-title` reads `commitlint.config.js` from the PR itself, so review changes to that file with extra care.
 - Every action is pinned to a commit SHA with its version in a comment. Dependabot ([`.github/dependabot.yml`](.github/dependabot.yml)) proposes updates weekly as `ci(deps): bump …` PRs.
+- The PostgreSQL image in `compose.yaml` is pinned to an exact minor and Debian release (`postgres:18.N-<codename>`), because collation comes from glibc and a silent base-OS change could reorder text indexes. Dependabot proposes minor updates weekly as `build(deps): bump …` PRs; the next major is a planned upgrade (ADR-0005). CI must use the same tag as `compose.yaml`.
 - To upgrade gitleaks, change `GITLEAKS_VERSION` and `GITLEAKS_SHA256` in `ci.yml` together (the checksum is in the release's `gitleaks_<version>_checksums.txt`), and install the same version locally.
 
 ## Definition of Done

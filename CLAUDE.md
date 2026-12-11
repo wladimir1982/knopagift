@@ -67,6 +67,9 @@ pnpm test             # unit tests (Vitest)
 pnpm format           # Prettier (format:check to verify only)
 pnpm generate         # write apps/api/openapi.json and regenerate packages/api-client
 pnpm clean            # remove build output and caches only
+pnpm db:up            # start local PostgreSQL 18 (Docker Compose) and wait until healthy
+pnpm db:down          # stop it; data stays in the volume (reset: README, deletes data)
+pnpm db:logs          # follow the PostgreSQL logs
 pnpm --filter <app> <task>   # run a task for one workspace
 ```
 

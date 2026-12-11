@@ -41,14 +41,15 @@ TypeScript end to end, PostgreSQL, Cloudflare R2 for media, Docker, GitHub Actio
 
 ## Getting started
 
-Requires Node 24 (see `.nvmrc`) and pnpm via Corepack (`corepack enable`).
+Requires Node 24 (see `.nvmrc`), pnpm via Corepack (`corepack enable`) and Docker with the Compose plugin (`docker compose`, v2.1 or later) for the local database. On Windows that means Docker Desktop with the WSL 2 backend; on Linux, Docker Engine with the Compose plugin.
 
 ```bash
 pnpm install
+pnpm db:up      # PostgreSQL 18 on 127.0.0.1:5432, waits until it accepts connections
 pnpm dev        # storefront :3000, admin :5173, API :4000 (Swagger UI at /docs)
 ```
 
-Each app documents its environment variables in its own `.env.example`; the defaults work for local development without any `.env` file.
+Each app documents its environment variables in its own `.env.example`; the defaults work for local development without any `.env` file. The database settings for Docker Compose are in the root `.env.example`.
 
 | Command          | What it does                                      |
 | ---------------- | ------------------------------------------------- |
@@ -59,6 +60,25 @@ Each app documents its environment variables in its own `.env.example`; the defa
 | `pnpm test`      | Run unit and smoke tests (Vitest)                 |
 | `pnpm format`    | Format with Prettier (`format:check` only checks) |
 | `pnpm clean`     | Remove build output and caches only               |
+
+### Local database
+
+`compose.yaml` runs PostgreSQL 18 ([ADR-0005](docs/adr/0005-data-model-and-orm.md)) for development only. Its data lives in the Docker volume `knopagift_postgres-data`, so it survives restarts and `pnpm db:down`.
+
+| Command        | What it does                                                    |
+| -------------- | --------------------------------------------------------------- |
+| `pnpm db:up`   | Start PostgreSQL in the background and wait until it is healthy |
+| `pnpm db:down` | Stop and remove the container; the data stays in the volume     |
+| `pnpm db:logs` | Follow the PostgreSQL logs (Ctrl+C to stop)                     |
+
+The defaults (port `5432`, database, user and password `knopagift`) are local-only values, not secrets. To change them, copy `.env.example` to `.env` in the repository root and update `DATABASE_URL` in `apps/api/.env` to match. If another PostgreSQL already uses port 5432, set `POSTGRES_PORT`. The database, user and password are applied only when the volume is created, so after changing them, reset the database.
+
+To reset the database to an empty state:
+
+```bash
+docker compose down -v   # WARNING: deletes all local database data, permanently
+pnpm db:up
+```
 
 ## Documentation
 
