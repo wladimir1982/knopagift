@@ -28,7 +28,7 @@
     "test:integration": {
       "dependsOn": ["^build"],
       "cache": false,
-      "passThroughEnv": ["DATABASE_URL"]
+      "passThroughEnv": ["DATABASE_URL", "PG*"]
     },
     "dev": {
       "dependsOn": ["^build"],
@@ -66,7 +66,7 @@
     "db:migrate": {
       "dependsOn": ["build"],
       "cache": false,
-      "passThroughEnv": ["DATABASE_URL"]
+      "passThroughEnv": ["DATABASE_URL", "NODE_ENV", "PG*"]
     }
   }
 }

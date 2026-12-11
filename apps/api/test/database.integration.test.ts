@@ -1,5 +1,5 @@
 import { randomBytes } from "node:crypto";
-import { existsSync } from "node:fs";
+import { existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import type { INestApplication } from "@nestjs/common";
 import { Test } from "@nestjs/testing";
@@ -11,7 +11,7 @@ import { AppModule } from "../src/app.module";
 import { loadConfig, loadDatabaseUrl } from "../src/config";
 import { configureApp } from "../src/configure-app";
 import { PG_POOL } from "../src/db/database.tokens";
-import { runMigrations } from "../src/db/migrations";
+import { MIGRATIONS_FOLDER, runMigrations } from "../src/db/migrations";
 
 // Real PostgreSQL 18, no mocks (ADR-0005, rule 6). Locally: pnpm db:up, then pnpm test:integration.
 // DATABASE_URL comes from the environment, apps/api/.env or the local default (src/config.ts).
@@ -38,9 +38,20 @@ async function withClient<T>(url: string, use: (client: Client) => Promise<T>): 
   }
 }
 
+async function countAppliedMigrations(): Promise<number> {
+  return withClient(testDatabaseUrl, async (client) => {
+    const result = await client.query<{ count: string }>(
+      "select count(*) from drizzle.__drizzle_migrations",
+    );
+    return Number(result.rows[0]?.count);
+  });
+}
+
 describe("database (integration)", () => {
+  // Every test starts from the migrated database, so each one can also run alone (-t).
   beforeAll(async () => {
     await withClient(serverUrl, (client) => client.query(`CREATE DATABASE "${testDatabase}"`));
+    await runMigrations(testDatabaseUrl);
   });
 
   afterAll(async () => {
@@ -49,24 +60,18 @@ describe("database (integration)", () => {
     );
   });
 
-  it("applies all migrations to an empty database, and again without changes", async () => {
-    await runMigrations(testDatabaseUrl);
-    const applied = await withClient(testDatabaseUrl, async (client) => {
-      const result = await client.query<{ count: string }>(
-        "select count(*) from drizzle.__drizzle_migrations",
-      );
-      return Number(result.rows[0]?.count);
-    });
-    expect(applied).toBeGreaterThan(0);
+  it("applies every committed migration to an empty database", async () => {
+    const folders = readdirSync(MIGRATIONS_FOLDER, { withFileTypes: true }).filter((entry) =>
+      entry.isDirectory(),
+    );
+    expect(folders.length).toBeGreaterThan(0);
+    expect(await countAppliedMigrations()).toBe(folders.length);
+  });
 
+  it("applies nothing when run again", async () => {
+    const before = await countAppliedMigrations();
     await runMigrations(testDatabaseUrl);
-    const reapplied = await withClient(testDatabaseUrl, async (client) => {
-      const result = await client.query<{ count: string }>(
-        "select count(*) from drizzle.__drizzle_migrations",
-      );
-      return Number(result.rows[0]?.count);
-    });
-    expect(reapplied).toBe(applied);
+    expect(await countAppliedMigrations()).toBe(before);
   });
 
   it("enables unaccent and pg_trgm", async () => {
@@ -95,6 +100,11 @@ describe("database (integration)", () => {
       app = moduleRef.createNestApplication({ logger: false });
       configureApp(app, config);
       await app.init();
+    });
+
+    // The last test closes the app; this only cleans up when a test failed before it did.
+    afterAll(async () => {
+      if (!app.get<Pool>(PG_POOL).ended) await app.close();
     });
 
     it("passes against the migrated database, uncached", async () => {

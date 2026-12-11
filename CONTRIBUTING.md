@@ -29,11 +29,12 @@ Setup and commands are in the [README](README.md#getting-started). The local Pos
 
 The schema is TypeScript in `apps/api/src/db/schema/`, one file per module; migrations are SQL in `apps/api/drizzle/` (ADR-0005).
 
-- **A changed schema needs a migration in the same PR:** run `pnpm db:generate` (add `-- --name <what_changed>` for a readable folder name), read the generated SQL and commit it. CI fails when the schema and the committed migrations disagree.
+- **A changed schema needs a migration in the same PR:** run `pnpm db:generate` (`pnpm db:generate --name <what_changed>` gives the folder a readable name), read the generated SQL and commit it. CI fails when the schema and the committed migrations disagree.
 - Define tables with `snakeCase.table(...)` from `drizzle-orm/pg-core`: Drizzle 1.0 sets the database casing per table, and ESLint rejects the plain `pgTable`.
 - Data migrations and anything drizzle-kit cannot generate (extensions, for example) are custom migrations: `pnpm --filter api exec drizzle-kit generate --custom --name <name>`, then write the SQL.
 - Migrations only go forward. Never edit one that is already on `main`; add a new one.
 - `pnpm db:migrate` applies pending migrations to `DATABASE_URL`; `pnpm db:check` checks that the migrations are consistent (for example after merging two branches that each added one). The API never migrates on start-up.
+- An integration run that is killed early can leave a `knopagift_test_<hex>` database behind; list them with `docker compose exec postgres psql -U knopagift -c "\l knopagift_test_*"` and drop them with `DROP DATABASE … WITH (FORCE)`.
 
 ## Workflow (GitHub Flow)
 
