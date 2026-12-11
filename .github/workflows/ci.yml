@@ -25,6 +25,23 @@ jobs:
     env:
       NEXT_TELEMETRY_DISABLED: 1
       TURBO_TELEMETRY_DISABLED: 1
+    # PostgreSQL for the migration and integration-test steps (ADR-0005, rules 5 and 6). Part of this
+    # job, not a new one: `verify` is the required check, so these steps block merges.
+    services:
+      postgres:
+        # The same tag as compose.yaml. Dependabot updates only compose.yaml: bump this with it.
+        image: postgres:18.7-trixie
+        env:
+          POSTGRES_DB: knopagift
+          POSTGRES_USER: knopagift
+          POSTGRES_PASSWORD: knopagift
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -h 127.0.0.1 -p 5432 -U knopagift -d knopagift"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     steps:
       - name: Check out
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -92,6 +109,31 @@ jobs:
             echo "::error title=API contract drift::Generated files differ from the commit: run pnpm generate and commit"
             exit 1
           fi
+
+      # ADR-0005, rule 5: the schema in apps/api/src/db/schema/ must match the committed migrations.
+      # `db:check` finds inconsistent migrations (e.g. two branches that each added one); the dry
+      # run (`--explain`, writes nothing) lists what `pnpm db:generate` would still generate.
+      - name: Check database migrations for drift
+        run: |
+          pnpm db:check
+          plan="$(pnpm --silent --filter api exec drizzle-kit generate --explain --output json)"
+          status="$(jq -r .status <<<"$plan")"
+          if [ "$status" != "no_changes" ]; then
+            jq . <<<"$plan"
+            echo "::error title=Migration drift::The schema differs from the committed migrations: run pnpm db:generate and commit the migration"
+            exit 1
+          fi
+
+      # Every migration, on the empty database of the service container, with the deploy script.
+      - name: Apply migrations to an empty database
+        env:
+          DATABASE_URL: postgres://knopagift:knopagift@127.0.0.1:5432/knopagift
+        run: pnpm db:migrate
+
+      - name: Integration tests
+        env:
+          DATABASE_URL: postgres://knopagift:knopagift@127.0.0.1:5432/knopagift
+        run: pnpm test:integration
 
       # Turborepo never prunes its cache: drop entries unused for 7 days (the archive keeps file
       # times), then save. Only on `main`; a failed run saves nothing.

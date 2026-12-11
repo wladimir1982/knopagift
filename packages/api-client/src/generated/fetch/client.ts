@@ -16,6 +16,18 @@ export interface HealthResponseDtoOutput {
   status: HealthResponseDtoOutputStatus;
 }
 
+export type ReadinessResponseDtoOutputStatus =
+  (typeof ReadinessResponseDtoOutputStatus)[keyof typeof ReadinessResponseDtoOutputStatus];
+
+export const ReadinessResponseDtoOutputStatus = {
+  ok: "ok",
+  unavailable: "unavailable",
+} as const;
+
+export interface ReadinessResponseDtoOutput {
+  status: ReadinessResponseDtoOutputStatus;
+}
+
 export const getHealthCheckUrl = () => {
   return `/v1/public/health`;
 };
@@ -24,6 +36,19 @@ export const healthCheck = async (
   options?: Parameters<typeof apiFetch>[1],
 ): Promise<HealthResponseDtoOutput> => {
   return apiFetch<HealthResponseDtoOutput>(getHealthCheckUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getHealthReadyUrl = () => {
+  return `/v1/public/health/ready`;
+};
+
+export const healthReady = async (
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<ReadinessResponseDtoOutput> => {
+  return apiFetch<ReadinessResponseDtoOutput>(getHealthReadyUrl(), {
     ...options,
     method: "GET",
   });

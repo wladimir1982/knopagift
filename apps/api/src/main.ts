@@ -13,7 +13,7 @@ async function bootstrap(): Promise<void> {
   if (existsSync(ENV_FILE)) process.loadEnvFile(ENV_FILE);
 
   const config = loadConfig();
-  const app = await NestFactory.create(AppModule);
+  const app = await NestFactory.create(AppModule.forRoot({ databaseUrl: config.databaseUrl }));
   configureApp(app, config);
   await app.listen(config.port);
 }

@@ -23,7 +23,18 @@ Setup and commands are in the [README](README.md#getting-started). The local Pos
 
 - `pnpm db:up` starts the database and waits until it accepts connections; `pnpm db:down` stops it and keeps the data; `pnpm db:logs` follows the logs.
 - Reset: `docker compose down -v`, then `pnpm db:up`. **This permanently deletes all local database data.** It is deliberately not a `pnpm` script.
-- Tests that touch the database run against this real PostgreSQL, never a mock (ADR-0005).
+- Tests that touch the database run against this real PostgreSQL, never a mock (ADR-0005). They are `*.integration.test.ts` files, run by `pnpm test:integration`, each in its own temporary database; `pnpm test` never needs a database.
+
+### Database schema and migrations
+
+The schema is TypeScript in `apps/api/src/db/schema/`, one file per module; migrations are SQL in `apps/api/drizzle/` (ADR-0005).
+
+- **A changed schema needs a migration in the same PR:** run `pnpm db:generate` (`pnpm db:generate --name <what_changed>` gives the folder a readable name), read the generated SQL and commit it. CI fails when the schema and the committed migrations disagree.
+- Define tables with `snakeCase.table(...)` from `drizzle-orm/pg-core`: Drizzle 1.0 sets the database casing per table, and ESLint rejects the plain `pgTable`.
+- Data migrations and anything drizzle-kit cannot generate (extensions, for example) are custom migrations: `pnpm --filter api exec drizzle-kit generate --custom --name <name>`, then write the SQL.
+- Migrations only go forward. Never edit one that is already on `main`; add a new one.
+- `pnpm db:migrate` applies pending migrations to `DATABASE_URL`; `pnpm db:check` checks that the migrations are consistent (for example after merging two branches that each added one). The API never migrates on start-up.
+- An integration run that is killed early can leave a `knopagift_test_<hex>` database behind; list them with `docker compose exec postgres psql -U knopagift -c "\l knopagift_test_*"` and drop them with `DROP DATABASE … WITH (FORCE)`.
 
 ## Workflow (GitHub Flow)
 
@@ -73,15 +84,16 @@ Formatting: `pnpm format` writes, `pnpm format:check` checks. Shared configs liv
 
 GitHub Actions runs on every pull request and on every push to `main`.
 
-| Required check | Workflow                                         | What it does                                                                                                                                                                                                                                 |
-| -------------- | ------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `verify`       | [`ci.yml`](.github/workflows/ci.yml)             | `pnpm install --frozen-lockfile`, `format:check`, `lint`, `typecheck`, `test`, `build`; checks that no step changed tracked files; then the API contract drift check ([ADR-0004](docs/adr/0004-api-contract.md), rule 6).                    |
-| `secrets`      | [`ci.yml`](.github/workflows/ci.yml)             | gitleaks 8.30.1 (checksum-verified release binary) scans the full git history.                                                                                                                                                               |
-| `pr-title`     | [`pr-title.yml`](.github/workflows/pr-title.yml) | commitlint checks the PR title, which becomes the commit message on `main` (see the repository settings below). Keep it under about 90 characters: GitHub appends ` (#N)`. Fix a failure by editing the title; the check re-runs on its own. |
+| Required check | Workflow                                         | What it does                                                                                                                                                                                                                                                                                                                                                                                                    |
+| -------------- | ------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `verify`       | [`ci.yml`](.github/workflows/ci.yml)             | `pnpm install --frozen-lockfile`, `format:check`, `lint`, `typecheck`, `test`, `build`; checks that no step changed tracked files; then the API contract drift check ([ADR-0004](docs/adr/0004-api-contract.md), rule 6), the database migration drift check, `db:migrate` on an empty PostgreSQL 18 service container and `test:integration` ([ADR-0005](docs/adr/0005-data-model-and-orm.md), rules 5 and 6). |
+| `secrets`      | [`ci.yml`](.github/workflows/ci.yml)             | gitleaks 8.30.1 (checksum-verified release binary) scans the full git history.                                                                                                                                                                                                                                                                                                                                  |
+| `pr-title`     | [`pr-title.yml`](.github/workflows/pr-title.yml) | commitlint checks the PR title, which becomes the commit message on `main` (see the repository settings below). Keep it under about 90 characters: GitHub appends ` (#N)`. Fix a failure by editing the title; the check re-runs on its own.                                                                                                                                                                    |
 
 When a check fails:
 
 - **Drift check** (_"run pnpm generate and commit"_): run `pnpm generate` locally and commit `apps/api/openapi.json` and `packages/api-client/src/generated/`.
+- **Migration drift** (_"run pnpm db:generate and commit the migration"_): run `pnpm db:generate`, review the SQL and commit the new folder in `apps/api/drizzle/`. If `pnpm db:check` reports a conflict, two branches each added a migration: regenerate yours on top of `main`.
 - **`secrets`**: a full-history scan means a finding in an old commit blocks every PR. Rotate the secret first, then add the finding's fingerprint to `.gitleaksignore`. Never rewrite history without the owner.
 
 Repository settings, set by the owner in the GitHub UI (not in code):
@@ -95,7 +107,7 @@ Notes:
 - Turborepo's cache is restored on every run and saved only from `main`, so unchanged workspaces are not rebuilt; the drift check ignores the cache.
 - `pr-title` reads `commitlint.config.js` from the PR itself, so review changes to that file with extra care.
 - Every action is pinned to a commit SHA with its version in a comment. Dependabot ([`.github/dependabot.yml`](.github/dependabot.yml)) proposes updates weekly as `ci(deps): bump …` PRs.
-- The PostgreSQL image in `compose.yaml` is pinned to an exact minor and Debian release (`postgres:18.N-<codename>`), because collation comes from glibc and a silent base-OS change could reorder text indexes. Dependabot proposes minor updates weekly as `build(deps): bump …` PRs; the next major is a planned upgrade (ADR-0005). CI must use the same tag as `compose.yaml`.
+- The PostgreSQL image in `compose.yaml` is pinned to an exact minor and Debian release (`postgres:18.N-<codename>`), because collation comes from glibc and a silent base-OS change could reorder text indexes. Dependabot proposes minor updates weekly as `build(deps): bump …` PRs; the next major is a planned upgrade (ADR-0005). CI must use the same tag as `compose.yaml`: Dependabot does not update the service container in `.github/workflows/ci.yml`, so a PR that bumps `compose.yaml` also bumps the image there.
 - To upgrade gitleaks, change `GITLEAKS_VERSION` and `GITLEAKS_SHA256` in `ci.yml` together (the checksum is in the release's `gitleaks_<version>_checksums.txt`), and install the same version locally.
 
 ## Definition of Done
@@ -105,6 +117,7 @@ A task is done when:
 - [ ] The acceptance criteria in the issue are met.
 - [ ] Code is typed (no `any` without a comment explaining why), passes lint and is formatted (`pnpm format:check`).
 - [ ] Tests cover the new behaviour (unit; e2e for user flows).
+- [ ] A change that touches the database has a committed migration (`pnpm db:generate`) and passes `pnpm test:integration` against a local PostgreSQL (`pnpm db:up`).
 - [ ] User-facing text exists in every enabled locale (PL, EN, UK; admin in UK).
 - [ ] It works on a phone and on desktop, in Chrome, Firefox and Safari.
 - [ ] It is accessible: keyboard, screen-reader labels, contrast (WCAG 2.2 AA).

@@ -33,6 +33,8 @@ permissions:
     skills: false
   "@tanstack/router-plugin":
     skills: false
+  drizzle-kit:
+    skills: false
 
 overrides:
   # eslint-plugin-jsx-a11y 6.10.2 declares ESLint <=9, which is end of life. It uses no API removed

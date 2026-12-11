@@ -2,8 +2,8 @@
 // Run through `pnpm generate`; packages/api-client is generated from the written file (ADR-0004).
 //
 // Generation must never need a database, secrets or any other environment: CI runs it to detect
-// contract drift (#18) without them. When the database module lands, keep it out of this path
-// (no eager connection at module init) or provide a stub here.
+// contract drift (#18) without them. The database pool connects on its first query, which never
+// happens here, so a placeholder URL is enough (ADR-0005, rule 8).
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { NestFactory } from "@nestjs/core";
@@ -11,9 +11,14 @@ import { AppModule } from "./app.module";
 import { configureRouting, createOpenApiDocument } from "./configure-app";
 
 const OPENAPI_FILE = join(__dirname, "..", "openapi.json");
+// `.invalid` is a reserved TLD: if anything ever did connect, it would fail instead of reaching a host.
+const PLACEHOLDER_DATABASE_URL = "postgres://openapi-generation.invalid/none";
 
 async function main(): Promise<void> {
-  const app = await NestFactory.create(AppModule, { logger: ["error", "warn"] });
+  const app = await NestFactory.create(
+    AppModule.forRoot({ databaseUrl: PLACEHOLDER_DATABASE_URL }),
+    { logger: ["error", "warn"] },
+  );
   configureRouting(app);
   const document = createOpenApiDocument(app);
   writeFileSync(OPENAPI_FILE, `${JSON.stringify(document, null, 2)}\n`);

@@ -3,5 +3,5 @@
   "compilerOptions": {
     "outDir": "dist"
   },
-  "include": ["src", "test", "*.config.mts"]
+  "include": ["src", "test", "*.config.mts", "drizzle.config.ts"]
 }

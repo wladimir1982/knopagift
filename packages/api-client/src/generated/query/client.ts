@@ -30,6 +30,18 @@ export interface HealthResponseDtoOutput {
   status: HealthResponseDtoOutputStatus;
 }
 
+export type ReadinessResponseDtoOutputStatus =
+  (typeof ReadinessResponseDtoOutputStatus)[keyof typeof ReadinessResponseDtoOutputStatus];
+
+export const ReadinessResponseDtoOutputStatus = {
+  ok: "ok",
+  unavailable: "unavailable",
+} as const;
+
+export interface ReadinessResponseDtoOutput {
+  status: ReadinessResponseDtoOutputStatus;
+}
+
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
 const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKey: K } => {
@@ -145,6 +157,112 @@ export function useHealthCheck<
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
   const queryOptions = getHealthCheckQueryOptions(options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getHealthReadyUrl = () => {
+  return `/v1/public/health/ready`;
+};
+
+export const healthReady = async (
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<ReadinessResponseDtoOutput> => {
+  return apiFetch<ReadinessResponseDtoOutput>(getHealthReadyUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getHealthReadyQueryKey = () => {
+  return [`/v1/public/health/ready`] as const;
+};
+
+export const getHealthReadyQueryOptions = <
+  TData = Awaited<ReturnType<typeof healthReady>>,
+  TError = ErrorType<ReadinessResponseDtoOutput>,
+>(options?: {
+  query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof healthReady>>, TError, TData>>;
+  request?: SecondParameter<typeof apiFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getHealthReadyQueryKey();
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof healthReady>>> = ({ signal }) =>
+    healthReady({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof healthReady>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type HealthReadyQueryResult = NonNullable<Awaited<ReturnType<typeof healthReady>>>;
+export type HealthReadyQueryError = ErrorType<ReadinessResponseDtoOutput>;
+
+export function useHealthReady<
+  TData = Awaited<ReturnType<typeof healthReady>>,
+  TError = ErrorType<ReadinessResponseDtoOutput>,
+>(
+  options: {
+    query: Partial<UseQueryOptions<Awaited<ReturnType<typeof healthReady>>, TError, TData>> &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof healthReady>>,
+          TError,
+          Awaited<ReturnType<typeof healthReady>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useHealthReady<
+  TData = Awaited<ReturnType<typeof healthReady>>,
+  TError = ErrorType<ReadinessResponseDtoOutput>,
+>(
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof healthReady>>, TError, TData>> &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof healthReady>>,
+          TError,
+          Awaited<ReturnType<typeof healthReady>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useHealthReady<
+  TData = Awaited<ReturnType<typeof healthReady>>,
+  TError = ErrorType<ReadinessResponseDtoOutput>,
+>(
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof healthReady>>, TError, TData>>;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useHealthReady<
+  TData = Awaited<ReturnType<typeof healthReady>>,
+  TError = ErrorType<ReadinessResponseDtoOutput>,
+>(
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof healthReady>>, TError, TData>>;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getHealthReadyQueryOptions(options);
 
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
     queryKey: DataTag<QueryKey, TData, TError>;

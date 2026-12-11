@@ -9,6 +9,7 @@ An ADR records one significant decision: the context, the options we weighed, wh
 3. Fill it in with status **Proposed** and open a PR; discussion happens in the PR.
 4. On agreement, set status to **Accepted** and merge.
 5. To change an accepted decision, write a new ADR that **supersedes** it. Accepted ADRs are never rewritten.
+6. Dated notes may be appended to an accepted ADR for implementation details that do not change the decision. Changing the decision needs a new ADR that supersedes it.
 
 ## Index
 
