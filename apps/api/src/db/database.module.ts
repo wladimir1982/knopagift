@@ -6,8 +6,8 @@ import {
   type DynamicModule,
   type OnApplicationShutdown,
 } from "@nestjs/common";
-import { drizzle } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
+import { createDatabase } from "./database";
 import { DatabaseReadiness } from "./database-readiness";
 import { DATABASE, PG_POOL, type Database } from "./database.tokens";
 
@@ -63,7 +63,7 @@ export class DatabaseModule {
         {
           provide: DATABASE,
           inject: [PG_POOL],
-          useFactory: (pool: Pool): Database => drizzle({ client: pool }),
+          useFactory: (pool: Pool): Database => createDatabase(pool),
         },
         PoolShutdown,
         DatabaseReadiness,
