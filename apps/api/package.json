@@ -14,7 +14,8 @@
     "generate": "node dist/openapi.js",
     "db:generate": "drizzle-kit generate",
     "db:check": "drizzle-kit check",
-    "db:migrate": "node dist/db/migrate.js"
+    "db:migrate": "node dist/db/migrate.js",
+    "db:seed": "node dist/db/seed.js"
   },
   "dependencies": {
     "@knopagift/contracts": "workspace:*",
