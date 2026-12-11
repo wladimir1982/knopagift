@@ -2,7 +2,7 @@
   "type": "diff",
   "version": "10",
   "dialect": "postgres",
-  "id": "06db9065-e293-4217-b7c5-f8a19e105941",
+  "id": "c1912cf8-0e8c-43c1-9720-51125d4518a5",
   "prevIds": [
     "bc6e50b5-6bee-4001-b35d-1cedbceca221"
   ],
@@ -2467,6 +2467,16 @@
       "op": "create",
       "row": {
         "schema": "public",
+        "table": "categories",
+        "name": "categories_position_not_negative",
+        "value": "\"position\" >= 0",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
         "table": "category_translations",
         "name": "category_translations_name_not_empty",
         "value": "\"name\" <> ''",
@@ -2500,6 +2510,16 @@
         "table": "collection_translations",
         "name": "collection_translations_slug_not_empty",
         "value": "\"slug\" <> ''",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "collections",
+        "name": "collections_season_not_empty",
+        "value": "\"season\" <> ''",
         "entityType": "checks"
       }
     },
@@ -2570,6 +2590,16 @@
         "table": "product_variants",
         "name": "product_variants_sku_not_empty",
         "value": "\"sku\" <> ''",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "product_variants",
+        "name": "product_variants_position_not_negative",
+        "value": "\"position\" >= 0",
         "entityType": "checks"
       }
     },

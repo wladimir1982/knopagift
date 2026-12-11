@@ -61,7 +61,8 @@ export function assertSeedAllowed(
 
 /** Reads the command line: no arguments, or `--reset`. */
 export function parseSeedArguments(args: readonly string[]): SeedOptions {
-  const unknown = args.filter((arg) => arg !== "--reset");
+  // `pnpm --filter api db:seed -- --reset` passes the separator through; turbo does not.
+  const unknown = args.filter((arg) => arg !== "--reset" && arg !== "--");
   if (unknown.length > 0) throw new Error(`Unknown argument: ${unknown.join(" ")}`);
   return { reset: args.includes("--reset") };
 }

@@ -96,5 +96,6 @@ export const SqlState = {
   checkViolation: "23514",
   uniqueViolation: "23505",
   restrictViolation: "23001",
+  featureNotSupported: "0A000",
   invalidTextRepresentation: "22P02",
 } as const;

@@ -39,6 +39,7 @@ describe("seed safety checks", () => {
   it("reads --reset and rejects anything else", () => {
     expect(parseSeedArguments([])).toEqual({ reset: false });
     expect(parseSeedArguments(["--reset"])).toEqual({ reset: true });
+    expect(parseSeedArguments(["--", "--reset"])).toEqual({ reset: true });
     expect(() => parseSeedArguments(["--force"])).toThrow(/Unknown argument: --force/);
   });
 });

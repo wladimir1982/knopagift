@@ -9,7 +9,8 @@ CREATE TABLE "categories" (
 	"position" integer DEFAULT 0 NOT NULL,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL,
-	CONSTRAINT "categories_not_own_parent" CHECK ("parent_id" <> "id")
+	CONSTRAINT "categories_not_own_parent" CHECK ("parent_id" <> "id"),
+	CONSTRAINT "categories_position_not_negative" CHECK ("position" >= 0)
 );
 --> statement-breakpoint
 CREATE TABLE "category_translations" (
@@ -51,6 +52,7 @@ CREATE TABLE "collections" (
 	"active_to" timestamp with time zone,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL,
+	CONSTRAINT "collections_season_not_empty" CHECK ("season" <> ''),
 	CONSTRAINT "collections_active_range" CHECK ("active_from" IS NULL OR "active_to" IS NULL OR "active_from" < "active_to")
 );
 --> statement-breakpoint
@@ -100,7 +102,8 @@ CREATE TABLE "product_variants" (
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL,
 	CONSTRAINT "product_variants_price_not_negative" CHECK ("price_amount" >= 0),
 	CONSTRAINT "product_variants_stock_not_negative" CHECK ("stock" >= 0),
-	CONSTRAINT "product_variants_sku_not_empty" CHECK ("sku" <> '')
+	CONSTRAINT "product_variants_sku_not_empty" CHECK ("sku" <> ''),
+	CONSTRAINT "product_variants_position_not_negative" CHECK ("position" >= 0)
 );
 --> statement-breakpoint
 CREATE TABLE "products" (
@@ -145,11 +148,12 @@ ALTER TABLE "product_variants" ADD CONSTRAINT "product_variants_product_id_produ
 ALTER TABLE "products" ADD CONSTRAINT "products_category_id_categories_id_fkey" FOREIGN KEY ("category_id") REFERENCES "categories"("id") ON DELETE RESTRICT;--> statement-breakpoint
 ALTER TABLE "stock_movements" ADD CONSTRAINT "stock_movements_variant_id_product_variants_id_fkey" FOREIGN KEY ("variant_id") REFERENCES "product_variants"("id") ON DELETE RESTRICT;--> statement-breakpoint
 -- Hand-written (ADR-0005): stock_movements is an append-only log. Row triggers do not fire on
--- TRUNCATE, which only the local seed reset uses.
+-- TRUNCATE, which only the local seed reset uses. feature_not_supported (0A000), so the error is
+-- never mistaken for a foreign key RESTRICT (23001).
 CREATE FUNCTION "stock_movements_append_only"() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
 	RAISE EXCEPTION 'stock_movements is append-only: % is not allowed', TG_OP
-		USING ERRCODE = 'restrict_violation';
+		USING ERRCODE = 'feature_not_supported';
 END;
 $$;--> statement-breakpoint
 CREATE TRIGGER "stock_movements_append_only" BEFORE UPDATE OR DELETE ON "stock_movements" FOR EACH ROW EXECUTE FUNCTION "stock_movements_append_only"();

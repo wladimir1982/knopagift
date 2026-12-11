@@ -171,10 +171,51 @@ describe("stock (integration)", () => {
       expect(await stockOf(variantId)).toBe(1);
     });
 
-    it("rejects a zero or fractional delta", async () => {
+    it("rejects a zero, fractional or out-of-range delta", async () => {
       const { variantId } = await createProduct(db, { stock: 1 });
-      await expect(adjustStock(db, { variantId, delta: 0 })).rejects.toThrow(RangeError);
-      await expect(adjustStock(db, { variantId, delta: 0.5 })).rejects.toThrow(RangeError);
+      for (const delta of [0, 0.5, 3_000_000_000, -3_000_000_000]) {
+        await expect(adjustStock(db, { variantId, delta })).rejects.toThrow(RangeError);
+      }
+      await expect(
+        decrementStock(db, { variantId, quantity: 3_000_000_000, reason: "order" }),
+      ).rejects.toThrow(RangeError);
+      expect(await stockOf(variantId)).toBe(1);
+    });
+  });
+
+  describe("when writing the movement fails", () => {
+    // An invalid uuid makes the movement INSERT fail after the stock UPDATE has succeeded.
+    const createdBy = "not-a-uuid";
+
+    it("leaves the stock unchanged", async () => {
+      const { variantId } = await createProduct(db, { stock: 3 });
+      const before = await movementsOf(variantId);
+
+      await expect(adjustStock(db, { variantId, delta: 1, createdBy })).rejects.toThrow();
+
+      expect(await stockOf(variantId)).toBe(3);
+      expect(await movementsOf(variantId)).toEqual(before);
+    });
+
+    it("rolls back only its savepoint inside a larger transaction", async () => {
+      const { variantId } = await createProduct(db, { stock: 3 });
+      const other = await createProduct(db, { stock: 3 });
+
+      await db.transaction(async (tx) => {
+        await expect(adjustStock(tx, { variantId, delta: 1, createdBy })).rejects.toThrow();
+        // The transaction is still usable and commits the rest of its work.
+        const result = await decrementStock(tx, {
+          variantId: other.variantId,
+          quantity: 1,
+          reason: "order",
+        });
+        expect(result.ok).toBe(true);
+      });
+
+      expect(await stockOf(variantId)).toBe(3);
+      expect(await movementTotal(variantId)).toBe(3);
+      expect(await stockOf(other.variantId)).toBe(2);
+      expect(await movementTotal(other.variantId)).toBe(2);
     });
   });
 

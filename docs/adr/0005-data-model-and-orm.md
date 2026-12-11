@@ -112,3 +112,4 @@ Drizzle gives us exact, typed SQL for the operations a shop cannot get wrong, mi
 ## Notes
 
 - **2026-12-11 (#45):** Drizzle 1.0.0-rc.6 removed the `casing` option. snake_case is applied per table with `snakeCase.table(...)`, and ESLint forbids `pgTable`, `pgView`, `pgMaterializedView`, `pgSchema` and `camelCase` so the convention cannot be bypassed. The decision (snake_case in the database) is unchanged.
+- **2026-12-11 (#53):** two refinements of the conventions above. Translation and link tables (`*_translations`, `product_collections`) use their natural composite primary key, such as `(product_id, locale)`, instead of a UUIDv7: nothing references their rows, and the key is the uniqueness rule. Append-only tables (`stock_movements`) have `created_at` only: a trigger rejects `UPDATE` and `DELETE`, so `updated_at` would never change. `updated_at` is set to the database's `now()`, so both timestamps come from one clock.

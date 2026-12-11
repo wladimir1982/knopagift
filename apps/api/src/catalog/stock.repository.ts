@@ -9,6 +9,9 @@ import { productVariants, stockMovements } from "../db/schema";
 /** Where a stock change runs: the API's database, or a transaction it takes part in (an order). */
 export type StockExecutor = Database | Transaction;
 
+/** The largest value of a PostgreSQL `integer`, the type of stock and deltas. */
+const MAX_INTEGER = 2_147_483_647;
+
 /** The order, fair or person behind a movement. */
 export interface MovementDetails {
   /** The order, fair or other record behind the change. */
@@ -48,8 +51,10 @@ export async function decrementStock(
   executor: StockExecutor,
   input: DecrementStockInput,
 ): Promise<StockChangeResult> {
-  if (!Number.isSafeInteger(input.quantity) || input.quantity <= 0) {
-    throw new RangeError(`quantity must be a positive integer, got ${input.quantity}`);
+  if (!Number.isInteger(input.quantity) || input.quantity <= 0 || input.quantity > MAX_INTEGER) {
+    throw new RangeError(
+      `quantity must be an integer from 1 to ${MAX_INTEGER}, got ${input.quantity}`,
+    );
   }
   return changeStock(executor, input.variantId, -input.quantity, input.reason, input);
 }
@@ -59,8 +64,10 @@ export async function adjustStock(
   executor: StockExecutor,
   input: AdjustStockInput,
 ): Promise<StockChangeResult> {
-  if (!Number.isSafeInteger(input.delta) || input.delta === 0) {
-    throw new RangeError(`delta must be a non-zero integer, got ${input.delta}`);
+  if (!Number.isInteger(input.delta) || input.delta === 0 || Math.abs(input.delta) > MAX_INTEGER) {
+    throw new RangeError(
+      `delta must be a non-zero integer from -${MAX_INTEGER} to ${MAX_INTEGER}, got ${input.delta}`,
+    );
   }
   return changeStock(executor, input.variantId, input.delta, "adjustment", input);
 }

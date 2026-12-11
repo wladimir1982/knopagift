@@ -24,7 +24,8 @@ import {
   uuid,
   type AnyPgColumn,
 } from "drizzle-orm/pg-core";
-import { currencyEnum, id, localeEnum, timestamps, timestamptz } from "./common";
+import { id, timestamps, timestamptz } from "../columns";
+import { currencyEnum, localeEnum } from "./common";
 
 export const productStatusEnum = pgEnum("product_status", PRODUCT_STATUSES);
 export const availabilityEnum = pgEnum("availability", AVAILABILITIES);
@@ -58,6 +59,7 @@ export const categories = snakeCase.table(
   },
   (table) => [
     check("categories_not_own_parent", sql`${table.parentId} <> ${table.id}`),
+    check("categories_position_not_negative", sql`${table.position} >= 0`),
     index().on(table.parentId),
   ],
 );
@@ -94,6 +96,7 @@ export const collections = snakeCase.table(
     ...timestamps(),
   },
   (table) => [
+    check("collections_season_not_empty", sql`${table.season} <> ''`),
     check(
       "collections_active_range",
       sql`${table.activeFrom} IS NULL OR ${table.activeTo} IS NULL OR ${table.activeFrom} < ${table.activeTo}`,
@@ -216,6 +219,7 @@ export const productVariants = snakeCase.table(
     check("product_variants_price_not_negative", sql`${table.priceAmount} >= 0`),
     check("product_variants_stock_not_negative", sql`${table.stock} >= 0`),
     check("product_variants_sku_not_empty", sql`${table.sku} <> ''`),
+    check("product_variants_position_not_negative", sql`${table.position} >= 0`),
     index().on(table.productId),
   ],
 );

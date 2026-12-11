@@ -268,11 +268,11 @@ describe("catalog schema (integration)", () => {
       const where = eq(stockMovements.variantId, variantId);
 
       await expectDatabaseError(db.update(stockMovements).set({ note: "changed" }).where(where), {
-        code: SqlState.restrictViolation,
+        code: SqlState.featureNotSupported,
         message: /append-only: UPDATE/,
       });
       await expectDatabaseError(db.delete(stockMovements).where(where), {
-        code: SqlState.restrictViolation,
+        code: SqlState.featureNotSupported,
         message: /append-only: DELETE/,
       });
       expect(await countRows("stock_movements", "variant_id", variantId)).toBe(1);
