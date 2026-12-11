@@ -23,11 +23,15 @@ services:
       # so the volume is mounted one level up (not at /var/lib/postgresql/data).
       - postgres-data:/var/lib/postgresql
     healthcheck:
-      test: ["CMD-SHELL", 'pg_isready -U "$${POSTGRES_USER}" -d "$${POSTGRES_DB}"']
+      # Over TCP, as the host connects: during first-start initialisation the image runs a
+      # temporary socket-only server, which must not count as ready.
+      test:
+        ["CMD-SHELL", 'pg_isready -h 127.0.0.1 -p 5432 -U "$${POSTGRES_USER}" -d "$${POSTGRES_DB}"']
       interval: 5s
       timeout: 5s
       retries: 10
       start_period: 10s
+      start_interval: 1s
 
 volumes:
   # Survives `docker compose down`; `docker compose down -v` deletes it.

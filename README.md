@@ -41,15 +41,25 @@ TypeScript end to end, PostgreSQL, Cloudflare R2 for media, Docker, GitHub Actio
 
 ## Getting started
 
-Requires Node 24 (see `.nvmrc`), pnpm via Corepack (`corepack enable`) and Docker with Compose v2 for the local database. On Windows that means Docker Desktop with the WSL 2 backend; on Linux, Docker Engine with the Compose plugin.
+Requires Node 24 (see `.nvmrc`), pnpm via Corepack (`corepack enable`) and Docker with the Compose plugin (`docker compose`, v2.1 or later) for the local database. On Windows that means Docker Desktop with the WSL 2 backend; on Linux, Docker Engine with the Compose plugin.
 
 ```bash
 pnpm install
-pnpm db:up      # PostgreSQL 18 on localhost:5432, waits until it accepts connections
+pnpm db:up      # PostgreSQL 18 on 127.0.0.1:5432, waits until it accepts connections
 pnpm dev        # storefront :3000, admin :5173, API :4000 (Swagger UI at /docs)
 ```
 
 Each app documents its environment variables in its own `.env.example`; the defaults work for local development without any `.env` file. The database settings for Docker Compose are in the root `.env.example`.
+
+| Command          | What it does                                      |
+| ---------------- | ------------------------------------------------- |
+| `pnpm dev`       | Run every app and watch the shared packages       |
+| `pnpm build`     | Build everything (Turborepo, cached)              |
+| `pnpm lint`      | ESLint in every workspace and the repository root |
+| `pnpm typecheck` | Type-check every workspace                        |
+| `pnpm test`      | Run unit and smoke tests (Vitest)                 |
+| `pnpm format`    | Format with Prettier (`format:check` only checks) |
+| `pnpm clean`     | Remove build output and caches only               |
 
 ### Local database
 
@@ -69,16 +79,6 @@ To reset the database to an empty state:
 docker compose down -v   # WARNING: deletes all local database data, permanently
 pnpm db:up
 ```
-
-| Command          | What it does                                      |
-| ---------------- | ------------------------------------------------- |
-| `pnpm dev`       | Run every app and watch the shared packages       |
-| `pnpm build`     | Build everything (Turborepo, cached)              |
-| `pnpm lint`      | ESLint in every workspace and the repository root |
-| `pnpm typecheck` | Type-check every workspace                        |
-| `pnpm test`      | Run unit and smoke tests (Vitest)                 |
-| `pnpm format`    | Format with Prettier (`format:check` only checks) |
-| `pnpm clean`     | Remove build output and caches only               |
 
 ## Documentation
 
