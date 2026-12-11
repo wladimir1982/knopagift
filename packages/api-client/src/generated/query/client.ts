@@ -4,15 +4,18 @@
  * KnopaGift API
  * OpenAPI spec version: v1
  */
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import type {
   DataTag,
   DefinedInitialDataOptions,
   DefinedUseQueryResult,
+  MutationFunction,
   QueryClient,
   QueryFunction,
   QueryKey,
   UndefinedInitialDataOptions,
+  UseMutationOptions,
+  UseMutationResult,
   UseQueryOptions,
   UseQueryResult,
 } from "@tanstack/react-query";
@@ -42,7 +45,605 @@ export interface ReadinessResponseDtoOutput {
   status: ReadinessResponseDtoOutputStatus;
 }
 
+export type ProblemDetailsDtoOutputCode =
+  (typeof ProblemDetailsDtoOutputCode)[keyof typeof ProblemDetailsDtoOutputCode];
+
+export const ProblemDetailsDtoOutputCode = {
+  bad_request: "bad_request",
+  validation_failed: "validation_failed",
+  unauthenticated: "unauthenticated",
+  forbidden: "forbidden",
+  not_found: "not_found",
+  conflict: "conflict",
+  payload_too_large: "payload_too_large",
+  rate_limited: "rate_limited",
+  internal_error: "internal_error",
+  origin_not_allowed: "origin_not_allowed",
+  sign_in_failed: "sign_in_failed",
+  enrolment_failed: "enrolment_failed",
+  step_up_failed: "step_up_failed",
+  step_up_required: "step_up_required",
+  passkey_registration_failed: "passkey_registration_failed",
+  passkey_not_found: "passkey_not_found",
+  last_passkey: "last_passkey",
+} as const;
+
+export interface ProblemDetailsDtoOutput {
+  type: string;
+  title: string;
+  /**
+   * @minimum 400
+   * @maximum 599
+   */
+  status: number;
+  code: ProblemDetailsDtoOutputCode;
+  detail?: string;
+}
+
+export interface EnrolmentOptionsRequestDto {
+  /**
+   * @minLength 1
+   * @maxLength 256
+   */
+  token: string;
+}
+
+export type PasskeyCreationOptionsDtoOutputRp = {
+  id?: string;
+  name: string;
+};
+
+export type PasskeyCreationOptionsDtoOutputUser = {
+  /**
+   * @maxLength 88
+   * @pattern ^[A-Za-z0-9_-]*$
+   */
+  id: string;
+  name: string;
+  displayName: string;
+};
+
+export type PasskeyCreationOptionsDtoOutputPubKeyCredParamsItemType =
+  (typeof PasskeyCreationOptionsDtoOutputPubKeyCredParamsItemType)[keyof typeof PasskeyCreationOptionsDtoOutputPubKeyCredParamsItemType];
+
+export const PasskeyCreationOptionsDtoOutputPubKeyCredParamsItemType = {
+  "public-key": "public-key",
+} as const;
+
+export type PasskeyCreationOptionsDtoOutputPubKeyCredParamsItem = {
+  type: PasskeyCreationOptionsDtoOutputPubKeyCredParamsItemType;
+  /**
+   * @minimum -9007199254740991
+   * @maximum 9007199254740991
+   */
+  alg: number;
+};
+
+export type PasskeyCreationOptionsDtoOutputExcludeCredentialsItemType =
+  (typeof PasskeyCreationOptionsDtoOutputExcludeCredentialsItemType)[keyof typeof PasskeyCreationOptionsDtoOutputExcludeCredentialsItemType];
+
+export const PasskeyCreationOptionsDtoOutputExcludeCredentialsItemType = {
+  "public-key": "public-key",
+} as const;
+
+export type PasskeyCreationOptionsDtoOutputExcludeCredentialsItemTransportsItem =
+  (typeof PasskeyCreationOptionsDtoOutputExcludeCredentialsItemTransportsItem)[keyof typeof PasskeyCreationOptionsDtoOutputExcludeCredentialsItemTransportsItem];
+
+export const PasskeyCreationOptionsDtoOutputExcludeCredentialsItemTransportsItem = {
+  ble: "ble",
+  cable: "cable",
+  hybrid: "hybrid",
+  internal: "internal",
+  nfc: "nfc",
+  "smart-card": "smart-card",
+  usb: "usb",
+} as const;
+
+export type PasskeyCreationOptionsDtoOutputExcludeCredentialsItem = {
+  /**
+   * @maxLength 1366
+   * @pattern ^[A-Za-z0-9_-]*$
+   */
+  id: string;
+  type: PasskeyCreationOptionsDtoOutputExcludeCredentialsItemType;
+  transports?: PasskeyCreationOptionsDtoOutputExcludeCredentialsItemTransportsItem[];
+};
+
+export type PasskeyCreationOptionsDtoOutputAuthenticatorSelectionAuthenticatorAttachment =
+  (typeof PasskeyCreationOptionsDtoOutputAuthenticatorSelectionAuthenticatorAttachment)[keyof typeof PasskeyCreationOptionsDtoOutputAuthenticatorSelectionAuthenticatorAttachment];
+
+export const PasskeyCreationOptionsDtoOutputAuthenticatorSelectionAuthenticatorAttachment = {
+  platform: "platform",
+  "cross-platform": "cross-platform",
+} as const;
+
+export type PasskeyCreationOptionsDtoOutputAuthenticatorSelectionResidentKey =
+  (typeof PasskeyCreationOptionsDtoOutputAuthenticatorSelectionResidentKey)[keyof typeof PasskeyCreationOptionsDtoOutputAuthenticatorSelectionResidentKey];
+
+export const PasskeyCreationOptionsDtoOutputAuthenticatorSelectionResidentKey = {
+  discouraged: "discouraged",
+  preferred: "preferred",
+  required: "required",
+} as const;
+
+export type PasskeyCreationOptionsDtoOutputAuthenticatorSelectionUserVerification =
+  (typeof PasskeyCreationOptionsDtoOutputAuthenticatorSelectionUserVerification)[keyof typeof PasskeyCreationOptionsDtoOutputAuthenticatorSelectionUserVerification];
+
+export const PasskeyCreationOptionsDtoOutputAuthenticatorSelectionUserVerification = {
+  discouraged: "discouraged",
+  preferred: "preferred",
+  required: "required",
+} as const;
+
+export type PasskeyCreationOptionsDtoOutputAuthenticatorSelection = {
+  authenticatorAttachment?: PasskeyCreationOptionsDtoOutputAuthenticatorSelectionAuthenticatorAttachment;
+  requireResidentKey?: boolean;
+  residentKey?: PasskeyCreationOptionsDtoOutputAuthenticatorSelectionResidentKey;
+  userVerification?: PasskeyCreationOptionsDtoOutputAuthenticatorSelectionUserVerification;
+};
+
+export type PasskeyCreationOptionsDtoOutputHintsItem =
+  (typeof PasskeyCreationOptionsDtoOutputHintsItem)[keyof typeof PasskeyCreationOptionsDtoOutputHintsItem];
+
+export const PasskeyCreationOptionsDtoOutputHintsItem = {
+  hybrid: "hybrid",
+  "security-key": "security-key",
+  "client-device": "client-device",
+} as const;
+
+export type PasskeyCreationOptionsDtoOutputAttestation =
+  (typeof PasskeyCreationOptionsDtoOutputAttestation)[keyof typeof PasskeyCreationOptionsDtoOutputAttestation];
+
+export const PasskeyCreationOptionsDtoOutputAttestation = {
+  none: "none",
+  indirect: "indirect",
+  direct: "direct",
+  enterprise: "enterprise",
+} as const;
+
+export type PasskeyCreationOptionsDtoOutputExtensions = { [key: string]: unknown };
+
+export interface PasskeyCreationOptionsDtoOutput {
+  rp: PasskeyCreationOptionsDtoOutputRp;
+  user: PasskeyCreationOptionsDtoOutputUser;
+  /**
+   * @maxLength 128
+   * @pattern ^[A-Za-z0-9_-]*$
+   */
+  challenge: string;
+  pubKeyCredParams: PasskeyCreationOptionsDtoOutputPubKeyCredParamsItem[];
+  /**
+   * @minimum -9007199254740991
+   * @maximum 9007199254740991
+   */
+  timeout?: number;
+  excludeCredentials?: PasskeyCreationOptionsDtoOutputExcludeCredentialsItem[];
+  authenticatorSelection?: PasskeyCreationOptionsDtoOutputAuthenticatorSelection;
+  hints?: PasskeyCreationOptionsDtoOutputHintsItem[];
+  attestation?: PasskeyCreationOptionsDtoOutputAttestation;
+  attestationFormats?: string[];
+  extensions?: PasskeyCreationOptionsDtoOutputExtensions;
+}
+
+export type EnrolmentVerifyRequestDtoCredentialType =
+  (typeof EnrolmentVerifyRequestDtoCredentialType)[keyof typeof EnrolmentVerifyRequestDtoCredentialType];
+
+export const EnrolmentVerifyRequestDtoCredentialType = {
+  "public-key": "public-key",
+} as const;
+
+export type EnrolmentVerifyRequestDtoCredentialResponse = {
+  /**
+   * @maxLength 4096
+   * @pattern ^[A-Za-z0-9_-]*$
+   */
+  clientDataJSON: string;
+  /**
+   * @maxLength 32768
+   * @pattern ^[A-Za-z0-9_-]*$
+   */
+  attestationObject: string;
+  /**
+   * @maxLength 16384
+   * @pattern ^[A-Za-z0-9_-]*$
+   */
+  authenticatorData?: string;
+  /**
+   * @maxItems 10
+   * @items.maxLength 32
+   */
+  transports?: string[];
+  /**
+   * @minimum -9007199254740991
+   * @maximum 9007199254740991
+   */
+  publicKeyAlgorithm?: number;
+  /**
+   * @maxLength 4096
+   * @pattern ^[A-Za-z0-9_-]*$
+   */
+  publicKey?: string;
+};
+
+export type EnrolmentVerifyRequestDtoCredentialAuthenticatorAttachment =
+  (typeof EnrolmentVerifyRequestDtoCredentialAuthenticatorAttachment)[keyof typeof EnrolmentVerifyRequestDtoCredentialAuthenticatorAttachment];
+
+export const EnrolmentVerifyRequestDtoCredentialAuthenticatorAttachment = {
+  platform: "platform",
+  "cross-platform": "cross-platform",
+} as const;
+
+export type EnrolmentVerifyRequestDtoCredentialClientExtensionResults = { [key: string]: unknown };
+
+export type EnrolmentVerifyRequestDtoCredential = {
+  /**
+   * @maxLength 1366
+   * @pattern ^[A-Za-z0-9_-]*$
+   */
+  id: string;
+  /**
+   * @maxLength 1366
+   * @pattern ^[A-Za-z0-9_-]*$
+   */
+  rawId: string;
+  type: EnrolmentVerifyRequestDtoCredentialType;
+  response: EnrolmentVerifyRequestDtoCredentialResponse;
+  authenticatorAttachment?: EnrolmentVerifyRequestDtoCredentialAuthenticatorAttachment;
+  clientExtensionResults: EnrolmentVerifyRequestDtoCredentialClientExtensionResults;
+};
+
+export interface EnrolmentVerifyRequestDto {
+  /**
+   * @minLength 1
+   * @maxLength 256
+   */
+  token: string;
+  credential: EnrolmentVerifyRequestDtoCredential;
+  /**
+   * @minLength 1
+   * @maxLength 64
+   */
+  label?: string;
+}
+
+export type AdminMeResponseDtoOutputAdmin = {
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$ */
+  id: string;
+  email: string;
+  displayName: string;
+};
+
+export type AdminMeResponseDtoOutputSession = {
+  /** @pattern ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$ */
+  expiresAt: string;
+  /**
+   * @nullable
+   * @pattern ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$
+   */
+  stepUpValidUntil: string | null;
+};
+
+export interface AdminMeResponseDtoOutput {
+  admin: AdminMeResponseDtoOutputAdmin;
+  session: AdminMeResponseDtoOutputSession;
+}
+
+export type PasskeyRequestOptionsDtoOutputAllowCredentialsItemType =
+  (typeof PasskeyRequestOptionsDtoOutputAllowCredentialsItemType)[keyof typeof PasskeyRequestOptionsDtoOutputAllowCredentialsItemType];
+
+export const PasskeyRequestOptionsDtoOutputAllowCredentialsItemType = {
+  "public-key": "public-key",
+} as const;
+
+export type PasskeyRequestOptionsDtoOutputAllowCredentialsItemTransportsItem =
+  (typeof PasskeyRequestOptionsDtoOutputAllowCredentialsItemTransportsItem)[keyof typeof PasskeyRequestOptionsDtoOutputAllowCredentialsItemTransportsItem];
+
+export const PasskeyRequestOptionsDtoOutputAllowCredentialsItemTransportsItem = {
+  ble: "ble",
+  cable: "cable",
+  hybrid: "hybrid",
+  internal: "internal",
+  nfc: "nfc",
+  "smart-card": "smart-card",
+  usb: "usb",
+} as const;
+
+export type PasskeyRequestOptionsDtoOutputAllowCredentialsItem = {
+  /**
+   * @maxLength 1366
+   * @pattern ^[A-Za-z0-9_-]*$
+   */
+  id: string;
+  type: PasskeyRequestOptionsDtoOutputAllowCredentialsItemType;
+  transports?: PasskeyRequestOptionsDtoOutputAllowCredentialsItemTransportsItem[];
+};
+
+export type PasskeyRequestOptionsDtoOutputUserVerification =
+  (typeof PasskeyRequestOptionsDtoOutputUserVerification)[keyof typeof PasskeyRequestOptionsDtoOutputUserVerification];
+
+export const PasskeyRequestOptionsDtoOutputUserVerification = {
+  discouraged: "discouraged",
+  preferred: "preferred",
+  required: "required",
+} as const;
+
+export type PasskeyRequestOptionsDtoOutputHintsItem =
+  (typeof PasskeyRequestOptionsDtoOutputHintsItem)[keyof typeof PasskeyRequestOptionsDtoOutputHintsItem];
+
+export const PasskeyRequestOptionsDtoOutputHintsItem = {
+  hybrid: "hybrid",
+  "security-key": "security-key",
+  "client-device": "client-device",
+} as const;
+
+export type PasskeyRequestOptionsDtoOutputExtensions = { [key: string]: unknown };
+
+export interface PasskeyRequestOptionsDtoOutput {
+  /**
+   * @maxLength 128
+   * @pattern ^[A-Za-z0-9_-]*$
+   */
+  challenge: string;
+  /**
+   * @minimum -9007199254740991
+   * @maximum 9007199254740991
+   */
+  timeout?: number;
+  rpId?: string;
+  allowCredentials?: PasskeyRequestOptionsDtoOutputAllowCredentialsItem[];
+  userVerification?: PasskeyRequestOptionsDtoOutputUserVerification;
+  hints?: PasskeyRequestOptionsDtoOutputHintsItem[];
+  extensions?: PasskeyRequestOptionsDtoOutputExtensions;
+}
+
+export type PasskeyAssertionRequestDtoCredentialType =
+  (typeof PasskeyAssertionRequestDtoCredentialType)[keyof typeof PasskeyAssertionRequestDtoCredentialType];
+
+export const PasskeyAssertionRequestDtoCredentialType = {
+  "public-key": "public-key",
+} as const;
+
+export type PasskeyAssertionRequestDtoCredentialResponse = {
+  /**
+   * @maxLength 4096
+   * @pattern ^[A-Za-z0-9_-]*$
+   */
+  clientDataJSON: string;
+  /**
+   * @maxLength 16384
+   * @pattern ^[A-Za-z0-9_-]*$
+   */
+  authenticatorData: string;
+  /**
+   * @maxLength 1024
+   * @pattern ^[A-Za-z0-9_-]*$
+   */
+  signature: string;
+  /**
+   * @maxLength 88
+   * @pattern ^[A-Za-z0-9_-]*$
+   */
+  userHandle?: string;
+};
+
+export type PasskeyAssertionRequestDtoCredentialAuthenticatorAttachment =
+  (typeof PasskeyAssertionRequestDtoCredentialAuthenticatorAttachment)[keyof typeof PasskeyAssertionRequestDtoCredentialAuthenticatorAttachment];
+
+export const PasskeyAssertionRequestDtoCredentialAuthenticatorAttachment = {
+  platform: "platform",
+  "cross-platform": "cross-platform",
+} as const;
+
+export type PasskeyAssertionRequestDtoCredentialClientExtensionResults = { [key: string]: unknown };
+
+export type PasskeyAssertionRequestDtoCredential = {
+  /**
+   * @maxLength 1366
+   * @pattern ^[A-Za-z0-9_-]*$
+   */
+  id: string;
+  /**
+   * @maxLength 1366
+   * @pattern ^[A-Za-z0-9_-]*$
+   */
+  rawId: string;
+  type: PasskeyAssertionRequestDtoCredentialType;
+  response: PasskeyAssertionRequestDtoCredentialResponse;
+  authenticatorAttachment?: PasskeyAssertionRequestDtoCredentialAuthenticatorAttachment;
+  clientExtensionResults: PasskeyAssertionRequestDtoCredentialClientExtensionResults;
+};
+
+export interface PasskeyAssertionRequestDto {
+  credential: PasskeyAssertionRequestDtoCredential;
+}
+
+export interface AdminStepUpResponseDtoOutput {
+  /** @pattern ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$ */
+  stepUpValidUntil: string;
+}
+
+export type PasskeyListResponseDtoOutputItemsItemTransportsItem =
+  (typeof PasskeyListResponseDtoOutputItemsItemTransportsItem)[keyof typeof PasskeyListResponseDtoOutputItemsItemTransportsItem];
+
+export const PasskeyListResponseDtoOutputItemsItemTransportsItem = {
+  ble: "ble",
+  cable: "cable",
+  hybrid: "hybrid",
+  internal: "internal",
+  nfc: "nfc",
+  "smart-card": "smart-card",
+  usb: "usb",
+} as const;
+
+export type PasskeyListResponseDtoOutputItemsItem = {
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$ */
+  id: string;
+  label: string;
+  backedUp: boolean;
+  transports: PasskeyListResponseDtoOutputItemsItemTransportsItem[];
+  /** @pattern ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$ */
+  createdAt: string;
+  /**
+   * @nullable
+   * @pattern ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$
+   */
+  lastUsedAt: string | null;
+};
+
+export interface PasskeyListResponseDtoOutput {
+  items: PasskeyListResponseDtoOutputItemsItem[];
+}
+
+export type PasskeyRegistrationRequestDtoCredentialType =
+  (typeof PasskeyRegistrationRequestDtoCredentialType)[keyof typeof PasskeyRegistrationRequestDtoCredentialType];
+
+export const PasskeyRegistrationRequestDtoCredentialType = {
+  "public-key": "public-key",
+} as const;
+
+export type PasskeyRegistrationRequestDtoCredentialResponse = {
+  /**
+   * @maxLength 4096
+   * @pattern ^[A-Za-z0-9_-]*$
+   */
+  clientDataJSON: string;
+  /**
+   * @maxLength 32768
+   * @pattern ^[A-Za-z0-9_-]*$
+   */
+  attestationObject: string;
+  /**
+   * @maxLength 16384
+   * @pattern ^[A-Za-z0-9_-]*$
+   */
+  authenticatorData?: string;
+  /**
+   * @maxItems 10
+   * @items.maxLength 32
+   */
+  transports?: string[];
+  /**
+   * @minimum -9007199254740991
+   * @maximum 9007199254740991
+   */
+  publicKeyAlgorithm?: number;
+  /**
+   * @maxLength 4096
+   * @pattern ^[A-Za-z0-9_-]*$
+   */
+  publicKey?: string;
+};
+
+export type PasskeyRegistrationRequestDtoCredentialAuthenticatorAttachment =
+  (typeof PasskeyRegistrationRequestDtoCredentialAuthenticatorAttachment)[keyof typeof PasskeyRegistrationRequestDtoCredentialAuthenticatorAttachment];
+
+export const PasskeyRegistrationRequestDtoCredentialAuthenticatorAttachment = {
+  platform: "platform",
+  "cross-platform": "cross-platform",
+} as const;
+
+export type PasskeyRegistrationRequestDtoCredentialClientExtensionResults = {
+  [key: string]: unknown;
+};
+
+export type PasskeyRegistrationRequestDtoCredential = {
+  /**
+   * @maxLength 1366
+   * @pattern ^[A-Za-z0-9_-]*$
+   */
+  id: string;
+  /**
+   * @maxLength 1366
+   * @pattern ^[A-Za-z0-9_-]*$
+   */
+  rawId: string;
+  type: PasskeyRegistrationRequestDtoCredentialType;
+  response: PasskeyRegistrationRequestDtoCredentialResponse;
+  authenticatorAttachment?: PasskeyRegistrationRequestDtoCredentialAuthenticatorAttachment;
+  clientExtensionResults: PasskeyRegistrationRequestDtoCredentialClientExtensionResults;
+};
+
+export interface PasskeyRegistrationRequestDto {
+  credential: PasskeyRegistrationRequestDtoCredential;
+  /**
+   * @minLength 1
+   * @maxLength 64
+   */
+  label?: string;
+}
+
+export type PasskeyDtoOutputTransportsItem =
+  (typeof PasskeyDtoOutputTransportsItem)[keyof typeof PasskeyDtoOutputTransportsItem];
+
+export const PasskeyDtoOutputTransportsItem = {
+  ble: "ble",
+  cable: "cable",
+  hybrid: "hybrid",
+  internal: "internal",
+  nfc: "nfc",
+  "smart-card": "smart-card",
+  usb: "usb",
+} as const;
+
+export interface PasskeyDtoOutput {
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$ */
+  id: string;
+  label: string;
+  backedUp: boolean;
+  transports: PasskeyDtoOutputTransportsItem[];
+  /** @pattern ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$ */
+  createdAt: string;
+  /**
+   * @nullable
+   * @pattern ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$
+   */
+  lastUsedAt: string | null;
+}
+
+export interface RenamePasskeyRequestDto {
+  /**
+   * @minLength 1
+   * @maxLength 64
+   */
+  label: string;
+}
+
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
+
+const getHeaders = (
+  ...sources: (
+    | RequestInit["headers"]
+    | Record<string, string | number | boolean | bigint | readonly string[] | undefined>
+  )[]
+) => {
+  const seen = new Set<string>();
+  const layers: [string, string | readonly string[]][][] = [];
+  for (const source of sources.reverse()) {
+    if (!source) continue;
+    const entries =
+      source instanceof Headers
+        ? source.entries()
+        : Symbol.iterator in source
+          ? Array.from(
+              source as Iterable<Iterable<string>>,
+              (entry) => Array.from(entry) as [string, string],
+            )
+          : Object.entries<string | number | boolean | bigint | readonly string[] | undefined>(
+              source,
+            );
+    const layer: [string, string | readonly string[]][] = [];
+    for (const [name, value] of entries) {
+      if (value !== undefined && !seen.has(name.toLowerCase()))
+        layer.push([name, typeof value === "object" ? value : String(value)]);
+    }
+    for (const [name] of layer) seen.add(name.toLowerCase());
+    layers.push(layer);
+  }
+  return Object.fromEntries(layers.reverse().flat()) as Extract<
+    RequestInit["headers"],
+    Record<string, unknown>
+  >;
+};
 
 const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKey: K } => {
   const result = { queryKey } as T & { queryKey: K };
@@ -270,3 +871,1170 @@ export function useHealthReady<
 
   return withQueryKey(query, queryOptions.queryKey);
 }
+
+export const getAdminAuthEnrolmentOptionsUrl = () => {
+  return `/v1/admin/auth/enrolment/options`;
+};
+
+export const adminAuthEnrolmentOptions = async (
+  enrolmentOptionsRequestDto: EnrolmentOptionsRequestDto,
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<PasskeyCreationOptionsDtoOutput> => {
+  return apiFetch<PasskeyCreationOptionsDtoOutput>(getAdminAuthEnrolmentOptionsUrl(), {
+    ...options,
+    method: "POST",
+    headers: getHeaders({ "Content-Type": "application/json" }, options?.headers),
+    body: JSON.stringify(enrolmentOptionsRequestDto),
+  });
+};
+
+export const getAdminAuthEnrolmentOptionsMutationKey = () => ["adminAuthEnrolmentOptions"] as const;
+
+export const getAdminAuthEnrolmentOptionsMutationOptions = <
+  TError = ErrorType<ProblemDetailsDtoOutput>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof adminAuthEnrolmentOptions>>,
+    TError,
+    AdminAuthEnrolmentOptionsMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof adminAuthEnrolmentOptions>>,
+  TError,
+  AdminAuthEnrolmentOptionsMutationVariables,
+  TContext
+> => {
+  const mutationKey = getAdminAuthEnrolmentOptionsMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof adminAuthEnrolmentOptions>>,
+    AdminAuthEnrolmentOptionsMutationVariables
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return adminAuthEnrolmentOptions(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type AdminAuthEnrolmentOptionsMutationResult = NonNullable<
+  Awaited<ReturnType<typeof adminAuthEnrolmentOptions>>
+>;
+export type AdminAuthEnrolmentOptionsMutationBody = EnrolmentOptionsRequestDto;
+export type AdminAuthEnrolmentOptionsMutationError = ErrorType<ProblemDetailsDtoOutput>;
+export type AdminAuthEnrolmentOptionsMutationVariables = { data: EnrolmentOptionsRequestDto };
+
+export const useAdminAuthEnrolmentOptions = <
+  TError = ErrorType<ProblemDetailsDtoOutput>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof adminAuthEnrolmentOptions>>,
+      TError,
+      AdminAuthEnrolmentOptionsMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof adminAuthEnrolmentOptions>>,
+  TError,
+  AdminAuthEnrolmentOptionsMutationVariables,
+  TContext
+> => {
+  return useMutation(getAdminAuthEnrolmentOptionsMutationOptions(options), queryClient);
+};
+
+export const getAdminAuthEnrolUrl = () => {
+  return `/v1/admin/auth/enrolment/verify`;
+};
+
+export const adminAuthEnrol = async (
+  enrolmentVerifyRequestDto: EnrolmentVerifyRequestDto,
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<AdminMeResponseDtoOutput> => {
+  return apiFetch<AdminMeResponseDtoOutput>(getAdminAuthEnrolUrl(), {
+    ...options,
+    method: "POST",
+    headers: getHeaders({ "Content-Type": "application/json" }, options?.headers),
+    body: JSON.stringify(enrolmentVerifyRequestDto),
+  });
+};
+
+export const getAdminAuthEnrolMutationKey = () => ["adminAuthEnrol"] as const;
+
+export const getAdminAuthEnrolMutationOptions = <
+  TError = ErrorType<ProblemDetailsDtoOutput>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof adminAuthEnrol>>,
+    TError,
+    AdminAuthEnrolMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof adminAuthEnrol>>,
+  TError,
+  AdminAuthEnrolMutationVariables,
+  TContext
+> => {
+  const mutationKey = getAdminAuthEnrolMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof adminAuthEnrol>>,
+    AdminAuthEnrolMutationVariables
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return adminAuthEnrol(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type AdminAuthEnrolMutationResult = NonNullable<Awaited<ReturnType<typeof adminAuthEnrol>>>;
+export type AdminAuthEnrolMutationBody = EnrolmentVerifyRequestDto;
+export type AdminAuthEnrolMutationError = ErrorType<ProblemDetailsDtoOutput>;
+export type AdminAuthEnrolMutationVariables = { data: EnrolmentVerifyRequestDto };
+
+export const useAdminAuthEnrol = <TError = ErrorType<ProblemDetailsDtoOutput>, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof adminAuthEnrol>>,
+      TError,
+      AdminAuthEnrolMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof adminAuthEnrol>>,
+  TError,
+  AdminAuthEnrolMutationVariables,
+  TContext
+> => {
+  return useMutation(getAdminAuthEnrolMutationOptions(options), queryClient);
+};
+
+export const getAdminAuthSignInOptionsUrl = () => {
+  return `/v1/admin/auth/sign-in/options`;
+};
+
+export const adminAuthSignInOptions = async (
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<PasskeyRequestOptionsDtoOutput> => {
+  return apiFetch<PasskeyRequestOptionsDtoOutput>(getAdminAuthSignInOptionsUrl(), {
+    ...options,
+    method: "POST",
+  });
+};
+
+export const getAdminAuthSignInOptionsMutationKey = () => ["adminAuthSignInOptions"] as const;
+
+export const getAdminAuthSignInOptionsMutationOptions = <
+  TError = ErrorType<ProblemDetailsDtoOutput>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof adminAuthSignInOptions>>,
+    TError,
+    void,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof adminAuthSignInOptions>>,
+  TError,
+  void,
+  TContext
+> => {
+  const mutationKey = getAdminAuthSignInOptionsMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof adminAuthSignInOptions>>,
+    void
+  > = () => {
+    return adminAuthSignInOptions(requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type AdminAuthSignInOptionsMutationResult = NonNullable<
+  Awaited<ReturnType<typeof adminAuthSignInOptions>>
+>;
+
+export type AdminAuthSignInOptionsMutationError = ErrorType<ProblemDetailsDtoOutput>;
+
+export const useAdminAuthSignInOptions = <
+  TError = ErrorType<ProblemDetailsDtoOutput>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof adminAuthSignInOptions>>,
+      TError,
+      void,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof adminAuthSignInOptions>>,
+  TError,
+  void,
+  TContext
+> => {
+  return useMutation(getAdminAuthSignInOptionsMutationOptions(options), queryClient);
+};
+
+export const getAdminAuthSignInUrl = () => {
+  return `/v1/admin/auth/sign-in/verify`;
+};
+
+export const adminAuthSignIn = async (
+  passkeyAssertionRequestDto: PasskeyAssertionRequestDto,
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<AdminMeResponseDtoOutput> => {
+  return apiFetch<AdminMeResponseDtoOutput>(getAdminAuthSignInUrl(), {
+    ...options,
+    method: "POST",
+    headers: getHeaders({ "Content-Type": "application/json" }, options?.headers),
+    body: JSON.stringify(passkeyAssertionRequestDto),
+  });
+};
+
+export const getAdminAuthSignInMutationKey = () => ["adminAuthSignIn"] as const;
+
+export const getAdminAuthSignInMutationOptions = <
+  TError = ErrorType<ProblemDetailsDtoOutput>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof adminAuthSignIn>>,
+    TError,
+    AdminAuthSignInMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof adminAuthSignIn>>,
+  TError,
+  AdminAuthSignInMutationVariables,
+  TContext
+> => {
+  const mutationKey = getAdminAuthSignInMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof adminAuthSignIn>>,
+    AdminAuthSignInMutationVariables
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return adminAuthSignIn(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type AdminAuthSignInMutationResult = NonNullable<
+  Awaited<ReturnType<typeof adminAuthSignIn>>
+>;
+export type AdminAuthSignInMutationBody = PasskeyAssertionRequestDto;
+export type AdminAuthSignInMutationError = ErrorType<ProblemDetailsDtoOutput>;
+export type AdminAuthSignInMutationVariables = { data: PasskeyAssertionRequestDto };
+
+export const useAdminAuthSignIn = <TError = ErrorType<ProblemDetailsDtoOutput>, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof adminAuthSignIn>>,
+      TError,
+      AdminAuthSignInMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof adminAuthSignIn>>,
+  TError,
+  AdminAuthSignInMutationVariables,
+  TContext
+> => {
+  return useMutation(getAdminAuthSignInMutationOptions(options), queryClient);
+};
+
+export const getAdminAuthStepUpOptionsUrl = () => {
+  return `/v1/admin/auth/step-up/options`;
+};
+
+export const adminAuthStepUpOptions = async (
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<PasskeyRequestOptionsDtoOutput> => {
+  return apiFetch<PasskeyRequestOptionsDtoOutput>(getAdminAuthStepUpOptionsUrl(), {
+    ...options,
+    method: "POST",
+  });
+};
+
+export const getAdminAuthStepUpOptionsMutationKey = () => ["adminAuthStepUpOptions"] as const;
+
+export const getAdminAuthStepUpOptionsMutationOptions = <
+  TError = ErrorType<ProblemDetailsDtoOutput>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof adminAuthStepUpOptions>>,
+    TError,
+    void,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof adminAuthStepUpOptions>>,
+  TError,
+  void,
+  TContext
+> => {
+  const mutationKey = getAdminAuthStepUpOptionsMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof adminAuthStepUpOptions>>,
+    void
+  > = () => {
+    return adminAuthStepUpOptions(requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type AdminAuthStepUpOptionsMutationResult = NonNullable<
+  Awaited<ReturnType<typeof adminAuthStepUpOptions>>
+>;
+
+export type AdminAuthStepUpOptionsMutationError = ErrorType<ProblemDetailsDtoOutput>;
+
+export const useAdminAuthStepUpOptions = <
+  TError = ErrorType<ProblemDetailsDtoOutput>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof adminAuthStepUpOptions>>,
+      TError,
+      void,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof adminAuthStepUpOptions>>,
+  TError,
+  void,
+  TContext
+> => {
+  return useMutation(getAdminAuthStepUpOptionsMutationOptions(options), queryClient);
+};
+
+export const getAdminAuthStepUpUrl = () => {
+  return `/v1/admin/auth/step-up/verify`;
+};
+
+export const adminAuthStepUp = async (
+  passkeyAssertionRequestDto: PasskeyAssertionRequestDto,
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<AdminStepUpResponseDtoOutput> => {
+  return apiFetch<AdminStepUpResponseDtoOutput>(getAdminAuthStepUpUrl(), {
+    ...options,
+    method: "POST",
+    headers: getHeaders({ "Content-Type": "application/json" }, options?.headers),
+    body: JSON.stringify(passkeyAssertionRequestDto),
+  });
+};
+
+export const getAdminAuthStepUpMutationKey = () => ["adminAuthStepUp"] as const;
+
+export const getAdminAuthStepUpMutationOptions = <
+  TError = ErrorType<ProblemDetailsDtoOutput>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof adminAuthStepUp>>,
+    TError,
+    AdminAuthStepUpMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof adminAuthStepUp>>,
+  TError,
+  AdminAuthStepUpMutationVariables,
+  TContext
+> => {
+  const mutationKey = getAdminAuthStepUpMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof adminAuthStepUp>>,
+    AdminAuthStepUpMutationVariables
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return adminAuthStepUp(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type AdminAuthStepUpMutationResult = NonNullable<
+  Awaited<ReturnType<typeof adminAuthStepUp>>
+>;
+export type AdminAuthStepUpMutationBody = PasskeyAssertionRequestDto;
+export type AdminAuthStepUpMutationError = ErrorType<ProblemDetailsDtoOutput>;
+export type AdminAuthStepUpMutationVariables = { data: PasskeyAssertionRequestDto };
+
+export const useAdminAuthStepUp = <TError = ErrorType<ProblemDetailsDtoOutput>, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof adminAuthStepUp>>,
+      TError,
+      AdminAuthStepUpMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof adminAuthStepUp>>,
+  TError,
+  AdminAuthStepUpMutationVariables,
+  TContext
+> => {
+  return useMutation(getAdminAuthStepUpMutationOptions(options), queryClient);
+};
+
+export const getAdminAuthSignOutUrl = () => {
+  return `/v1/admin/auth/sign-out`;
+};
+
+export const adminAuthSignOut = async (options?: Parameters<typeof apiFetch>[1]): Promise<void> => {
+  return apiFetch<void>(getAdminAuthSignOutUrl(), {
+    ...options,
+    method: "POST",
+  });
+};
+
+export const getAdminAuthSignOutMutationKey = () => ["adminAuthSignOut"] as const;
+
+export const getAdminAuthSignOutMutationOptions = <
+  TError = ErrorType<ProblemDetailsDtoOutput>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof adminAuthSignOut>>,
+    TError,
+    void,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiFetch>;
+}): UseMutationOptions<Awaited<ReturnType<typeof adminAuthSignOut>>, TError, void, TContext> => {
+  const mutationKey = getAdminAuthSignOutMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<Awaited<ReturnType<typeof adminAuthSignOut>>, void> = () => {
+    return adminAuthSignOut(requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type AdminAuthSignOutMutationResult = NonNullable<
+  Awaited<ReturnType<typeof adminAuthSignOut>>
+>;
+
+export type AdminAuthSignOutMutationError = ErrorType<ProblemDetailsDtoOutput>;
+
+export const useAdminAuthSignOut = <
+  TError = ErrorType<ProblemDetailsDtoOutput>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof adminAuthSignOut>>,
+      TError,
+      void,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<Awaited<ReturnType<typeof adminAuthSignOut>>, TError, void, TContext> => {
+  return useMutation(getAdminAuthSignOutMutationOptions(options), queryClient);
+};
+
+export const getAdminAuthSignOutEverywhereUrl = () => {
+  return `/v1/admin/auth/sign-out-everywhere`;
+};
+
+export const adminAuthSignOutEverywhere = async (
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<void> => {
+  return apiFetch<void>(getAdminAuthSignOutEverywhereUrl(), {
+    ...options,
+    method: "POST",
+  });
+};
+
+export const getAdminAuthSignOutEverywhereMutationKey = () =>
+  ["adminAuthSignOutEverywhere"] as const;
+
+export const getAdminAuthSignOutEverywhereMutationOptions = <
+  TError = ErrorType<ProblemDetailsDtoOutput>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof adminAuthSignOutEverywhere>>,
+    TError,
+    void,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof adminAuthSignOutEverywhere>>,
+  TError,
+  void,
+  TContext
+> => {
+  const mutationKey = getAdminAuthSignOutEverywhereMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof adminAuthSignOutEverywhere>>,
+    void
+  > = () => {
+    return adminAuthSignOutEverywhere(requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type AdminAuthSignOutEverywhereMutationResult = NonNullable<
+  Awaited<ReturnType<typeof adminAuthSignOutEverywhere>>
+>;
+
+export type AdminAuthSignOutEverywhereMutationError = ErrorType<ProblemDetailsDtoOutput>;
+
+export const useAdminAuthSignOutEverywhere = <
+  TError = ErrorType<ProblemDetailsDtoOutput>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof adminAuthSignOutEverywhere>>,
+      TError,
+      void,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof adminAuthSignOutEverywhere>>,
+  TError,
+  void,
+  TContext
+> => {
+  return useMutation(getAdminAuthSignOutEverywhereMutationOptions(options), queryClient);
+};
+
+export const getAdminAuthMeUrl = () => {
+  return `/v1/admin/auth/me`;
+};
+
+export const adminAuthMe = async (
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<AdminMeResponseDtoOutput> => {
+  return apiFetch<AdminMeResponseDtoOutput>(getAdminAuthMeUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getAdminAuthMeQueryKey = () => {
+  return [`/v1/admin/auth/me`] as const;
+};
+
+export const getAdminAuthMeQueryOptions = <
+  TData = Awaited<ReturnType<typeof adminAuthMe>>,
+  TError = ErrorType<ProblemDetailsDtoOutput>,
+>(options?: {
+  query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof adminAuthMe>>, TError, TData>>;
+  request?: SecondParameter<typeof apiFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getAdminAuthMeQueryKey();
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof adminAuthMe>>> = ({ signal }) =>
+    adminAuthMe({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof adminAuthMe>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type AdminAuthMeQueryResult = NonNullable<Awaited<ReturnType<typeof adminAuthMe>>>;
+export type AdminAuthMeQueryError = ErrorType<ProblemDetailsDtoOutput>;
+
+export function useAdminAuthMe<
+  TData = Awaited<ReturnType<typeof adminAuthMe>>,
+  TError = ErrorType<ProblemDetailsDtoOutput>,
+>(
+  options: {
+    query: Partial<UseQueryOptions<Awaited<ReturnType<typeof adminAuthMe>>, TError, TData>> &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof adminAuthMe>>,
+          TError,
+          Awaited<ReturnType<typeof adminAuthMe>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useAdminAuthMe<
+  TData = Awaited<ReturnType<typeof adminAuthMe>>,
+  TError = ErrorType<ProblemDetailsDtoOutput>,
+>(
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof adminAuthMe>>, TError, TData>> &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof adminAuthMe>>,
+          TError,
+          Awaited<ReturnType<typeof adminAuthMe>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useAdminAuthMe<
+  TData = Awaited<ReturnType<typeof adminAuthMe>>,
+  TError = ErrorType<ProblemDetailsDtoOutput>,
+>(
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof adminAuthMe>>, TError, TData>>;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useAdminAuthMe<
+  TData = Awaited<ReturnType<typeof adminAuthMe>>,
+  TError = ErrorType<ProblemDetailsDtoOutput>,
+>(
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof adminAuthMe>>, TError, TData>>;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getAdminAuthMeQueryOptions(options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getAdminPasskeysListUrl = () => {
+  return `/v1/admin/auth/passkeys`;
+};
+
+export const adminPasskeysList = async (
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<PasskeyListResponseDtoOutput> => {
+  return apiFetch<PasskeyListResponseDtoOutput>(getAdminPasskeysListUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getAdminPasskeysListQueryKey = () => {
+  return [`/v1/admin/auth/passkeys`] as const;
+};
+
+export const getAdminPasskeysListQueryOptions = <
+  TData = Awaited<ReturnType<typeof adminPasskeysList>>,
+  TError = ErrorType<ProblemDetailsDtoOutput>,
+>(options?: {
+  query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof adminPasskeysList>>, TError, TData>>;
+  request?: SecondParameter<typeof apiFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getAdminPasskeysListQueryKey();
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof adminPasskeysList>>> = ({ signal }) =>
+    adminPasskeysList({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof adminPasskeysList>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type AdminPasskeysListQueryResult = NonNullable<
+  Awaited<ReturnType<typeof adminPasskeysList>>
+>;
+export type AdminPasskeysListQueryError = ErrorType<ProblemDetailsDtoOutput>;
+
+export function useAdminPasskeysList<
+  TData = Awaited<ReturnType<typeof adminPasskeysList>>,
+  TError = ErrorType<ProblemDetailsDtoOutput>,
+>(
+  options: {
+    query: Partial<UseQueryOptions<Awaited<ReturnType<typeof adminPasskeysList>>, TError, TData>> &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof adminPasskeysList>>,
+          TError,
+          Awaited<ReturnType<typeof adminPasskeysList>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useAdminPasskeysList<
+  TData = Awaited<ReturnType<typeof adminPasskeysList>>,
+  TError = ErrorType<ProblemDetailsDtoOutput>,
+>(
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof adminPasskeysList>>, TError, TData>> &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof adminPasskeysList>>,
+          TError,
+          Awaited<ReturnType<typeof adminPasskeysList>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useAdminPasskeysList<
+  TData = Awaited<ReturnType<typeof adminPasskeysList>>,
+  TError = ErrorType<ProblemDetailsDtoOutput>,
+>(
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof adminPasskeysList>>, TError, TData>>;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useAdminPasskeysList<
+  TData = Awaited<ReturnType<typeof adminPasskeysList>>,
+  TError = ErrorType<ProblemDetailsDtoOutput>,
+>(
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof adminPasskeysList>>, TError, TData>>;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getAdminPasskeysListQueryOptions(options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getAdminPasskeysRegistrationOptionsUrl = () => {
+  return `/v1/admin/auth/passkeys/registration/options`;
+};
+
+export const adminPasskeysRegistrationOptions = async (
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<PasskeyCreationOptionsDtoOutput> => {
+  return apiFetch<PasskeyCreationOptionsDtoOutput>(getAdminPasskeysRegistrationOptionsUrl(), {
+    ...options,
+    method: "POST",
+  });
+};
+
+export const getAdminPasskeysRegistrationOptionsMutationKey = () =>
+  ["adminPasskeysRegistrationOptions"] as const;
+
+export const getAdminPasskeysRegistrationOptionsMutationOptions = <
+  TError = ErrorType<ProblemDetailsDtoOutput>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof adminPasskeysRegistrationOptions>>,
+    TError,
+    void,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof adminPasskeysRegistrationOptions>>,
+  TError,
+  void,
+  TContext
+> => {
+  const mutationKey = getAdminPasskeysRegistrationOptionsMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof adminPasskeysRegistrationOptions>>,
+    void
+  > = () => {
+    return adminPasskeysRegistrationOptions(requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type AdminPasskeysRegistrationOptionsMutationResult = NonNullable<
+  Awaited<ReturnType<typeof adminPasskeysRegistrationOptions>>
+>;
+
+export type AdminPasskeysRegistrationOptionsMutationError = ErrorType<ProblemDetailsDtoOutput>;
+
+export const useAdminPasskeysRegistrationOptions = <
+  TError = ErrorType<ProblemDetailsDtoOutput>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof adminPasskeysRegistrationOptions>>,
+      TError,
+      void,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof adminPasskeysRegistrationOptions>>,
+  TError,
+  void,
+  TContext
+> => {
+  return useMutation(getAdminPasskeysRegistrationOptionsMutationOptions(options), queryClient);
+};
+
+export const getAdminPasskeysRegisterUrl = () => {
+  return `/v1/admin/auth/passkeys/registration/verify`;
+};
+
+export const adminPasskeysRegister = async (
+  passkeyRegistrationRequestDto: PasskeyRegistrationRequestDto,
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<PasskeyDtoOutput> => {
+  return apiFetch<PasskeyDtoOutput>(getAdminPasskeysRegisterUrl(), {
+    ...options,
+    method: "POST",
+    headers: getHeaders({ "Content-Type": "application/json" }, options?.headers),
+    body: JSON.stringify(passkeyRegistrationRequestDto),
+  });
+};
+
+export const getAdminPasskeysRegisterMutationKey = () => ["adminPasskeysRegister"] as const;
+
+export const getAdminPasskeysRegisterMutationOptions = <
+  TError = ErrorType<ProblemDetailsDtoOutput>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof adminPasskeysRegister>>,
+    TError,
+    AdminPasskeysRegisterMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof adminPasskeysRegister>>,
+  TError,
+  AdminPasskeysRegisterMutationVariables,
+  TContext
+> => {
+  const mutationKey = getAdminPasskeysRegisterMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof adminPasskeysRegister>>,
+    AdminPasskeysRegisterMutationVariables
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return adminPasskeysRegister(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type AdminPasskeysRegisterMutationResult = NonNullable<
+  Awaited<ReturnType<typeof adminPasskeysRegister>>
+>;
+export type AdminPasskeysRegisterMutationBody = PasskeyRegistrationRequestDto;
+export type AdminPasskeysRegisterMutationError = ErrorType<ProblemDetailsDtoOutput>;
+export type AdminPasskeysRegisterMutationVariables = { data: PasskeyRegistrationRequestDto };
+
+export const useAdminPasskeysRegister = <
+  TError = ErrorType<ProblemDetailsDtoOutput>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof adminPasskeysRegister>>,
+      TError,
+      AdminPasskeysRegisterMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof adminPasskeysRegister>>,
+  TError,
+  AdminPasskeysRegisterMutationVariables,
+  TContext
+> => {
+  return useMutation(getAdminPasskeysRegisterMutationOptions(options), queryClient);
+};
+
+export const getAdminPasskeysRenameUrl = (id: string) => {
+  return `/v1/admin/auth/passkeys/${id}`;
+};
+
+export const adminPasskeysRename = async (
+  id: string,
+  renamePasskeyRequestDto: RenamePasskeyRequestDto,
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<PasskeyDtoOutput> => {
+  return apiFetch<PasskeyDtoOutput>(getAdminPasskeysRenameUrl(id), {
+    ...options,
+    method: "PATCH",
+    headers: getHeaders({ "Content-Type": "application/json" }, options?.headers),
+    body: JSON.stringify(renamePasskeyRequestDto),
+  });
+};
+
+export const getAdminPasskeysRenameMutationKey = () => ["adminPasskeysRename"] as const;
+
+export const getAdminPasskeysRenameMutationOptions = <
+  TError = ErrorType<ProblemDetailsDtoOutput>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof adminPasskeysRename>>,
+    TError,
+    AdminPasskeysRenameMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof adminPasskeysRename>>,
+  TError,
+  AdminPasskeysRenameMutationVariables,
+  TContext
+> => {
+  const mutationKey = getAdminPasskeysRenameMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof adminPasskeysRename>>,
+    AdminPasskeysRenameMutationVariables
+  > = (props) => {
+    const { id, data } = props ?? {};
+
+    return adminPasskeysRename(id, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type AdminPasskeysRenameMutationResult = NonNullable<
+  Awaited<ReturnType<typeof adminPasskeysRename>>
+>;
+export type AdminPasskeysRenameMutationBody = RenamePasskeyRequestDto;
+export type AdminPasskeysRenameMutationError = ErrorType<ProblemDetailsDtoOutput>;
+export type AdminPasskeysRenameMutationVariables = { id: string; data: RenamePasskeyRequestDto };
+
+export const useAdminPasskeysRename = <
+  TError = ErrorType<ProblemDetailsDtoOutput>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof adminPasskeysRename>>,
+      TError,
+      AdminPasskeysRenameMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof adminPasskeysRename>>,
+  TError,
+  AdminPasskeysRenameMutationVariables,
+  TContext
+> => {
+  return useMutation(getAdminPasskeysRenameMutationOptions(options), queryClient);
+};
+
+export const getAdminPasskeysRemoveUrl = (id: string) => {
+  return `/v1/admin/auth/passkeys/${id}`;
+};
+
+export const adminPasskeysRemove = async (
+  id: string,
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<void> => {
+  return apiFetch<void>(getAdminPasskeysRemoveUrl(id), {
+    ...options,
+    method: "DELETE",
+  });
+};
+
+export const getAdminPasskeysRemoveMutationKey = () => ["adminPasskeysRemove"] as const;
+
+export const getAdminPasskeysRemoveMutationOptions = <
+  TError = ErrorType<ProblemDetailsDtoOutput>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof adminPasskeysRemove>>,
+    TError,
+    AdminPasskeysRemoveMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof adminPasskeysRemove>>,
+  TError,
+  AdminPasskeysRemoveMutationVariables,
+  TContext
+> => {
+  const mutationKey = getAdminPasskeysRemoveMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof adminPasskeysRemove>>,
+    AdminPasskeysRemoveMutationVariables
+  > = (props) => {
+    const { id } = props ?? {};
+
+    return adminPasskeysRemove(id, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type AdminPasskeysRemoveMutationResult = NonNullable<
+  Awaited<ReturnType<typeof adminPasskeysRemove>>
+>;
+
+export type AdminPasskeysRemoveMutationError = ErrorType<ProblemDetailsDtoOutput>;
+export type AdminPasskeysRemoveMutationVariables = { id: string };
+
+export const useAdminPasskeysRemove = <
+  TError = ErrorType<ProblemDetailsDtoOutput>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof adminPasskeysRemove>>,
+      TError,
+      AdminPasskeysRemoveMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof adminPasskeysRemove>>,
+  TError,
+  AdminPasskeysRemoveMutationVariables,
+  TContext
+> => {
+  return useMutation(getAdminPasskeysRemoveMutationOptions(options), queryClient);
+};

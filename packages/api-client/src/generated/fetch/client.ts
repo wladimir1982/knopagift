@@ -28,6 +28,614 @@ export interface ReadinessResponseDtoOutput {
   status: ReadinessResponseDtoOutputStatus;
 }
 
+export type ProblemDetailsDtoOutputCode =
+  (typeof ProblemDetailsDtoOutputCode)[keyof typeof ProblemDetailsDtoOutputCode];
+
+export const ProblemDetailsDtoOutputCode = {
+  bad_request: "bad_request",
+  validation_failed: "validation_failed",
+  unauthenticated: "unauthenticated",
+  forbidden: "forbidden",
+  not_found: "not_found",
+  conflict: "conflict",
+  payload_too_large: "payload_too_large",
+  rate_limited: "rate_limited",
+  internal_error: "internal_error",
+  origin_not_allowed: "origin_not_allowed",
+  sign_in_failed: "sign_in_failed",
+  enrolment_failed: "enrolment_failed",
+  step_up_failed: "step_up_failed",
+  step_up_required: "step_up_required",
+  passkey_registration_failed: "passkey_registration_failed",
+  passkey_not_found: "passkey_not_found",
+  last_passkey: "last_passkey",
+} as const;
+
+export interface ProblemDetailsDtoOutput {
+  type: string;
+  title: string;
+  /**
+   * @minimum 400
+   * @maximum 599
+   */
+  status: number;
+  code: ProblemDetailsDtoOutputCode;
+  detail?: string;
+}
+
+export interface EnrolmentOptionsRequestDto {
+  /**
+   * @minLength 1
+   * @maxLength 256
+   */
+  token: string;
+}
+
+export type PasskeyCreationOptionsDtoOutputRp = {
+  id?: string;
+  name: string;
+};
+
+export type PasskeyCreationOptionsDtoOutputUser = {
+  /**
+   * @maxLength 88
+   * @pattern ^[A-Za-z0-9_-]*$
+   */
+  id: string;
+  name: string;
+  displayName: string;
+};
+
+export type PasskeyCreationOptionsDtoOutputPubKeyCredParamsItemType =
+  (typeof PasskeyCreationOptionsDtoOutputPubKeyCredParamsItemType)[keyof typeof PasskeyCreationOptionsDtoOutputPubKeyCredParamsItemType];
+
+export const PasskeyCreationOptionsDtoOutputPubKeyCredParamsItemType = {
+  "public-key": "public-key",
+} as const;
+
+export type PasskeyCreationOptionsDtoOutputPubKeyCredParamsItem = {
+  type: PasskeyCreationOptionsDtoOutputPubKeyCredParamsItemType;
+  /**
+   * @minimum -9007199254740991
+   * @maximum 9007199254740991
+   */
+  alg: number;
+};
+
+export type PasskeyCreationOptionsDtoOutputExcludeCredentialsItemType =
+  (typeof PasskeyCreationOptionsDtoOutputExcludeCredentialsItemType)[keyof typeof PasskeyCreationOptionsDtoOutputExcludeCredentialsItemType];
+
+export const PasskeyCreationOptionsDtoOutputExcludeCredentialsItemType = {
+  "public-key": "public-key",
+} as const;
+
+export type PasskeyCreationOptionsDtoOutputExcludeCredentialsItemTransportsItem =
+  (typeof PasskeyCreationOptionsDtoOutputExcludeCredentialsItemTransportsItem)[keyof typeof PasskeyCreationOptionsDtoOutputExcludeCredentialsItemTransportsItem];
+
+export const PasskeyCreationOptionsDtoOutputExcludeCredentialsItemTransportsItem = {
+  ble: "ble",
+  cable: "cable",
+  hybrid: "hybrid",
+  internal: "internal",
+  nfc: "nfc",
+  "smart-card": "smart-card",
+  usb: "usb",
+} as const;
+
+export type PasskeyCreationOptionsDtoOutputExcludeCredentialsItem = {
+  /**
+   * @maxLength 1366
+   * @pattern ^[A-Za-z0-9_-]*$
+   */
+  id: string;
+  type: PasskeyCreationOptionsDtoOutputExcludeCredentialsItemType;
+  transports?: PasskeyCreationOptionsDtoOutputExcludeCredentialsItemTransportsItem[];
+};
+
+export type PasskeyCreationOptionsDtoOutputAuthenticatorSelectionAuthenticatorAttachment =
+  (typeof PasskeyCreationOptionsDtoOutputAuthenticatorSelectionAuthenticatorAttachment)[keyof typeof PasskeyCreationOptionsDtoOutputAuthenticatorSelectionAuthenticatorAttachment];
+
+export const PasskeyCreationOptionsDtoOutputAuthenticatorSelectionAuthenticatorAttachment = {
+  platform: "platform",
+  "cross-platform": "cross-platform",
+} as const;
+
+export type PasskeyCreationOptionsDtoOutputAuthenticatorSelectionResidentKey =
+  (typeof PasskeyCreationOptionsDtoOutputAuthenticatorSelectionResidentKey)[keyof typeof PasskeyCreationOptionsDtoOutputAuthenticatorSelectionResidentKey];
+
+export const PasskeyCreationOptionsDtoOutputAuthenticatorSelectionResidentKey = {
+  discouraged: "discouraged",
+  preferred: "preferred",
+  required: "required",
+} as const;
+
+export type PasskeyCreationOptionsDtoOutputAuthenticatorSelectionUserVerification =
+  (typeof PasskeyCreationOptionsDtoOutputAuthenticatorSelectionUserVerification)[keyof typeof PasskeyCreationOptionsDtoOutputAuthenticatorSelectionUserVerification];
+
+export const PasskeyCreationOptionsDtoOutputAuthenticatorSelectionUserVerification = {
+  discouraged: "discouraged",
+  preferred: "preferred",
+  required: "required",
+} as const;
+
+export type PasskeyCreationOptionsDtoOutputAuthenticatorSelection = {
+  authenticatorAttachment?: PasskeyCreationOptionsDtoOutputAuthenticatorSelectionAuthenticatorAttachment;
+  requireResidentKey?: boolean;
+  residentKey?: PasskeyCreationOptionsDtoOutputAuthenticatorSelectionResidentKey;
+  userVerification?: PasskeyCreationOptionsDtoOutputAuthenticatorSelectionUserVerification;
+};
+
+export type PasskeyCreationOptionsDtoOutputHintsItem =
+  (typeof PasskeyCreationOptionsDtoOutputHintsItem)[keyof typeof PasskeyCreationOptionsDtoOutputHintsItem];
+
+export const PasskeyCreationOptionsDtoOutputHintsItem = {
+  hybrid: "hybrid",
+  "security-key": "security-key",
+  "client-device": "client-device",
+} as const;
+
+export type PasskeyCreationOptionsDtoOutputAttestation =
+  (typeof PasskeyCreationOptionsDtoOutputAttestation)[keyof typeof PasskeyCreationOptionsDtoOutputAttestation];
+
+export const PasskeyCreationOptionsDtoOutputAttestation = {
+  none: "none",
+  indirect: "indirect",
+  direct: "direct",
+  enterprise: "enterprise",
+} as const;
+
+export type PasskeyCreationOptionsDtoOutputExtensions = { [key: string]: unknown };
+
+export interface PasskeyCreationOptionsDtoOutput {
+  rp: PasskeyCreationOptionsDtoOutputRp;
+  user: PasskeyCreationOptionsDtoOutputUser;
+  /**
+   * @maxLength 128
+   * @pattern ^[A-Za-z0-9_-]*$
+   */
+  challenge: string;
+  pubKeyCredParams: PasskeyCreationOptionsDtoOutputPubKeyCredParamsItem[];
+  /**
+   * @minimum -9007199254740991
+   * @maximum 9007199254740991
+   */
+  timeout?: number;
+  excludeCredentials?: PasskeyCreationOptionsDtoOutputExcludeCredentialsItem[];
+  authenticatorSelection?: PasskeyCreationOptionsDtoOutputAuthenticatorSelection;
+  hints?: PasskeyCreationOptionsDtoOutputHintsItem[];
+  attestation?: PasskeyCreationOptionsDtoOutputAttestation;
+  attestationFormats?: string[];
+  extensions?: PasskeyCreationOptionsDtoOutputExtensions;
+}
+
+export type EnrolmentVerifyRequestDtoCredentialType =
+  (typeof EnrolmentVerifyRequestDtoCredentialType)[keyof typeof EnrolmentVerifyRequestDtoCredentialType];
+
+export const EnrolmentVerifyRequestDtoCredentialType = {
+  "public-key": "public-key",
+} as const;
+
+export type EnrolmentVerifyRequestDtoCredentialResponse = {
+  /**
+   * @maxLength 4096
+   * @pattern ^[A-Za-z0-9_-]*$
+   */
+  clientDataJSON: string;
+  /**
+   * @maxLength 32768
+   * @pattern ^[A-Za-z0-9_-]*$
+   */
+  attestationObject: string;
+  /**
+   * @maxLength 16384
+   * @pattern ^[A-Za-z0-9_-]*$
+   */
+  authenticatorData?: string;
+  /**
+   * @maxItems 10
+   * @items.maxLength 32
+   */
+  transports?: string[];
+  /**
+   * @minimum -9007199254740991
+   * @maximum 9007199254740991
+   */
+  publicKeyAlgorithm?: number;
+  /**
+   * @maxLength 4096
+   * @pattern ^[A-Za-z0-9_-]*$
+   */
+  publicKey?: string;
+};
+
+export type EnrolmentVerifyRequestDtoCredentialAuthenticatorAttachment =
+  (typeof EnrolmentVerifyRequestDtoCredentialAuthenticatorAttachment)[keyof typeof EnrolmentVerifyRequestDtoCredentialAuthenticatorAttachment];
+
+export const EnrolmentVerifyRequestDtoCredentialAuthenticatorAttachment = {
+  platform: "platform",
+  "cross-platform": "cross-platform",
+} as const;
+
+export type EnrolmentVerifyRequestDtoCredentialClientExtensionResults = { [key: string]: unknown };
+
+export type EnrolmentVerifyRequestDtoCredential = {
+  /**
+   * @maxLength 1366
+   * @pattern ^[A-Za-z0-9_-]*$
+   */
+  id: string;
+  /**
+   * @maxLength 1366
+   * @pattern ^[A-Za-z0-9_-]*$
+   */
+  rawId: string;
+  type: EnrolmentVerifyRequestDtoCredentialType;
+  response: EnrolmentVerifyRequestDtoCredentialResponse;
+  authenticatorAttachment?: EnrolmentVerifyRequestDtoCredentialAuthenticatorAttachment;
+  clientExtensionResults: EnrolmentVerifyRequestDtoCredentialClientExtensionResults;
+};
+
+export interface EnrolmentVerifyRequestDto {
+  /**
+   * @minLength 1
+   * @maxLength 256
+   */
+  token: string;
+  credential: EnrolmentVerifyRequestDtoCredential;
+  /**
+   * @minLength 1
+   * @maxLength 64
+   */
+  label?: string;
+}
+
+export type AdminMeResponseDtoOutputAdmin = {
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$ */
+  id: string;
+  email: string;
+  displayName: string;
+};
+
+export type AdminMeResponseDtoOutputSession = {
+  /** @pattern ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$ */
+  expiresAt: string;
+  /**
+   * @nullable
+   * @pattern ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$
+   */
+  stepUpValidUntil: string | null;
+};
+
+export interface AdminMeResponseDtoOutput {
+  admin: AdminMeResponseDtoOutputAdmin;
+  session: AdminMeResponseDtoOutputSession;
+}
+
+export type PasskeyRequestOptionsDtoOutputAllowCredentialsItemType =
+  (typeof PasskeyRequestOptionsDtoOutputAllowCredentialsItemType)[keyof typeof PasskeyRequestOptionsDtoOutputAllowCredentialsItemType];
+
+export const PasskeyRequestOptionsDtoOutputAllowCredentialsItemType = {
+  "public-key": "public-key",
+} as const;
+
+export type PasskeyRequestOptionsDtoOutputAllowCredentialsItemTransportsItem =
+  (typeof PasskeyRequestOptionsDtoOutputAllowCredentialsItemTransportsItem)[keyof typeof PasskeyRequestOptionsDtoOutputAllowCredentialsItemTransportsItem];
+
+export const PasskeyRequestOptionsDtoOutputAllowCredentialsItemTransportsItem = {
+  ble: "ble",
+  cable: "cable",
+  hybrid: "hybrid",
+  internal: "internal",
+  nfc: "nfc",
+  "smart-card": "smart-card",
+  usb: "usb",
+} as const;
+
+export type PasskeyRequestOptionsDtoOutputAllowCredentialsItem = {
+  /**
+   * @maxLength 1366
+   * @pattern ^[A-Za-z0-9_-]*$
+   */
+  id: string;
+  type: PasskeyRequestOptionsDtoOutputAllowCredentialsItemType;
+  transports?: PasskeyRequestOptionsDtoOutputAllowCredentialsItemTransportsItem[];
+};
+
+export type PasskeyRequestOptionsDtoOutputUserVerification =
+  (typeof PasskeyRequestOptionsDtoOutputUserVerification)[keyof typeof PasskeyRequestOptionsDtoOutputUserVerification];
+
+export const PasskeyRequestOptionsDtoOutputUserVerification = {
+  discouraged: "discouraged",
+  preferred: "preferred",
+  required: "required",
+} as const;
+
+export type PasskeyRequestOptionsDtoOutputHintsItem =
+  (typeof PasskeyRequestOptionsDtoOutputHintsItem)[keyof typeof PasskeyRequestOptionsDtoOutputHintsItem];
+
+export const PasskeyRequestOptionsDtoOutputHintsItem = {
+  hybrid: "hybrid",
+  "security-key": "security-key",
+  "client-device": "client-device",
+} as const;
+
+export type PasskeyRequestOptionsDtoOutputExtensions = { [key: string]: unknown };
+
+export interface PasskeyRequestOptionsDtoOutput {
+  /**
+   * @maxLength 128
+   * @pattern ^[A-Za-z0-9_-]*$
+   */
+  challenge: string;
+  /**
+   * @minimum -9007199254740991
+   * @maximum 9007199254740991
+   */
+  timeout?: number;
+  rpId?: string;
+  allowCredentials?: PasskeyRequestOptionsDtoOutputAllowCredentialsItem[];
+  userVerification?: PasskeyRequestOptionsDtoOutputUserVerification;
+  hints?: PasskeyRequestOptionsDtoOutputHintsItem[];
+  extensions?: PasskeyRequestOptionsDtoOutputExtensions;
+}
+
+export type PasskeyAssertionRequestDtoCredentialType =
+  (typeof PasskeyAssertionRequestDtoCredentialType)[keyof typeof PasskeyAssertionRequestDtoCredentialType];
+
+export const PasskeyAssertionRequestDtoCredentialType = {
+  "public-key": "public-key",
+} as const;
+
+export type PasskeyAssertionRequestDtoCredentialResponse = {
+  /**
+   * @maxLength 4096
+   * @pattern ^[A-Za-z0-9_-]*$
+   */
+  clientDataJSON: string;
+  /**
+   * @maxLength 16384
+   * @pattern ^[A-Za-z0-9_-]*$
+   */
+  authenticatorData: string;
+  /**
+   * @maxLength 1024
+   * @pattern ^[A-Za-z0-9_-]*$
+   */
+  signature: string;
+  /**
+   * @maxLength 88
+   * @pattern ^[A-Za-z0-9_-]*$
+   */
+  userHandle?: string;
+};
+
+export type PasskeyAssertionRequestDtoCredentialAuthenticatorAttachment =
+  (typeof PasskeyAssertionRequestDtoCredentialAuthenticatorAttachment)[keyof typeof PasskeyAssertionRequestDtoCredentialAuthenticatorAttachment];
+
+export const PasskeyAssertionRequestDtoCredentialAuthenticatorAttachment = {
+  platform: "platform",
+  "cross-platform": "cross-platform",
+} as const;
+
+export type PasskeyAssertionRequestDtoCredentialClientExtensionResults = { [key: string]: unknown };
+
+export type PasskeyAssertionRequestDtoCredential = {
+  /**
+   * @maxLength 1366
+   * @pattern ^[A-Za-z0-9_-]*$
+   */
+  id: string;
+  /**
+   * @maxLength 1366
+   * @pattern ^[A-Za-z0-9_-]*$
+   */
+  rawId: string;
+  type: PasskeyAssertionRequestDtoCredentialType;
+  response: PasskeyAssertionRequestDtoCredentialResponse;
+  authenticatorAttachment?: PasskeyAssertionRequestDtoCredentialAuthenticatorAttachment;
+  clientExtensionResults: PasskeyAssertionRequestDtoCredentialClientExtensionResults;
+};
+
+export interface PasskeyAssertionRequestDto {
+  credential: PasskeyAssertionRequestDtoCredential;
+}
+
+export interface AdminStepUpResponseDtoOutput {
+  /** @pattern ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$ */
+  stepUpValidUntil: string;
+}
+
+export type PasskeyListResponseDtoOutputItemsItemTransportsItem =
+  (typeof PasskeyListResponseDtoOutputItemsItemTransportsItem)[keyof typeof PasskeyListResponseDtoOutputItemsItemTransportsItem];
+
+export const PasskeyListResponseDtoOutputItemsItemTransportsItem = {
+  ble: "ble",
+  cable: "cable",
+  hybrid: "hybrid",
+  internal: "internal",
+  nfc: "nfc",
+  "smart-card": "smart-card",
+  usb: "usb",
+} as const;
+
+export type PasskeyListResponseDtoOutputItemsItem = {
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$ */
+  id: string;
+  label: string;
+  backedUp: boolean;
+  transports: PasskeyListResponseDtoOutputItemsItemTransportsItem[];
+  /** @pattern ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$ */
+  createdAt: string;
+  /**
+   * @nullable
+   * @pattern ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$
+   */
+  lastUsedAt: string | null;
+};
+
+export interface PasskeyListResponseDtoOutput {
+  items: PasskeyListResponseDtoOutputItemsItem[];
+}
+
+export type PasskeyRegistrationRequestDtoCredentialType =
+  (typeof PasskeyRegistrationRequestDtoCredentialType)[keyof typeof PasskeyRegistrationRequestDtoCredentialType];
+
+export const PasskeyRegistrationRequestDtoCredentialType = {
+  "public-key": "public-key",
+} as const;
+
+export type PasskeyRegistrationRequestDtoCredentialResponse = {
+  /**
+   * @maxLength 4096
+   * @pattern ^[A-Za-z0-9_-]*$
+   */
+  clientDataJSON: string;
+  /**
+   * @maxLength 32768
+   * @pattern ^[A-Za-z0-9_-]*$
+   */
+  attestationObject: string;
+  /**
+   * @maxLength 16384
+   * @pattern ^[A-Za-z0-9_-]*$
+   */
+  authenticatorData?: string;
+  /**
+   * @maxItems 10
+   * @items.maxLength 32
+   */
+  transports?: string[];
+  /**
+   * @minimum -9007199254740991
+   * @maximum 9007199254740991
+   */
+  publicKeyAlgorithm?: number;
+  /**
+   * @maxLength 4096
+   * @pattern ^[A-Za-z0-9_-]*$
+   */
+  publicKey?: string;
+};
+
+export type PasskeyRegistrationRequestDtoCredentialAuthenticatorAttachment =
+  (typeof PasskeyRegistrationRequestDtoCredentialAuthenticatorAttachment)[keyof typeof PasskeyRegistrationRequestDtoCredentialAuthenticatorAttachment];
+
+export const PasskeyRegistrationRequestDtoCredentialAuthenticatorAttachment = {
+  platform: "platform",
+  "cross-platform": "cross-platform",
+} as const;
+
+export type PasskeyRegistrationRequestDtoCredentialClientExtensionResults = {
+  [key: string]: unknown;
+};
+
+export type PasskeyRegistrationRequestDtoCredential = {
+  /**
+   * @maxLength 1366
+   * @pattern ^[A-Za-z0-9_-]*$
+   */
+  id: string;
+  /**
+   * @maxLength 1366
+   * @pattern ^[A-Za-z0-9_-]*$
+   */
+  rawId: string;
+  type: PasskeyRegistrationRequestDtoCredentialType;
+  response: PasskeyRegistrationRequestDtoCredentialResponse;
+  authenticatorAttachment?: PasskeyRegistrationRequestDtoCredentialAuthenticatorAttachment;
+  clientExtensionResults: PasskeyRegistrationRequestDtoCredentialClientExtensionResults;
+};
+
+export interface PasskeyRegistrationRequestDto {
+  credential: PasskeyRegistrationRequestDtoCredential;
+  /**
+   * @minLength 1
+   * @maxLength 64
+   */
+  label?: string;
+}
+
+export type PasskeyDtoOutputTransportsItem =
+  (typeof PasskeyDtoOutputTransportsItem)[keyof typeof PasskeyDtoOutputTransportsItem];
+
+export const PasskeyDtoOutputTransportsItem = {
+  ble: "ble",
+  cable: "cable",
+  hybrid: "hybrid",
+  internal: "internal",
+  nfc: "nfc",
+  "smart-card": "smart-card",
+  usb: "usb",
+} as const;
+
+export interface PasskeyDtoOutput {
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$ */
+  id: string;
+  label: string;
+  backedUp: boolean;
+  transports: PasskeyDtoOutputTransportsItem[];
+  /** @pattern ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$ */
+  createdAt: string;
+  /**
+   * @nullable
+   * @pattern ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$
+   */
+  lastUsedAt: string | null;
+}
+
+export interface RenamePasskeyRequestDto {
+  /**
+   * @minLength 1
+   * @maxLength 64
+   */
+  label: string;
+}
+
+const getHeaders = (
+  ...sources: (
+    | RequestInit["headers"]
+    | Record<string, string | number | boolean | bigint | readonly string[] | undefined>
+  )[]
+) => {
+  const seen = new Set<string>();
+  const layers: [string, string | readonly string[]][][] = [];
+  for (const source of sources.reverse()) {
+    if (!source) continue;
+    const entries =
+      source instanceof Headers
+        ? source.entries()
+        : Symbol.iterator in source
+          ? Array.from(
+              source as Iterable<Iterable<string>>,
+              (entry) => Array.from(entry) as [string, string],
+            )
+          : Object.entries<string | number | boolean | bigint | readonly string[] | undefined>(
+              source,
+            );
+    const layer: [string, string | readonly string[]][] = [];
+    for (const [name, value] of entries) {
+      if (value !== undefined && !seen.has(name.toLowerCase()))
+        layer.push([name, typeof value === "object" ? value : String(value)]);
+    }
+    for (const [name] of layer) seen.add(name.toLowerCase());
+    layers.push(layer);
+  }
+  return Object.fromEntries(layers.reverse().flat()) as Extract<
+    RequestInit["headers"],
+    Record<string, unknown>
+  >;
+};
+
+const jsonRequestOptions = <Method extends string>(
+  method: Method,
+  body: unknown,
+  headers: globalThis.Parameters<typeof getHeaders>[number],
+) => ({
+  method,
+  headers: getHeaders({ "Content-Type": "application/json" }, headers),
+  body: JSON.stringify(body),
+});
+
 export const getHealthCheckUrl = () => {
   return `/v1/public/health`;
 };
@@ -51,5 +659,193 @@ export const healthReady = async (
   return apiFetch<ReadinessResponseDtoOutput>(getHealthReadyUrl(), {
     ...options,
     method: "GET",
+  });
+};
+
+export const getAdminAuthEnrolmentOptionsUrl = () => {
+  return `/v1/admin/auth/enrolment/options`;
+};
+
+export const adminAuthEnrolmentOptions = async (
+  enrolmentOptionsRequestDto: EnrolmentOptionsRequestDto,
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<PasskeyCreationOptionsDtoOutput> => {
+  return apiFetch<PasskeyCreationOptionsDtoOutput>(getAdminAuthEnrolmentOptionsUrl(), {
+    ...options,
+    ...jsonRequestOptions("POST", enrolmentOptionsRequestDto, options?.headers),
+  });
+};
+
+export const getAdminAuthEnrolUrl = () => {
+  return `/v1/admin/auth/enrolment/verify`;
+};
+
+export const adminAuthEnrol = async (
+  enrolmentVerifyRequestDto: EnrolmentVerifyRequestDto,
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<AdminMeResponseDtoOutput> => {
+  return apiFetch<AdminMeResponseDtoOutput>(getAdminAuthEnrolUrl(), {
+    ...options,
+    ...jsonRequestOptions("POST", enrolmentVerifyRequestDto, options?.headers),
+  });
+};
+
+export const getAdminAuthSignInOptionsUrl = () => {
+  return `/v1/admin/auth/sign-in/options`;
+};
+
+export const adminAuthSignInOptions = async (
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<PasskeyRequestOptionsDtoOutput> => {
+  return apiFetch<PasskeyRequestOptionsDtoOutput>(getAdminAuthSignInOptionsUrl(), {
+    ...options,
+    method: "POST",
+  });
+};
+
+export const getAdminAuthSignInUrl = () => {
+  return `/v1/admin/auth/sign-in/verify`;
+};
+
+export const adminAuthSignIn = async (
+  passkeyAssertionRequestDto: PasskeyAssertionRequestDto,
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<AdminMeResponseDtoOutput> => {
+  return apiFetch<AdminMeResponseDtoOutput>(getAdminAuthSignInUrl(), {
+    ...options,
+    ...jsonRequestOptions("POST", passkeyAssertionRequestDto, options?.headers),
+  });
+};
+
+export const getAdminAuthStepUpOptionsUrl = () => {
+  return `/v1/admin/auth/step-up/options`;
+};
+
+export const adminAuthStepUpOptions = async (
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<PasskeyRequestOptionsDtoOutput> => {
+  return apiFetch<PasskeyRequestOptionsDtoOutput>(getAdminAuthStepUpOptionsUrl(), {
+    ...options,
+    method: "POST",
+  });
+};
+
+export const getAdminAuthStepUpUrl = () => {
+  return `/v1/admin/auth/step-up/verify`;
+};
+
+export const adminAuthStepUp = async (
+  passkeyAssertionRequestDto: PasskeyAssertionRequestDto,
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<AdminStepUpResponseDtoOutput> => {
+  return apiFetch<AdminStepUpResponseDtoOutput>(getAdminAuthStepUpUrl(), {
+    ...options,
+    ...jsonRequestOptions("POST", passkeyAssertionRequestDto, options?.headers),
+  });
+};
+
+export const getAdminAuthSignOutUrl = () => {
+  return `/v1/admin/auth/sign-out`;
+};
+
+export const adminAuthSignOut = async (options?: Parameters<typeof apiFetch>[1]): Promise<void> => {
+  return apiFetch<void>(getAdminAuthSignOutUrl(), {
+    ...options,
+    method: "POST",
+  });
+};
+
+export const getAdminAuthSignOutEverywhereUrl = () => {
+  return `/v1/admin/auth/sign-out-everywhere`;
+};
+
+export const adminAuthSignOutEverywhere = async (
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<void> => {
+  return apiFetch<void>(getAdminAuthSignOutEverywhereUrl(), {
+    ...options,
+    method: "POST",
+  });
+};
+
+export const getAdminAuthMeUrl = () => {
+  return `/v1/admin/auth/me`;
+};
+
+export const adminAuthMe = async (
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<AdminMeResponseDtoOutput> => {
+  return apiFetch<AdminMeResponseDtoOutput>(getAdminAuthMeUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getAdminPasskeysListUrl = () => {
+  return `/v1/admin/auth/passkeys`;
+};
+
+export const adminPasskeysList = async (
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<PasskeyListResponseDtoOutput> => {
+  return apiFetch<PasskeyListResponseDtoOutput>(getAdminPasskeysListUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getAdminPasskeysRegistrationOptionsUrl = () => {
+  return `/v1/admin/auth/passkeys/registration/options`;
+};
+
+export const adminPasskeysRegistrationOptions = async (
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<PasskeyCreationOptionsDtoOutput> => {
+  return apiFetch<PasskeyCreationOptionsDtoOutput>(getAdminPasskeysRegistrationOptionsUrl(), {
+    ...options,
+    method: "POST",
+  });
+};
+
+export const getAdminPasskeysRegisterUrl = () => {
+  return `/v1/admin/auth/passkeys/registration/verify`;
+};
+
+export const adminPasskeysRegister = async (
+  passkeyRegistrationRequestDto: PasskeyRegistrationRequestDto,
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<PasskeyDtoOutput> => {
+  return apiFetch<PasskeyDtoOutput>(getAdminPasskeysRegisterUrl(), {
+    ...options,
+    ...jsonRequestOptions("POST", passkeyRegistrationRequestDto, options?.headers),
+  });
+};
+
+export const getAdminPasskeysRenameUrl = (id: string) => {
+  return `/v1/admin/auth/passkeys/${id}`;
+};
+
+export const adminPasskeysRename = async (
+  id: string,
+  renamePasskeyRequestDto: RenamePasskeyRequestDto,
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<PasskeyDtoOutput> => {
+  return apiFetch<PasskeyDtoOutput>(getAdminPasskeysRenameUrl(id), {
+    ...options,
+    ...jsonRequestOptions("PATCH", renamePasskeyRequestDto, options?.headers),
+  });
+};
+
+export const getAdminPasskeysRemoveUrl = (id: string) => {
+  return `/v1/admin/auth/passkeys/${id}`;
+};
+
+export const adminPasskeysRemove = async (
+  id: string,
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<void> => {
+  return apiFetch<void>(getAdminPasskeysRemoveUrl(id), {
+    ...options,
+    method: "DELETE",
   });
 };
