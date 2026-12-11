@@ -7,14 +7,18 @@
       "env": ["NODE_ENV", "API_URL", "SITE_URL", "NEXT_PUBLIC_*", "VITE_*"],
       "outputs": [".next/**", "!.next/cache/**", "dist/**"]
     },
-    "typegen": {
-      "outputs": [".next/types/**", "next-env.d.ts"]
-    },
     "typecheck": {
-      "dependsOn": ["^build", "typegen"]
+      "dependsOn": ["^build"]
     },
     "lint": {
-      "dependsOn": ["^build", "typegen"]
+      "dependsOn": ["^build"]
+    },
+    "web#typecheck": {
+      "dependsOn": ["^build"],
+      "outputs": [".next/types/**", "next-env.d.ts"]
+    },
+    "web#lint": {
+      "dependsOn": ["^build", "typecheck"]
     },
     "test": {
       "dependsOn": ["^build"],
