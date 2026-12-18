@@ -1,0 +1,534 @@
+// A new admin device with an e-mail code (ADR-0006, notes #51) against a real PostgreSQL 18, with a
+// software authenticator that signs real WebAuthn responses and a mail sender that records.
+import type {
+  AdminDeviceCodeVerifyResponse,
+  AdminMeResponse,
+  PasskeyCreationOptions,
+} from "@knopagift/contracts";
+import { Logger } from "@nestjs/common";
+import type { NestExpressApplication } from "@nestjs/platform-express";
+import { createHash } from "node:crypto";
+import { eq } from "drizzle-orm";
+import { Pool } from "pg";
+import request from "supertest";
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { hashDeviceCode } from "../src/admin-auth/device-codes";
+import { createAdmin } from "../src/admin-auth/enrolment";
+import { BackgroundTasks } from "../src/background/background-tasks";
+import { DEV_ADMIN_CODE_SECRET } from "../src/config";
+import { createDatabase } from "../src/db/database";
+import type { Database } from "../src/db/database.tokens";
+import {
+  adminDeviceCodes,
+  adminPasskeys,
+  adminSessions,
+  adminWebauthnChallenges,
+} from "../src/db/schema";
+import {
+  ADMIN_ORIGIN,
+  AdminClient,
+  enrolNewAdmin,
+  fakeEmail,
+  sessionCookieOf,
+  setCookies,
+  type EnrolledAdmin,
+} from "./support/admin-auth-helpers";
+import { RecordingMailSender, codeIn } from "./support/recording-mail-sender";
+import {
+  RELAXED_MAIL_LIMITS,
+  RELAXED_RATE_LIMITS,
+  createTestApp,
+  server,
+  type TestAppOptions,
+} from "./support/test-app";
+import { createTestDatabase, type TestDatabase } from "./support/test-database";
+import { VirtualAuthenticator } from "./support/virtual-authenticator";
+
+const IPHONE_SAFARI =
+  "Mozilla/5.0 (iPhone; CPU iPhone OS 18_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.2 Mobile/15E148 Safari/604.1";
+
+let database: TestDatabase;
+let pool: Pool;
+let db: Database;
+
+beforeAll(async () => {
+  database = await createTestDatabase({ migrate: true });
+  pool = new Pool({ connectionString: database.url });
+  db = createDatabase(pool);
+});
+
+afterAll(async () => {
+  await pool.end();
+  await database.drop();
+});
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
+/** An app with its own recording mail sender. */
+class DeviceCodeApp {
+  readonly mail = new RecordingMailSender();
+  app!: NestExpressApplication;
+  client!: AdminClient;
+
+  constructor(private readonly options: TestAppOptions = {}) {}
+
+  async start(): Promise<void> {
+    this.app = await createTestApp(
+      { NODE_ENV: "test", DATABASE_URL: database.url, ADMIN_ORIGIN },
+      {
+        adminAuthRateLimits: RELAXED_RATE_LIMITS,
+        adminMailLimits: RELAXED_MAIL_LIMITS,
+        ...this.options,
+        mailSender: this.mail,
+      },
+    );
+    this.client = new AdminClient(this.app);
+  }
+
+  /** Waits for the e-mails the requests so far started sending. */
+  idle(): Promise<void> {
+    return this.app.get(BackgroundTasks).idle();
+  }
+
+  post(path: string, body: object, userAgent = IPHONE_SAFARI) {
+    return request(server(this.app))
+      .post(`/v1/admin/auth${path}`)
+      .set("Origin", ADMIN_ORIGIN)
+      .set("User-Agent", userAgent)
+      .send(body);
+  }
+
+  async requestCode(email: string): Promise<void> {
+    await this.post("/device-code", { email }).expect(202);
+    await this.idle();
+  }
+
+  /** Requests a code and returns the one the e-mail carries. */
+  async newCode(email: string): Promise<string> {
+    await this.requestCode(email);
+    return codeIn(this.mail.to(email).at(-1));
+  }
+
+  verify(email: string, code: string) {
+    return this.post("/device-code/verify", { email, code });
+  }
+
+  async ticketFor(email: string): Promise<AdminDeviceCodeVerifyResponse> {
+    const response = await this.verify(email, await this.newCode(email)).expect(200);
+    return response.body as AdminDeviceCodeVerifyResponse;
+  }
+
+  async close(): Promise<void> {
+    await this.app.close();
+  }
+}
+
+function codeOf(body: unknown): string | undefined {
+  return (body as { code?: string }).code;
+}
+
+async function deviceCodeRow(adminId: string) {
+  const [row] = await db
+    .select()
+    .from(adminDeviceCodes)
+    .where(eq(adminDeviceCodes.adminId, adminId));
+  return row;
+}
+
+function subjects(mail: RecordingMailSender, email: string): string[] {
+  return mail.to(email).map((message) => message.subject);
+}
+
+describe("device enrolment with an e-mail code", () => {
+  const harness = new DeviceCodeApp();
+  let admin: EnrolledAdmin;
+
+  beforeAll(async () => {
+    await harness.start();
+  });
+
+  afterAll(async () => {
+    await harness.close();
+  });
+
+  async function enrolledAdmin(): Promise<EnrolledAdmin> {
+    admin = await enrolNewAdmin(harness.client, db);
+    await harness.idle();
+    return admin;
+  }
+
+  it("answers an unknown e-mail exactly like a known one, and sends nothing to it", async () => {
+    const known = await enrolledAdmin();
+    const unknown = fakeEmail();
+    const forUnknown = await harness.post("/device-code", { email: unknown }).expect(202);
+    const forKnown = await harness.post("/device-code", { email: known.email }).expect(202);
+    expect(forUnknown.text).toBe("");
+    expect(forKnown.text).toBe(forUnknown.text);
+    expect(forKnown.headers["content-type"]).toBe(forUnknown.headers["content-type"]);
+    expect(setCookies(forKnown.headers)).toEqual([]);
+
+    await harness.idle();
+    expect(harness.mail.to(unknown)).toEqual([]);
+    expect(subjects(harness.mail, known.email)).toContain("KnopaGift: код для нового пристрою");
+  });
+
+  it("refuses to verify for an unknown e-mail with the generic error", async () => {
+    const response = await harness.verify(fakeEmail(), "123456").expect(400);
+    expect(codeOf(response.body)).toBe("device_code_failed");
+  });
+
+  it("stores the code as an HMAC, never the code or its plain hash", async () => {
+    const enrolled = await enrolledAdmin();
+    const code = await harness.newCode(enrolled.email);
+    const row = await deviceCodeRow(enrolled.adminId);
+    expect(row?.codeHash).toEqual(hashDeviceCode(DEV_ADMIN_CODE_SECRET, enrolled.adminId, code));
+    expect(row?.codeHash).not.toEqual(createHash("sha256").update(code).digest());
+    expect(row?.attempts).toBe(0);
+    expect(row?.expiresAt.getTime()).toBeGreaterThan(Date.now() + 9 * 60_000);
+  });
+
+  it("returns registration options and a ticket for a correct code, but no session", async () => {
+    const enrolled = await enrolledAdmin();
+    const code = await harness.newCode(enrolled.email);
+    const response = await harness.verify(enrolled.email, code).expect(200);
+    expect(setCookies(response.headers)).toEqual([]);
+
+    const body = response.body as AdminDeviceCodeVerifyResponse;
+    expect(body.ticket).toMatch(/^[0-9a-f-]{36}\.[A-Za-z0-9_-]{43}$/);
+    expect(body.options.authenticatorSelection).toMatchObject({
+      residentKey: "required",
+      userVerification: "required",
+    });
+    // The passkey the admin already has cannot be enrolled a second time.
+    expect(body.options.excludeCredentials?.map((credential) => credential.id)).toEqual([
+      enrolled.authenticator.credentials[0]?.id,
+    ]);
+    const row = await deviceCodeRow(enrolled.adminId);
+    expect(row?.usedAt).not.toBeNull();
+    const [challenge] = await db
+      .select()
+      .from(adminWebauthnChallenges)
+      .where(eq(adminWebauthnChallenges.challenge, body.options.challenge));
+    expect(challenge).toMatchObject({
+      purpose: "registration",
+      adminId: enrolled.adminId,
+      deviceCodeId: row?.id,
+      sessionId: null,
+      enrolmentTokenId: null,
+    });
+    // Still one session: the one the enrolment link started.
+    const sessions = await db
+      .select()
+      .from(adminSessions)
+      .where(eq(adminSessions.adminId, enrolled.adminId));
+    expect(sessions).toHaveLength(1);
+  });
+
+  it("enrols the new passkey with the ticket and only then signs the admin in", async () => {
+    const enrolled = await enrolledAdmin();
+    const { ticket, options } = await harness.ticketFor(enrolled.email);
+    const laptop = new VirtualAuthenticator({ origin: ADMIN_ORIGIN });
+    const credential = laptop.register(options);
+    const response = await harness
+      .post("/device-code/enrol", { ticket, credential, label: "Laptop" })
+      .expect(200);
+
+    const me = response.body as AdminMeResponse;
+    expect(me.admin.id).toBe(enrolled.adminId);
+    const cookie = sessionCookieOf(response.headers);
+    await harness.client.get("/me", cookie).expect(200);
+    const passkeys = await db
+      .select()
+      .from(adminPasskeys)
+      .where(eq(adminPasskeys.adminId, enrolled.adminId));
+    expect(passkeys.map((passkey) => passkey.label).sort()).toEqual(["Laptop", "Phone"]);
+    // The code and its ticket are gone.
+    expect(await deviceCodeRow(enrolled.adminId)).toBeUndefined();
+    // The new passkey signs in.
+    await harness.client.signIn(laptop);
+  });
+
+  it("notifies the admin of the code used and of the new passkey", async () => {
+    const enrolled = await enrolledAdmin();
+    harness.mail.sent.length = 0;
+    const { ticket, options } = await harness.ticketFor(enrolled.email);
+    const credential = new VirtualAuthenticator({ origin: ADMIN_ORIGIN }).register(options);
+    await harness
+      .post("/device-code/enrol", { ticket, credential, label: "Mama's iPad" })
+      .expect(200);
+    await harness.idle();
+
+    const [codeMail, codeUsed, passkeyAdded] = harness.mail.to(enrolled.email);
+    expect(codeMail?.subject).toBe("KnopaGift: код для нового пристрою");
+    expect(codeUsed?.subject).toBe("KnopaGift: використано код для нового пристрою");
+    expect(codeUsed?.text).toContain("Браузер: Safari / iOS");
+    expect(codeUsed?.text).toMatch(/Час: .*\d{2}:\d{2}.*за варшавським часом/);
+    expect(passkeyAdded?.subject).toBe("KnopaGift: додано новий ключ доступу");
+    expect(passkeyAdded?.text).toContain("Пристрій: Mama's iPad");
+    expect(passkeyAdded?.text).toContain("Браузер: Safari / iOS");
+    expect(passkeyAdded?.text).toContain("видаліть цей ключ доступу");
+    // Notifications never carry a code.
+    expect(codeUsed?.text).not.toContain(codeIn(codeMail));
+  });
+
+  it("notifies the admin of a passkey enrolled with a link or added from a session", async () => {
+    const enrolled = await enrolledAdmin();
+    expect(subjects(harness.mail, enrolled.email)).toEqual([
+      "KnopaGift: додано новий ключ доступу",
+    ]);
+    expect(harness.mail.to(enrolled.email)[0]?.text).toContain("Пристрій: Phone");
+
+    await harness.client.stepUp(enrolled.authenticator, enrolled.cookie);
+    const options = (
+      await harness.client
+        .post("/passkeys/registration/options", undefined, enrolled.cookie)
+        .expect(200)
+    ).body as PasskeyCreationOptions;
+    const credential = new VirtualAuthenticator({ origin: ADMIN_ORIGIN }).register(options);
+    await harness.client
+      .post("/passkeys/registration/verify", { credential, label: "Key" }, enrolled.cookie)
+      .expect(201);
+    await harness.idle();
+    expect(subjects(harness.mail, enrolled.email)).toHaveLength(2);
+    expect(harness.mail.to(enrolled.email)[1]?.text).toContain("Пристрій: Key");
+  });
+
+  it("works for an admin who has no passkey at all (recovery)", async () => {
+    const email = fakeEmail();
+    const created = await createAdmin(db, { email, displayName: "Test Admin" });
+    const { ticket, options } = await harness.ticketFor(email);
+    expect(options.excludeCredentials).toEqual([]);
+    const credential = new VirtualAuthenticator({ origin: ADMIN_ORIGIN }).register(options);
+    const response = await harness
+      .post("/device-code/enrol", { ticket, credential, label: "Phone" })
+      .expect(200);
+    expect((response.body as AdminMeResponse).admin.id).toBe(created.id);
+  });
+
+  it("refuses a wrong code and counts the attempt", async () => {
+    const enrolled = await enrolledAdmin();
+    const code = await harness.newCode(enrolled.email);
+    const wrong = code === "000000" ? "000001" : "000000";
+    const response = await harness.verify(enrolled.email, wrong).expect(400);
+    expect(codeOf(response.body)).toBe("device_code_failed");
+    expect((await deviceCodeRow(enrolled.adminId))?.attempts).toBe(1);
+    // The right one still works.
+    await harness.verify(enrolled.email, code).expect(200);
+  });
+
+  it("refuses an expired code, even the right one", async () => {
+    const enrolled = await enrolledAdmin();
+    const code = await harness.newCode(enrolled.email);
+    await db
+      .update(adminDeviceCodes)
+      .set({ expiresAt: new Date(Date.now() - 1000) })
+      .where(eq(adminDeviceCodes.adminId, enrolled.adminId));
+    expect(codeOf((await harness.verify(enrolled.email, code).expect(400)).body)).toBe(
+      "device_code_failed",
+    );
+  });
+
+  it("refuses a code used once already", async () => {
+    const enrolled = await enrolledAdmin();
+    const code = await harness.newCode(enrolled.email);
+    await harness.verify(enrolled.email, code).expect(200);
+    await harness.verify(enrolled.email, code).expect(400);
+  });
+
+  it("refuses the right code after 5 wrong attempts", async () => {
+    const enrolled = await enrolledAdmin();
+    const code = await harness.newCode(enrolled.email);
+    const wrong = code === "000000" ? "000001" : "000000";
+    for (let attempt = 0; attempt < 5; attempt += 1) {
+      await harness.verify(enrolled.email, wrong).expect(400);
+    }
+    await harness.verify(enrolled.email, code).expect(400);
+    expect((await deviceCodeRow(enrolled.adminId))?.attempts).toBe(5);
+  });
+
+  it("makes exactly 5 comparisons when many wrong attempts arrive at once", async () => {
+    const enrolled = await enrolledAdmin();
+    const code = await harness.newCode(enrolled.email);
+    const wrong = code === "000000" ? "000001" : "000000";
+    const warn = vi.spyOn(Logger.prototype, "warn");
+
+    const responses = await Promise.all(
+      Array.from({ length: 25 }, () => harness.verify(enrolled.email, wrong)),
+    );
+    expect(responses.map((response) => response.status)).toEqual(Array(25).fill(400));
+    expect((await deviceCodeRow(enrolled.adminId))?.attempts).toBe(5);
+    const reasons = warn.mock.calls.map(([message]) => String(message));
+    const adminTag = `admin=${enrolled.adminId}`;
+    const compared = reasons.filter((m) => m.includes("reason=code_wrong") && m.includes(adminTag));
+    const refused = reasons.filter(
+      (m) => m.includes("reason=code_attempts_exhausted") && m.includes(adminTag),
+    );
+    expect(compared).toHaveLength(5);
+    expect(refused).toHaveLength(20);
+
+    await harness.verify(enrolled.email, code).expect(400);
+  });
+
+  it("invalidates the previous code when a new one is requested", async () => {
+    const enrolled = await enrolledAdmin();
+    const first = await harness.newCode(enrolled.email);
+    const second = await harness.newCode(enrolled.email);
+    if (first !== second) await harness.verify(enrolled.email, first).expect(400);
+    await harness.verify(enrolled.email, second).expect(200);
+  });
+
+  it("invalidates a pending ticket when a new code is requested", async () => {
+    const enrolled = await enrolledAdmin();
+    const { ticket, options } = await harness.ticketFor(enrolled.email);
+    await harness.requestCode(enrolled.email);
+    const credential = new VirtualAuthenticator({ origin: ADMIN_ORIGIN }).register(options);
+    await harness.post("/device-code/enrol", { ticket, credential, label: "Laptop" }).expect(400);
+  });
+
+  it("never signs in with a ticket alone: tampered, reused or expired tickets fail", async () => {
+    const enrolled = await enrolledAdmin();
+    const { ticket, options } = await harness.ticketFor(enrolled.email);
+    const authenticator = new VirtualAuthenticator({ origin: ADMIN_ORIGIN });
+    const credential = authenticator.register(options);
+
+    const [id = "", secret = ""] = ticket.split(".");
+    const tampered = `${id}.${secret.slice(0, -1)}${secret.endsWith("A") ? "B" : "A"}`;
+    const refused = await harness
+      .post("/device-code/enrol", { ticket: tampered, credential, label: "Laptop" })
+      .expect(400);
+    expect(codeOf(refused.body)).toBe("enrolment_failed");
+    expect(setCookies(refused.headers)).toEqual([]);
+
+    await harness.post("/device-code/enrol", { ticket, credential, label: "Laptop" }).expect(200);
+    // Used: the row is gone, and a second passkey cannot ride on the same ticket.
+    const again = new VirtualAuthenticator({ origin: ADMIN_ORIGIN }).register(options);
+    await harness
+      .post("/device-code/enrol", { ticket, credential: again, label: "Other" })
+      .expect(400);
+
+    const next = await harness.ticketFor(enrolled.email);
+    await db
+      .update(adminDeviceCodes)
+      .set({ ticketExpiresAt: new Date(Date.now() - 1000) })
+      .where(eq(adminDeviceCodes.adminId, enrolled.adminId));
+    const late = new VirtualAuthenticator({ origin: ADMIN_ORIGIN }).register(next.options);
+    await harness
+      .post("/device-code/enrol", { ticket: next.ticket, credential: late, label: "Late" })
+      .expect(400);
+  });
+
+  it("refuses a passkey that answers another ceremony's challenge", async () => {
+    const enrolled = await enrolledAdmin();
+    const { ticket } = await harness.ticketFor(enrolled.email);
+    await harness.client.stepUp(enrolled.authenticator, enrolled.cookie);
+    const sessionOptions = (
+      await harness.client
+        .post("/passkeys/registration/options", undefined, enrolled.cookie)
+        .expect(200)
+    ).body as PasskeyCreationOptions;
+    const credential = new VirtualAuthenticator({ origin: ADMIN_ORIGIN }).register(sessionOptions);
+    await harness.post("/device-code/enrol", { ticket, credential, label: "Laptop" }).expect(400);
+  });
+
+  it("logs a failed e-mail, gives the slot back and leaves no unhandled rejection", async () => {
+    const enrolled = await enrolledAdmin();
+    const error = vi.spyOn(Logger.prototype, "error").mockImplementation(() => undefined);
+    const unhandled = vi.fn();
+    process.on("unhandledRejection", unhandled);
+    try {
+      harness.mail.failNext = 1;
+      await harness.post("/device-code", { email: enrolled.email }).expect(202);
+      await harness.idle();
+      expect(error).toHaveBeenCalledWith("device code request failed", expect.any(String));
+      expect(unhandled).not.toHaveBeenCalled();
+    } finally {
+      process.off("unhandledRejection", unhandled);
+    }
+  });
+});
+
+describe("rate limits on codes and outgoing mail", () => {
+  it("sends at most 3 codes per address in 15 minutes and keeps the last one valid", async () => {
+    const harness = new DeviceCodeApp({ adminMailLimits: undefined });
+    await harness.start();
+    try {
+      const email = fakeEmail();
+      await createAdmin(db, { email, displayName: "Test Admin" });
+      for (let request = 0; request < 4; request += 1) await harness.requestCode(email);
+      const codes = harness.mail.to(email);
+      expect(codes).toHaveLength(3);
+      // The fourth request changed nothing: the third code still works.
+      await harness.verify(email, codeIn(codes[2])).expect(200);
+    } finally {
+      await harness.close();
+    }
+  });
+
+  it("counts only mails actually sent: unknown addresses and failures do not use the limits", async () => {
+    const harness = new DeviceCodeApp({
+      adminMailLimits: {
+        codesPerAddress: { limit: 1, windowMs: 60_000 },
+        overall: { limit: 2, windowMs: 60_000 },
+      },
+    });
+    await harness.start();
+    vi.spyOn(Logger.prototype, "error").mockImplementation(() => undefined);
+    try {
+      for (let request = 0; request < 5; request += 1) await harness.requestCode(fakeEmail());
+      const emails = [fakeEmail(), fakeEmail(), fakeEmail()];
+      for (const email of emails) await createAdmin(db, { email, displayName: "Test Admin" });
+
+      // A failed send gives both slots back.
+      harness.mail.failNext = 1;
+      await harness.requestCode(emails[0] ?? "");
+      expect(harness.mail.sent).toHaveLength(0);
+
+      for (const email of emails) await harness.requestCode(email);
+      expect(harness.mail.sent.map((message) => message.to)).toEqual(emails.slice(0, 2));
+
+      // A security notification is sent even over the overall limit.
+      const { ticket, options } = (
+        await harness
+          .verify(emails[0] ?? "", codeIn(harness.mail.to(emails[0] ?? "")[0]))
+          .expect(200)
+      ).body as AdminDeviceCodeVerifyResponse;
+      const credential = new VirtualAuthenticator({ origin: ADMIN_ORIGIN }).register(options);
+      await harness.post("/device-code/enrol", { ticket, credential, label: "Phone" }).expect(200);
+      await harness.idle();
+      expect(subjects(harness.mail, emails[0] ?? "")).toEqual([
+        "KnopaGift: код для нового пристрою",
+        "KnopaGift: використано код для нового пристрою",
+        "KnopaGift: додано новий ключ доступу",
+      ]);
+    } finally {
+      await harness.close();
+    }
+  });
+
+  it("limits code requests and verifications per e-mail address", async () => {
+    const harness = new DeviceCodeApp({
+      adminAuthRateLimits: {
+        ip: { limit: 100, ttlMs: 60_000 },
+        account: { limit: 2, ttlMs: 60_000 },
+      },
+    });
+    await harness.start();
+    try {
+      const email = fakeEmail();
+      await harness.post("/device-code", { email }).expect(202);
+      await harness.post("/device-code", { email: ` ${email.toUpperCase()} ` }).expect(202);
+      const limited = await harness.post("/device-code", { email }).expect(429);
+      expect(codeOf(limited.body)).toBe("rate_limited");
+      await harness.post("/device-code", { email: fakeEmail() }).expect(202);
+
+      await harness.verify(email, "123456").expect(400);
+      await harness.verify(email, "123456").expect(400);
+      await harness.verify(email, "123456").expect(429);
+      await harness.idle();
+    } finally {
+      await harness.close();
+    }
+  });
+});

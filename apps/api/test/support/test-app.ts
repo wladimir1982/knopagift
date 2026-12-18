@@ -3,13 +3,17 @@ import type { INestApplication } from "@nestjs/common";
 import type { NestExpressApplication } from "@nestjs/platform-express";
 import { Test } from "@nestjs/testing";
 import type { App } from "supertest/types";
-import type { AdminAuthRateLimits } from "../../src/admin-auth/admin-auth.options";
+import type { AdminAuthRateLimits, AdminMailLimits } from "../../src/admin-auth/admin-auth.options";
 import { AppModule } from "../../src/app.module";
 import { loadConfig } from "../../src/config";
 import { APP_OPTIONS, configureApp } from "../../src/configure-app";
+import type { MailSender } from "../../src/mail/mail-sender";
 
 export interface TestAppOptions {
   adminAuthRateLimits?: AdminAuthRateLimits;
+  adminMailLimits?: AdminMailLimits;
+  /** Records mail instead of writing it to the log. */
+  mailSender?: MailSender;
   /** Keep Nest's logger (security events), e.g. to assert on what is logged. */
   logger?: boolean;
 }
@@ -32,6 +36,8 @@ export async function createTestApp(
         ...(options.adminAuthRateLimits
           ? { adminAuthRateLimits: options.adminAuthRateLimits }
           : {}),
+        ...(options.adminMailLimits ? { adminMailLimits: options.adminMailLimits } : {}),
+        ...(options.mailSender ? { mailSender: options.mailSender } : {}),
       }),
     ],
   }).compile();
@@ -43,6 +49,12 @@ export async function createTestApp(
   await app.init();
   return app;
 }
+
+/** Mail limits that tests sending many codes never reach. */
+export const RELAXED_MAIL_LIMITS: AdminMailLimits = {
+  codesPerAddress: { limit: 10_000, windowMs: 60_000 },
+  overall: { limit: 10_000, windowMs: 60_000 },
+};
 
 /** Nest types the HTTP server as any; supertest needs its App type. */
 export function server(app: INestApplication): App {
