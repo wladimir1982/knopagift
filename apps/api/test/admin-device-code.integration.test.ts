@@ -12,7 +12,12 @@ import { eq } from "drizzle-orm";
 import { Pool } from "pg";
 import request from "supertest";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-import { hashDeviceCode } from "../src/admin-auth/device-codes";
+import {
+  DeviceCodesLockedError,
+  hashDeviceCode,
+  issueDeviceCode,
+  recordExhaustedCode,
+} from "../src/admin-auth/device-codes";
 import { createAdmin } from "../src/admin-auth/enrolment";
 import { parseAdminCommand, runAdminCommand } from "../src/cli/admin-cli";
 import { BackgroundTasks } from "../src/background/background-tasks";
@@ -594,6 +599,43 @@ describe("lockout after repeated exhausted codes", () => {
     expect(rows).toHaveLength(1);
   });
 
+  it("refuses to issue a code under the lock once a lockout is recorded", async () => {
+    const admin = await newAdmin();
+    for (let code = 0; code < 3; code += 1) await exhaustCode(admin.email);
+    // Past the cheap first check, e.g. a request that read the lockout before it was committed.
+    const hash = hashDeviceCode(DEV_ADMIN_CODE_SECRET, admin.id, "123456");
+    await expect(issueDeviceCode(db, admin.id, hash, new Date())).rejects.toBeInstanceOf(
+      DeviceCodesLockedError,
+    );
+    expect(await deviceCodeRow(admin.id)).toBeUndefined();
+  });
+
+  it("deletes the live code when a lockout starts", async () => {
+    const admin = await newAdmin();
+    await exhaustCode(admin.email);
+    await exhaustCode(admin.email);
+    // A code issued just before the third exhaustion is recorded.
+    const code = await harness.newCode(admin.email);
+    expect(await recordExhaustedCode(db, admin.id, new Date())).not.toBeNull();
+    expect(await deviceCodeRow(admin.id)).toBeUndefined();
+    await harness.verify(admin.email, code).expect(400);
+  });
+
+  it("prunes exhausted codes that left the window", async () => {
+    const admin = await newAdmin();
+    await exhaustCode(admin.email);
+    await db
+      .update(adminDeviceCodeExhaustions)
+      .set({ exhaustedAt: new Date(Date.now() - 24 * 60 * 60_000 - 1000) })
+      .where(eq(adminDeviceCodeExhaustions.adminId, admin.id));
+    await exhaustCode(admin.email);
+    const rows = await db
+      .select()
+      .from(adminDeviceCodeExhaustions)
+      .where(eq(adminDeviceCodeExhaustions.adminId, admin.id));
+    expect(rows).toHaveLength(1);
+  });
+
   it("never blocks an enrolment link from the CLI", async () => {
     const admin = await newAdmin();
     for (let code = 0; code < 3; code += 1) await exhaustCode(admin.email);
@@ -667,6 +709,26 @@ describe("new registration options for a ticket", () => {
     expect(codeOf(refused.body)).toBe("enrolment_failed");
   });
 
+  it("allows exactly 5 of many concurrent options calls, and keeps one challenge", async () => {
+    const { ticket, adminId } = await ticketForNewAdmin();
+    const responses = await Promise.all(
+      Array.from({ length: 10 }, () => harness.post("/device-code/options", { ticket })),
+    );
+    const granted = responses.filter((response) => response.status === 200);
+    expect(granted).toHaveLength(5);
+    expect(responses.filter((response) => response.status === 400)).toHaveLength(5);
+    const remaining = await challengesOf(adminId);
+    expect(remaining).toHaveLength(1);
+    const last = granted
+      .map((response) => response.body as PasskeyCreationOptions)
+      .find((options) => options.challenge === remaining[0]);
+    expect(last).toBeDefined();
+    const credential = new VirtualAuthenticator({ origin: ADMIN_ORIGIN }).register(
+      last as PasskeyCreationOptions,
+    );
+    await harness.post("/device-code/enrol", { ticket, credential, label: "Phone" }).expect(200);
+  });
+
   it("never extends the ticket: it still expires 10 minutes after its issue", async () => {
     const { ticket, ticketExpiresAt, adminId } = await ticketForNewAdmin();
     await options(ticket);
@@ -689,6 +751,27 @@ describe("new registration options for a ticket", () => {
     const credential = new VirtualAuthenticator({ origin: ADMIN_ORIGIN }).register(first);
     await harness.post("/device-code/enrol", { ticket, credential, label: "Phone" }).expect(200);
     await harness.post("/device-code/options", { ticket }).expect(400);
+  });
+
+  it("is limited per ticket", async () => {
+    const limited = new DeviceCodeApp({
+      adminAuthRateLimits: {
+        ip: { limit: 100, ttlMs: 60_000 },
+        account: { limit: 2, ttlMs: 60_000 },
+      },
+    });
+    await limited.start();
+    try {
+      const ticket = (id: string) => `${id}.AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA`;
+      const first = ticket("00000000-0000-7000-8000-000000000001");
+      await limited.post("/device-code/options", { ticket: first }).expect(400);
+      await limited.post("/device-code/options", { ticket: first }).expect(400);
+      await limited.post("/device-code/options", { ticket: first }).expect(429);
+      const other = ticket("00000000-0000-7000-8000-000000000002");
+      await limited.post("/device-code/options", { ticket: other }).expect(400);
+    } finally {
+      await limited.close();
+    }
   });
 
   it("is limited per IP address", async () => {
