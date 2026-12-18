@@ -1,0 +1,63 @@
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { createFileRoute, useRouter } from "@tanstack/react-router";
+import { adminAuthSignOut, adminAuthSignOutEverywhere } from "../../api";
+import { errorMessage } from "../../auth/errors";
+import { endSession } from "../../auth/session";
+import { ErrorMessage } from "../../components/messages";
+import { PageTitle } from "../../components/page-title";
+import { PasskeySettings } from "../../components/passkey-settings";
+import { PendingButton } from "../../components/pending-button";
+import { format } from "../../i18n/format";
+import { messages } from "../../i18n/messages";
+
+export const Route = createFileRoute("/_authenticated/settings/security")({
+  component: SecurityPage,
+});
+
+function SecurityPage() {
+  const { admin } = Route.useRouteContext({ select: (context) => context.me });
+  const queryClient = useQueryClient();
+  const router = useRouter();
+
+  const onSuccess = () => endSession({ queryClient, router });
+  const signOut = useMutation({ mutationFn: () => adminAuthSignOut(), onSuccess });
+  const signOutEverywhere = useMutation({
+    mutationFn: () => adminAuthSignOutEverywhere(),
+    onSuccess,
+  });
+  const pending = signOut.isPending || signOutEverywhere.isPending;
+  const error = signOut.error ?? signOutEverywhere.error;
+
+  return (
+    <>
+      <PageTitle>{messages.security.title}</PageTitle>
+      <p>{format(messages.security.account, { name: admin.displayName, email: admin.email })}</p>
+
+      <PasskeySettings
+        signingOut={pending}
+        onSignOutEverywhere={() => signOutEverywhere.mutate()}
+      />
+
+      <section aria-labelledby="sessions-title">
+        <h2 id="sessions-title">{messages.security.sessionsTitle}</h2>
+        {error && <ErrorMessage>{errorMessage(error)}</ErrorMessage>}
+        <div className="actions">
+          <PendingButton pending={pending} onClick={() => signOut.mutate()}>
+            {messages.security.signOut}
+          </PendingButton>
+          <PendingButton
+            variant="secondary"
+            pending={pending}
+            aria-describedby="sign-out-everywhere-hint"
+            onClick={() => signOutEverywhere.mutate()}
+          >
+            {messages.security.signOutEverywhere}
+          </PendingButton>
+        </div>
+        <p id="sign-out-everywhere-hint" className="hint">
+          {messages.security.signOutEverywhereHint}
+        </p>
+      </section>
+    </>
+  );
+}

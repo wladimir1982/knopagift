@@ -1,0 +1,313 @@
+import { zodResolver } from "@hookform/resolvers/zod";
+import { RenameAdminPasskeyRequestSchema } from "@knopagift/contracts";
+import { Button } from "@knopagift/ui";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useRef, useState } from "react";
+import { useForm } from "react-hook-form";
+import {
+  adminPasskeysRegister,
+  adminPasskeysRegistrationOptions,
+  adminPasskeysRemove,
+  adminPasskeysRename,
+  getAdminPasskeysListQueryKey,
+  useAdminPasskeysList,
+  type PasskeyDtoOutput,
+  type PasskeyListResponseDtoOutput,
+} from "../api";
+import { errorMessage } from "../auth/errors";
+import { createPasskey } from "../auth/passkeys";
+import { withStepUp } from "../auth/step-up";
+import { format, formatDateTime } from "../i18n/format";
+import { messages } from "../i18n/messages";
+import { ErrorMessage, StatusMessage } from "./messages";
+import { PasskeyForm } from "./passkey-form";
+import { PendingButton } from "./pending-button";
+import { TextField } from "./text-field";
+
+interface SignOutEverywhereProps {
+  signingOut: boolean;
+  onSignOutEverywhere: () => void;
+}
+
+/** What is open in the passkey section: at most one thing, so a phone screen stays short. */
+type Open = { name: "add" } | { name: "rename" | "remove"; id: string } | null;
+
+/** The admin's passkeys: list, rename, remove and add (ADR-0006). */
+export function PasskeySettings({ signingOut, onSignOutEverywhere }: SignOutEverywhereProps) {
+  const queryClient = useQueryClient();
+  const passkeys = useAdminPasskeysList();
+  const [open, setOpen] = useState<Open>(null);
+  const [status, setStatus] = useState<string>();
+  const [removedLabel, setRemovedLabel] = useState<string>();
+  const heading = useRef<HTMLHeadingElement>(null);
+
+  function show(next: Open) {
+    setStatus(undefined);
+    setRemovedLabel(undefined);
+    setOpen(next);
+  }
+
+  /** Closes the open form, whose focused button disappears: the focus goes to the section. */
+  function close(nextStatus?: string) {
+    setOpen(null);
+    setStatus(nextStatus);
+    heading.current?.focus();
+  }
+
+  /** Shows a change the API has confirmed at once, then reloads the list (a step-up changes it too). */
+  function update(change: (items: PasskeyDtoOutput[]) => PasskeyDtoOutput[]) {
+    const queryKey = getAdminPasskeysListQueryKey();
+    queryClient.setQueryData<PasskeyListResponseDtoOutput>(
+      queryKey,
+      (list) => list && { items: change(list.items) },
+    );
+    void queryClient.invalidateQueries({ queryKey });
+  }
+
+  const items = passkeys.data?.items;
+
+  return (
+    <section aria-labelledby="passkeys-title">
+      <h2 id="passkeys-title" ref={heading} tabIndex={-1}>
+        {messages.security.passkeysTitle}
+      </h2>
+      <p>{messages.security.passkeysIntro}</p>
+      <StatusMessage>{passkeys.isPending ? messages.common.loading : status}</StatusMessage>
+
+      {removedLabel !== undefined && (
+        <RemovedNotice
+          label={removedLabel}
+          signingOut={signingOut}
+          onSignOutEverywhere={onSignOutEverywhere}
+          onDismiss={() => {
+            setRemovedLabel(undefined);
+            heading.current?.focus();
+          }}
+        />
+      )}
+
+      {passkeys.isLoadingError && (
+        <>
+          <ErrorMessage>{errorMessage(passkeys.error)}</ErrorMessage>
+          <PendingButton pending={passkeys.isFetching} onClick={() => void passkeys.refetch()}>
+            {messages.common.retry}
+          </PendingButton>
+        </>
+      )}
+
+      {items && (
+        <ul className="passkeys">
+          {items.map((passkey) => (
+            <li key={passkey.id}>
+              <h3>{passkey.label}</h3>
+              <dl>
+                <dt>{messages.security.created}</dt>
+                <dd>{formatDateTime(passkey.createdAt)}</dd>
+                <dt>{messages.security.lastUsed}</dt>
+                <dd>
+                  {passkey.lastUsedAt
+                    ? formatDateTime(passkey.lastUsedAt)
+                    : messages.security.neverUsed}
+                </dd>
+              </dl>
+              {open?.name === "rename" && open.id === passkey.id ? (
+                <RenameForm
+                  passkey={passkey}
+                  onCancel={() => close()}
+                  onRenamed={(renamed) => {
+                    close(format(messages.security.renamed, { label: renamed.label }));
+                    update((all) => all.map((item) => (item.id === renamed.id ? renamed : item)));
+                  }}
+                />
+              ) : open?.name === "remove" && open.id === passkey.id ? (
+                <RemoveConfirmation
+                  passkey={passkey}
+                  onCancel={() => close()}
+                  onRemoved={() => {
+                    setOpen(null);
+                    setRemovedLabel(passkey.label);
+                    update((all) => all.filter((item) => item.id !== passkey.id));
+                  }}
+                />
+              ) : (
+                <div className="actions">
+                  <Button
+                    variant="secondary"
+                    aria-label={format(messages.security.renameLabel, { label: passkey.label })}
+                    onClick={() => show({ name: "rename", id: passkey.id })}
+                  >
+                    {messages.security.rename}
+                  </Button>
+                  {items.length > 1 && (
+                    <Button
+                      variant="secondary"
+                      aria-label={format(messages.security.removeLabel, { label: passkey.label })}
+                      onClick={() => show({ name: "remove", id: passkey.id })}
+                    >
+                      {messages.security.remove}
+                    </Button>
+                  )}
+                </div>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+      {items?.length === 1 && <p className="hint">{messages.security.lastPasskey}</p>}
+
+      {open?.name === "add" ? (
+        <AddPasskey
+          onCancel={() => close()}
+          onAdded={(added) => {
+            close(format(messages.security.added, { label: added.label }));
+            update((all) => [...all, added]);
+          }}
+        />
+      ) : (
+        <Button onClick={() => show({ name: "add" })}>{messages.security.add}</Button>
+      )}
+    </section>
+  );
+}
+
+function RenameForm({
+  passkey,
+  onCancel,
+  onRenamed,
+}: {
+  passkey: PasskeyDtoOutput;
+  onCancel: () => void;
+  onRenamed: (passkey: PasskeyDtoOutput) => void;
+}) {
+  const form = useForm({
+    resolver: zodResolver(RenameAdminPasskeyRequestSchema),
+    defaultValues: { label: passkey.label },
+  });
+  const rename = useMutation({
+    mutationFn: (label: string) => adminPasskeysRename(passkey.id, { label }),
+    onSuccess: onRenamed,
+  });
+  const { setFocus } = form;
+  useEffect(() => setFocus("label", { shouldSelect: true }), [setFocus]);
+
+  return (
+    <form
+      noValidate
+      onSubmit={(event) => void form.handleSubmit((v) => rename.mutate(v.label))(event)}
+    >
+      <TextField
+        {...form.register("label")}
+        label={messages.passkeyForm.label}
+        error={form.formState.errors.label && messages.passkeyForm.labelInvalid}
+        autoComplete="off"
+      />
+      {rename.isError && <ErrorMessage>{errorMessage(rename.error)}</ErrorMessage>}
+      <div className="actions">
+        <PendingButton type="submit" pending={rename.isPending}>
+          {messages.common.save}
+        </PendingButton>
+        <Button variant="secondary" onClick={onCancel}>
+          {messages.common.cancel}
+        </Button>
+      </div>
+    </form>
+  );
+}
+
+function RemoveConfirmation({
+  passkey,
+  onCancel,
+  onRemoved,
+}: {
+  passkey: PasskeyDtoOutput;
+  onCancel: () => void;
+  onRemoved: () => void;
+}) {
+  const question = useRef<HTMLParagraphElement>(null);
+  useEffect(() => question.current?.focus(), []);
+  const remove = useMutation({
+    mutationFn: () => withStepUp(() => adminPasskeysRemove(passkey.id)),
+    onSuccess: onRemoved,
+  });
+
+  return (
+    <div>
+      <p ref={question} tabIndex={-1}>
+        {format(messages.security.removeQuestion, { label: passkey.label })}
+      </p>
+      {remove.isError && <ErrorMessage>{errorMessage(remove.error)}</ErrorMessage>}
+      <StatusMessage>{remove.isPending ? messages.passkeyPrompt.waiting : undefined}</StatusMessage>
+      <div className="actions">
+        <PendingButton pending={remove.isPending} onClick={() => remove.mutate()}>
+          {messages.security.removeConfirm}
+        </PendingButton>
+        <Button variant="secondary" onClick={onCancel}>
+          {messages.common.cancel}
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+/** Removing a passkey leaves the sessions opened with it: offers to end them (ADR-0006). */
+function RemovedNotice({
+  label,
+  signingOut,
+  onSignOutEverywhere,
+  onDismiss,
+}: SignOutEverywhereProps & { label: string; onDismiss: () => void }) {
+  const title = useRef<HTMLHeadingElement>(null);
+  useEffect(() => title.current?.focus(), []);
+  return (
+    <div className="notice">
+      <h3 ref={title} tabIndex={-1}>
+        {format(messages.security.removedTitle, { label })}
+      </h3>
+      <p>{messages.security.removedOffer}</p>
+      <div className="actions">
+        <PendingButton pending={signingOut} onClick={onSignOutEverywhere}>
+          {messages.security.signOutEverywhere}
+        </PendingButton>
+        <Button variant="secondary" onClick={onDismiss}>
+          {messages.security.notNow}
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+function AddPasskey({
+  onCancel,
+  onAdded,
+}: {
+  onCancel: () => void;
+  onAdded: (passkey: PasskeyDtoOutput) => void;
+}) {
+  const title = useRef<HTMLHeadingElement>(null);
+  useEffect(() => title.current?.focus(), []);
+  const add = useMutation({
+    mutationFn: async (label: string) => {
+      const options = await withStepUp(() => adminPasskeysRegistrationOptions());
+      return adminPasskeysRegister({ credential: await createPasskey(options), label });
+    },
+    onSuccess: onAdded,
+  });
+
+  return (
+    <div>
+      <h3 ref={title} tabIndex={-1}>
+        {messages.security.addTitle}
+      </h3>
+      <p>{messages.security.addIntro}</p>
+      <PasskeyForm
+        pending={add.isPending}
+        onSubmit={(label) => add.mutate(label)}
+        error={add.isError && <ErrorMessage>{errorMessage(add.error)}</ErrorMessage>}
+      >
+        <Button variant="secondary" onClick={onCancel}>
+          {messages.common.cancel}
+        </Button>
+      </PasskeyForm>
+    </div>
+  );
+}

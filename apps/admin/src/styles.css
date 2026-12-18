@@ -1,4 +1,4 @@
-/* Placeholder styles until design tokens arrive from @knopagift/ui. Mobile first. */
+/* Placeholder styles until the design tokens (ADR-0012). Mobile first, from 360 px. */
 *,
 *::before,
 *::after {
@@ -15,10 +15,95 @@ body {
   max-width: 40rem;
   margin: 0 auto;
   padding: 1rem;
+  /* Labels and e-mail addresses are typed by people: long ones wrap instead of scrolling. */
+  overflow-wrap: anywhere;
 }
 
-button {
+/* At least 44 px high, so every control is easy to tap. */
+button,
+input {
   min-height: 2.75rem;
   padding: 0.5rem 1rem;
   font: inherit;
+}
+
+button[aria-disabled="true"] {
+  opacity: 0.6;
+}
+
+nav,
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+nav a,
+.actions a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+}
+
+nav a[aria-current="page"] {
+  font-weight: 600;
+}
+
+/* Headings and messages take the focus only from code, when the page or the step changes. */
+[tabindex="-1"]:focus {
+  outline: none;
+}
+
+.field {
+  margin-block: 1rem;
+}
+
+.field label {
+  display: block;
+  font-weight: 600;
+}
+
+.field input {
+  width: 100%;
+}
+
+.hint {
+  margin-block: 0.25rem 0.5rem;
+  color: #555;
+}
+
+.error {
+  color: #b00020;
+}
+
+.status:empty {
+  margin: 0;
+}
+
+.passkeys {
+  padding: 0;
+  list-style: none;
+}
+
+.passkeys > li,
+.notice {
+  margin-block: 1rem;
+  padding: 1rem;
+  border: 1px solid #ccc;
+}
+
+.passkeys h3,
+.notice h3 {
+  margin: 0;
+}
+
+.passkeys dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0 0.75rem;
+}
+
+.passkeys dd {
+  margin: 0;
 }
