@@ -14,12 +14,15 @@ import request from "supertest";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { hashDeviceCode } from "../src/admin-auth/device-codes";
 import { createAdmin } from "../src/admin-auth/enrolment";
+import { parseAdminCommand, runAdminCommand } from "../src/cli/admin-cli";
 import { BackgroundTasks } from "../src/background/background-tasks";
 import { DEV_ADMIN_CODE_SECRET } from "../src/config";
 import { createDatabase } from "../src/db/database";
 import type { Database } from "../src/db/database.tokens";
 import {
+  adminDeviceCodeExhaustions,
   adminDeviceCodes,
+  admins,
   adminPasskeys,
   adminSessions,
   adminWebauthnChallenges,
@@ -464,6 +467,246 @@ describe("device enrolment with an e-mail code", () => {
       expect(unhandled).not.toHaveBeenCalled();
     } finally {
       process.off("unhandledRejection", unhandled);
+    }
+  });
+});
+
+describe("lockout after repeated exhausted codes", () => {
+  const harness = new DeviceCodeApp();
+  const LOCKED_SUBJECT = "KnopaGift: коди для нового пристрою заблоковано на добу";
+  const CODE_SUBJECT = "KnopaGift: код для нового пристрою";
+
+  beforeAll(async () => {
+    await harness.start();
+  });
+
+  afterAll(async () => {
+    await harness.close();
+  });
+
+  async function newAdmin(): Promise<{ id: string; email: string }> {
+    const email = fakeEmail();
+    const admin = await createAdmin(db, { email, displayName: "Test Admin" });
+    return { id: admin.id, email };
+  }
+
+  /** Requests a code and enters a wrong one until its attempts run out. */
+  async function exhaustCode(email: string): Promise<void> {
+    const code = await harness.newCode(email);
+    const wrong = code === "000000" ? "000001" : "000000";
+    for (let attempt = 0; attempt < 5; attempt += 1) {
+      await harness.verify(email, wrong).expect(400);
+    }
+    await harness.idle();
+  }
+
+  async function lockedUntil(adminId: string): Promise<Date | null> {
+    const [row] = await db
+      .select({ lockedUntil: admins.deviceCodesLockedUntil })
+      .from(admins)
+      .where(eq(admins.id, adminId));
+    return row?.lockedUntil ?? null;
+  }
+
+  function count(email: string, subject: string): number {
+    return subjects(harness.mail, email).filter((value) => value === subject).length;
+  }
+
+  it("blocks new codes for 24 hours at the third exhausted code and warns once", async () => {
+    const admin = await newAdmin();
+    await exhaustCode(admin.email);
+    await exhaustCode(admin.email);
+    expect(await lockedUntil(admin.id)).toBeNull();
+    expect(count(admin.email, LOCKED_SUBJECT)).toBe(0);
+
+    const before = Date.now();
+    await exhaustCode(admin.email);
+    const until = await lockedUntil(admin.id);
+    expect(until?.getTime()).toBeGreaterThanOrEqual(before + 24 * 60 * 60_000 - 1000);
+    expect(until?.getTime()).toBeLessThanOrEqual(Date.now() + 24 * 60 * 60_000);
+    expect(count(admin.email, LOCKED_SUBJECT)).toBe(1);
+    const warning = harness.mail
+      .to(admin.email)
+      .find((message) => message.subject === LOCKED_SUBJECT);
+    expect(warning?.text).toContain("за варшавським часом");
+    expect(warning?.text).toContain("попросіть іншого адміністратора");
+
+    // More wrong attempts on the dead code never send another warning.
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      await harness.verify(admin.email, "123456").expect(400);
+    }
+    await harness.idle();
+    expect(count(admin.email, LOCKED_SUBJECT)).toBe(1);
+  });
+
+  it("answers 202 while blocked but sends no code, so the lockout is invisible", async () => {
+    const admin = await newAdmin();
+    for (let code = 0; code < 3; code += 1) await exhaustCode(admin.email);
+    const codesBefore = count(admin.email, CODE_SUBJECT);
+
+    const blocked = await harness.post("/device-code", { email: admin.email }).expect(202);
+    const unknown = await harness.post("/device-code", { email: fakeEmail() }).expect(202);
+    expect(blocked.text).toBe(unknown.text);
+    await harness.idle();
+    expect(count(admin.email, CODE_SUBJECT)).toBe(codesBefore);
+    expect(count(admin.email, LOCKED_SUBJECT)).toBe(1);
+  });
+
+  it("sends codes again once the lockout has ended", async () => {
+    const admin = await newAdmin();
+    for (let code = 0; code < 3; code += 1) await exhaustCode(admin.email);
+    await db
+      .update(admins)
+      .set({ deviceCodesLockedUntil: new Date(Date.now() - 1000) })
+      .where(eq(admins.id, admin.id));
+    // The three exhausted codes are 24 hours old by the time a lockout ends.
+    await db
+      .update(adminDeviceCodeExhaustions)
+      .set({ exhaustedAt: new Date(Date.now() - 24 * 60 * 60_000 - 1000) })
+      .where(eq(adminDeviceCodeExhaustions.adminId, admin.id));
+    const code = await harness.newCode(admin.email);
+    await harness.verify(admin.email, code).expect(200);
+  });
+
+  it("counts only codes exhausted within the last 24 hours", async () => {
+    const admin = await newAdmin();
+    await exhaustCode(admin.email);
+    await exhaustCode(admin.email);
+    await db
+      .update(adminDeviceCodeExhaustions)
+      .set({ exhaustedAt: new Date(Date.now() - 24 * 60 * 60_000 - 1000) })
+      .where(eq(adminDeviceCodeExhaustions.adminId, admin.id));
+    await exhaustCode(admin.email);
+    expect(await lockedUntil(admin.id)).toBeNull();
+    expect(count(admin.email, LOCKED_SUBJECT)).toBe(0);
+  });
+
+  it("counts a code once however many wrong attempts arrive at once", async () => {
+    const admin = await newAdmin();
+    const code = await harness.newCode(admin.email);
+    const wrong = code === "000000" ? "000001" : "000000";
+    await Promise.all(Array.from({ length: 15 }, () => harness.verify(admin.email, wrong)));
+    await harness.idle();
+    const rows = await db
+      .select()
+      .from(adminDeviceCodeExhaustions)
+      .where(eq(adminDeviceCodeExhaustions.adminId, admin.id));
+    expect(rows).toHaveLength(1);
+  });
+
+  it("never blocks an enrolment link from the CLI", async () => {
+    const admin = await newAdmin();
+    for (let code = 0; code < 3; code += 1) await exhaustCode(admin.email);
+    expect(await lockedUntil(admin.id)).not.toBeNull();
+
+    const result = await runAdminCommand(db, parseAdminCommand(["enrol", "--email", admin.email]), {
+      adminOrigin: ADMIN_ORIGIN,
+      now: new Date(),
+    });
+    const token = result.link.split("#token=")[1] ?? "";
+    const credential = new VirtualAuthenticator({ origin: ADMIN_ORIGIN }).register(
+      await harness.client.enrolmentOptions(token),
+    );
+    const response = await harness.client
+      .post("/enrolment/verify", { token, credential, label: "Phone" })
+      .expect(200);
+    expect((response.body as AdminMeResponse).admin.id).toBe(admin.id);
+  });
+});
+
+describe("new registration options for a ticket", () => {
+  const harness = new DeviceCodeApp();
+
+  beforeAll(async () => {
+    await harness.start();
+  });
+
+  afterAll(async () => {
+    await harness.close();
+  });
+
+  async function ticketForNewAdmin(): Promise<AdminDeviceCodeVerifyResponse & { adminId: string }> {
+    const email = fakeEmail();
+    const admin = await createAdmin(db, { email, displayName: "Test Admin" });
+    return { ...(await harness.ticketFor(email)), adminId: admin.id };
+  }
+
+  async function options(ticket: string): Promise<PasskeyCreationOptions> {
+    const response = await harness.post("/device-code/options", { ticket }).expect(200);
+    return response.body as PasskeyCreationOptions;
+  }
+
+  async function challengesOf(adminId: string): Promise<string[]> {
+    const rows = await db
+      .select({ challenge: adminWebauthnChallenges.challenge })
+      .from(adminWebauthnChallenges)
+      .where(eq(adminWebauthnChallenges.adminId, adminId));
+    return rows.map((row) => row.challenge);
+  }
+
+  it("replaces the previous challenge: only the newest options enrol", async () => {
+    const { ticket, options: first, adminId } = await ticketForNewAdmin();
+    const second = await options(ticket);
+    expect(second.challenge).not.toBe(first.challenge);
+    expect(await challengesOf(adminId)).toEqual([second.challenge]);
+
+    const stale = new VirtualAuthenticator({ origin: ADMIN_ORIGIN }).register(first);
+    await harness
+      .post("/device-code/enrol", { ticket, credential: stale, label: "Old" })
+      .expect(400);
+    // The failed enrolment used the newest challenge up too, but not the ticket.
+    const third = await options(ticket);
+    const credential = new VirtualAuthenticator({ origin: ADMIN_ORIGIN }).register(third);
+    await harness.post("/device-code/enrol", { ticket, credential, label: "Phone" }).expect(200);
+  });
+
+  it("allows at most 5 options calls per ticket", async () => {
+    const { ticket } = await ticketForNewAdmin();
+    for (let call = 0; call < 5; call += 1) await options(ticket);
+    const refused = await harness.post("/device-code/options", { ticket }).expect(400);
+    expect(codeOf(refused.body)).toBe("enrolment_failed");
+  });
+
+  it("never extends the ticket: it still expires 10 minutes after its issue", async () => {
+    const { ticket, ticketExpiresAt, adminId } = await ticketForNewAdmin();
+    await options(ticket);
+    const row = await deviceCodeRow(adminId);
+    expect(row?.ticketExpiresAt?.toISOString()).toBe(ticketExpiresAt);
+
+    await db
+      .update(adminDeviceCodes)
+      .set({ ticketExpiresAt: new Date(Date.now() - 1000) })
+      .where(eq(adminDeviceCodes.adminId, adminId));
+    await harness.post("/device-code/options", { ticket }).expect(400);
+  });
+
+  it("refuses a tampered ticket, and one already used", async () => {
+    const { ticket, options: first } = await ticketForNewAdmin();
+    const [id = "", secret = ""] = ticket.split(".");
+    const tampered = `${id}.${secret.slice(0, -1)}${secret.endsWith("A") ? "B" : "A"}`;
+    await harness.post("/device-code/options", { ticket: tampered }).expect(400);
+
+    const credential = new VirtualAuthenticator({ origin: ADMIN_ORIGIN }).register(first);
+    await harness.post("/device-code/enrol", { ticket, credential, label: "Phone" }).expect(200);
+    await harness.post("/device-code/options", { ticket }).expect(400);
+  });
+
+  it("is limited per IP address", async () => {
+    const limited = new DeviceCodeApp({
+      adminAuthRateLimits: {
+        ip: { limit: 2, ttlMs: 60_000 },
+        account: { limit: 100, ttlMs: 60_000 },
+      },
+    });
+    await limited.start();
+    try {
+      const ticket =
+        "00000000-0000-7000-8000-000000000000.AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA";
+      await limited.post("/device-code/options", { ticket }).expect(400);
+      await limited.post("/device-code/options", { ticket }).expect(400);
+      await limited.post("/device-code/options", { ticket }).expect(429);
+    } finally {
+      await limited.close();
     }
   });
 });
