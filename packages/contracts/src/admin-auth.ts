@@ -43,7 +43,14 @@ export const AdminEmailSchema = z.string().trim().toLowerCase().max(254).pipe(z.
 export const AdminDisplayNameSchema = z.string().trim().min(1).max(100);
 
 /** A passkey's name in the admin settings, chosen in the admin app, e.g. "Телефон". */
-export const PasskeyLabelSchema = z.string().trim().min(1).max(64);
+export const PasskeyLabelSchema = z
+  .string()
+  .trim()
+  .min(1)
+  .max(64)
+  // No control characters, line or paragraph separators, or bidirectional overrides: the label is
+  // quoted in the security e-mail, where a line break could append fake reassurance to it.
+  .regex(/^[^\p{Cc}\u2028\u2029\u202A-\u202E\u2066-\u2069]+$/u);
 
 export const AdminSchema = z.object({
   id: z.uuid(),

@@ -27,6 +27,13 @@ describe("admin auth contracts", () => {
     expect(PasskeyLabelSchema.safeParse("x".repeat(65)).success).toBe(false);
   });
 
+  it("rejects passkey labels that could forge lines or reorder text in an e-mail", () => {
+    expect(PasskeyLabelSchema.parse("Мамин iPad 👩‍👧")).toBe("Мамин iPad 👩‍👧");
+    for (const label of ["Phone\n\nЦе були ви", "Pho\rne", "a\tb", "x\u2028y", "\u202Eenohp"]) {
+      expect(PasskeyLabelSchema.safeParse(label).success).toBe(false);
+    }
+  });
+
   it("accepts a WebAuthn assertion in its JSON form", () => {
     expect(AdminPasskeyAssertionRequestSchema.safeParse({ credential: assertion }).success).toBe(
       true,
