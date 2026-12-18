@@ -537,13 +537,13 @@ describe("lockout after repeated wrong guesses", () => {
     const admin = await newAdmin();
     await guessWrong(admin.email);
     await guessWrong(admin.email);
-    await guessWrong(admin.email, 4);
+    const live = await guessWrong(admin.email, 4);
     expect(await failuresOf(admin.id)).toHaveLength(14);
     expect(await lockedUntil(admin.id)).toBeNull();
     expect(count(admin.email, LOCKED_SUBJECT)).toBe(0);
 
     const before = Date.now();
-    await harness.verify(admin.email, "999999").expect(400);
+    await harness.verify(admin.email, live === "000000" ? "000001" : "000000").expect(400);
     await harness.idle();
     const until = await lockedUntil(admin.id);
     expect(until?.getTime()).toBeGreaterThanOrEqual(before + DAY_MS - 1000);
@@ -584,6 +584,23 @@ describe("lockout after repeated wrong guesses", () => {
         .where(eq(adminDeviceCodes.adminId, admin.id));
     }
     expect(await failuresOf(admin.id)).toHaveLength(12);
+    expect(await lockedUntil(admin.id)).toBeNull();
+
+    // The last code expires without being replaced: its guesses still count.
+    const code = await harness.newCode(admin.email);
+    const wrong = code === "000000" ? "000001" : "000000";
+    await harness.verify(admin.email, wrong).expect(400);
+    await harness.verify(admin.email, wrong).expect(400);
+    await db
+      .update(adminDeviceCodes)
+      .set({ expiresAt: new Date(Date.now() - 1000) })
+      .where(eq(adminDeviceCodes.adminId, admin.id));
+    await harness.idle();
+    expect(await failuresOf(admin.id)).toHaveLength(14);
+    // The 15th, on the next code, starts the lockout.
+    await guessWrong(admin.email, 1);
+    expect(await lockedUntil(admin.id)).not.toBeNull();
+    expect(count(admin.email, LOCKED_SUBJECT)).toBe(1);
   });
 
   it("never locks an admin out for a mistyped code or two", async () => {
@@ -591,6 +608,8 @@ describe("lockout after repeated wrong guesses", () => {
     const code = await guessWrong(admin.email, 2);
     await harness.verify(admin.email, code).expect(200);
     expect(await lockedUntil(admin.id)).toBeNull();
+    // The two wrong guesses still count, though the code was then used.
+    expect(await failuresOf(admin.id)).toHaveLength(2);
   });
 
   it("answers 202 while blocked but sends no code, so the lockout is invisible", async () => {
@@ -637,6 +656,29 @@ describe("lockout after repeated wrong guesses", () => {
     await Promise.all(Array.from({ length: 15 }, () => harness.verify(admin.email, wrong)));
     await harness.idle();
     expect(await failuresOf(admin.id)).toHaveLength(5);
+  });
+
+  it("starts exactly one lockout when the threshold is crossed by concurrent guesses", async () => {
+    const admin = await newAdmin();
+    await guessWrong(admin.email);
+    await guessWrong(admin.email);
+    const code = await harness.newCode(admin.email);
+    const wrong = code === "000000" ? "000001" : "000000";
+    await Promise.all(Array.from({ length: 5 }, () => harness.verify(admin.email, wrong)));
+    await harness.idle();
+    expect(await failuresOf(admin.id)).toHaveLength(15);
+    expect(await lockedUntil(admin.id)).not.toBeNull();
+    expect(count(admin.email, LOCKED_SUBJECT)).toBe(1);
+  });
+
+  it("never under-counts concurrent recordings, and starts the lockout once", async () => {
+    const admin = await newAdmin();
+    const results = await Promise.all(
+      Array.from({ length: 20 }, () => recordWrongGuess(db, admin.id, new Date())),
+    );
+    // 15 recorded; the 15th started the lockout; the rest came during it and were not recorded.
+    expect(results.filter((result) => result !== null)).toHaveLength(1);
+    expect(await failuresOf(admin.id)).toHaveLength(15);
   });
 
   it("refuses to issue a code under the lock once a lockout is recorded", async () => {
