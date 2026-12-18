@@ -15,6 +15,15 @@ export const CHALLENGE_LIFETIME_MS = 5 * MINUTE_MS;
 /** Enrolment links from the CLI are valid 24 hours. */
 export const ENROLMENT_TOKEN_LIFETIME_MS = DAY_MS;
 
+/** E-mail codes for a new device are valid 10 minutes (ADR-0006). */
+export const DEVICE_CODE_LIFETIME_MS = 10 * MINUTE_MS;
+
+/** An e-mail code allows at most this many comparisons. */
+export const MAX_DEVICE_CODE_ATTEMPTS = 5;
+
+/** The ticket a correct code is exchanged for finishes the enrolment within 10 minutes. */
+export const DEVICE_TICKET_LIFETIME_MS = 10 * MINUTE_MS;
+
 /** `last_used_at` is written at most this often, so reading a session is not a write every time. */
 export const LAST_USED_RESOLUTION_MS = MINUTE_MS;
 

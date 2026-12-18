@@ -1,0 +1,421 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "efcc9840-cb6c-4532-a9cb-52832389036f",
+  "prevIds": [
+    "c6507735-789e-4322-9178-9a0510966f31"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "admin_device_codes"
+      ],
+      "writes": [
+        "s|tbl|public.admin_device_codes",
+        "n|tbl|public.admin_device_codes",
+        "e|tbl|public.admin_device_codes",
+        "n|rel|public.admin_device_codes",
+        "n|type|public.admin_device_codes",
+        "n|rel|public.admin_device_codes_pkey",
+        "n|rel|public.admin_device_codes_admin_id_key"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "admin_webauthn_challenges",
+        "device_code_id"
+      ],
+      "writes": [
+        "s|col|public.admin_webauthn_challenges.device_code_id",
+        "n|col|public.admin_webauthn_challenges.device_code_id",
+        "e|col|public.admin_webauthn_challenges.device_code_id"
+      ],
+      "reads": [
+        "n|tbl|public.admin_webauthn_challenges",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "admin_device_codes"
+      ],
+      "writes": [
+        "s|fk|public.admin_device_codes.admin_device_codes_admin_id_admins_id_fkey",
+        "n|fk|public.admin_device_codes.admin_device_codes_admin_id_admins_id_fkey",
+        "e|fk|public.admin_device_codes.admin_device_codes_admin_id_admins_id_fkey",
+        "n|con|public.admin_device_codes.admin_device_codes_admin_id_admins_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.admin_device_codes",
+        "n|sch|public",
+        "n|tbl|public.admins",
+        "n|sch|public",
+        "n|col|public.admin_device_codes.admin_id",
+        "n|col|public.admins.id",
+        "e|uniqueness|public.admins.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "admin_webauthn_challenges"
+      ],
+      "writes": [
+        "s|fk|public.admin_webauthn_challenges.admin_webauthn_challenges_device_code_id_fkey",
+        "n|fk|public.admin_webauthn_challenges.admin_webauthn_challenges_device_code_id_fkey",
+        "e|fk|public.admin_webauthn_challenges.admin_webauthn_challenges_device_code_id_fkey",
+        "n|con|public.admin_webauthn_challenges.admin_webauthn_challenges_device_code_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.admin_webauthn_challenges",
+        "n|sch|public",
+        "n|tbl|public.admin_device_codes",
+        "n|sch|public",
+        "n|col|public.admin_webauthn_challenges.device_code_id",
+        "n|col|public.admin_device_codes.id",
+        "e|uniqueness|public.admin_device_codes.id"
+      ]
+    },
+    {
+      "statementType": "alter_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "admin_webauthn_challenges"
+      ],
+      "writes": [
+        "s|ck|public.admin_webauthn_challenges.admin_webauthn_challenges_binding"
+      ],
+      "reads": [
+        "n|tbl|public.admin_webauthn_challenges",
+        "n|sch|public",
+        "n|col|public.admin_webauthn_challenges.purpose",
+        "n|col|public.admin_webauthn_challenges.admin_id",
+        "n|col|public.admin_webauthn_challenges.session_id",
+        "n|col|public.admin_webauthn_challenges.enrolment_token_id",
+        "n|col|public.admin_webauthn_challenges.device_code_id",
+        "e|col|public.admin_webauthn_challenges.purpose",
+        "e|col|public.admin_webauthn_challenges.admin_id",
+        "e|col|public.admin_webauthn_challenges.session_id",
+        "e|col|public.admin_webauthn_challenges.enrolment_token_id"
+      ],
+      "sqlHash": "2c00cb3dc3b6c2ef"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "admin_device_codes",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "admin_device_codes",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "uuidv7()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "admin_device_codes",
+        "name": "admin_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "admin_device_codes",
+        "name": "code_hash",
+        "type": "bytea",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "admin_device_codes",
+        "name": "expires_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "admin_device_codes",
+        "name": "attempts",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "admin_device_codes",
+        "name": "used_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "admin_device_codes",
+        "name": "ticket_hash",
+        "type": "bytea",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "admin_device_codes",
+        "name": "ticket_expires_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "admin_device_codes",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "admin_device_codes",
+        "name": "updated_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "admin_webauthn_challenges",
+        "name": "device_code_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "admin_device_codes",
+        "name": "admin_device_codes_admin_id_admins_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "admin_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "admins",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "admin_webauthn_challenges",
+        "name": "admin_webauthn_challenges_device_code_id_fkey",
+        "nameExplicit": true,
+        "columns": [
+          "device_code_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "admin_device_codes",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "admin_device_codes",
+        "name": "admin_device_codes_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "admin_device_codes",
+        "name": "admin_device_codes_admin_id_key",
+        "nameExplicit": false,
+        "columns": [
+          "admin_id"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "admin_device_codes",
+        "name": "admin_device_codes_code_hash_length",
+        "value": "octet_length(\"code_hash\") = 32",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "admin_device_codes",
+        "name": "admin_device_codes_ticket_hash_length",
+        "value": "octet_length(\"ticket_hash\") = 32",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "admin_device_codes",
+        "name": "admin_device_codes_attempts_range",
+        "value": "\"attempts\" BETWEEN 0 AND 5",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "admin_device_codes",
+        "name": "admin_device_codes_ticket_with_use",
+        "value": "(\"used_at\" IS NULL) = (\"ticket_hash\" IS NULL) AND (\"used_at\" IS NULL) = (\"ticket_expires_at\" IS NULL)",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "checks\u0000[\"public\",\"admin_webauthn_challenges\",\"admin_webauthn_challenges_binding\"]",
+      "set": {
+        "value": "CASE \"purpose\"\n        WHEN 'authentication' THEN \"admin_id\" IS NULL AND num_nonnulls(\"session_id\", \"enrolment_token_id\", \"device_code_id\") = 0\n        WHEN 'step_up' THEN \"admin_id\" IS NOT NULL AND \"session_id\" IS NOT NULL AND num_nonnulls(\"enrolment_token_id\", \"device_code_id\") = 0\n        WHEN 'registration' THEN \"admin_id\" IS NOT NULL AND num_nonnulls(\"session_id\", \"enrolment_token_id\", \"device_code_id\") = 1\n        ELSE false\n      END"
+      }
+    }
+  ]
+}
