@@ -52,11 +52,14 @@ export function safeRedirect(value: unknown): string {
 }
 
 export interface RedirectSearch {
-  redirect?: string;
+  redirect?: string | undefined;
 }
 
-/** `validateSearch` of the public pages: keeps a safe target and drops anything else. */
+/**
+ * `validateSearch` of the public pages: keeps a safe target and drops anything else. The router
+ * merges this result over the raw search, so an unsafe value must be overwritten, not left out.
+ */
 export function redirectSearch(search: Record<string, unknown>): RedirectSearch {
   const redirect = safeRedirect(search.redirect);
-  return redirect === HOME ? {} : { redirect };
+  return { redirect: redirect === HOME ? undefined : redirect };
 }

@@ -25,8 +25,8 @@ export function startSession(
   me: AdminMeResponseDtoOutput,
   redirect: string | undefined,
 ): void {
-  // Nothing cached for a previous admin may be shown to this one.
-  queryClient.removeQueries();
+  // Nothing cached for a previous admin may be shown to this one. Mutations too: see createApp.
+  queryClient.clear();
   queryClient.setQueryData(meQueryOptions.queryKey, me);
   router.history.replace(safeRedirect(redirect));
 }
@@ -45,5 +45,5 @@ export async function endSession({ queryClient, router }: App, returnTo?: string
     replace: true,
   });
   // Only now: the previous page is gone, so nothing on screen loses its data.
-  queryClient.removeQueries();
+  queryClient.clear();
 }

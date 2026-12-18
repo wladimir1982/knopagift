@@ -4,6 +4,7 @@ import { Button } from "@knopagift/ui";
 import { errorMessage } from "../auth/errors";
 import { messages } from "../i18n/messages";
 import { ErrorMessage } from "./messages";
+import { PageTitle } from "./page-title";
 
 export function Pending() {
   return <p role="status">{messages.common.loading}</p>;
@@ -13,7 +14,7 @@ export function LoadFailed({ error }: ErrorComponentProps) {
   const router = useRouter();
   return (
     <>
-      <h1>{messages.common.loadFailedTitle}</h1>
+      <PageTitle>{messages.common.loadFailedTitle}</PageTitle>
       <ErrorMessage>{errorMessage(error)}</ErrorMessage>
       <Button onClick={() => void router.invalidate()}>{messages.common.retry}</Button>
     </>
@@ -23,7 +24,7 @@ export function LoadFailed({ error }: ErrorComponentProps) {
 export function NotFound() {
   return (
     <>
-      <h1>{messages.common.notFoundTitle}</h1>
+      <PageTitle>{messages.common.notFoundTitle}</PageTitle>
       <Link to="/">{messages.common.goHome}</Link>
     </>
   );

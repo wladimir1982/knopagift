@@ -55,6 +55,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
 });
 
 describe("enrolment link", () => {
@@ -245,6 +246,26 @@ describe("new device", () => {
     await heading(messages.home.title);
     expect(api.to(CODE_OPTIONS).map((call) => call.body)).toEqual([{ ticket: verified.ticket }]);
     expect(webauthn.startRegistration).toHaveBeenLastCalledWith({ optionsJSON: freshOptions });
+  });
+
+  it("replaces options that became too old before the first prompt", async () => {
+    const freshOptions = { ...creationOptions, challenge: "fresh-challenge" };
+    fakeApi({
+      [CODE]: accepted,
+      [VERIFY_CODE]: json(verified),
+      [CODE_OPTIONS]: json(freshOptions),
+      [CODE_ENROL]: json(me),
+    });
+    renderApp("/new-device");
+    await enterEmail();
+    await enterCode("123456");
+    await heading(messages.newDevice.passkeyTitle);
+
+    const later = Date.now() + 4 * 60_000;
+    vi.spyOn(Date, "now").mockImplementation(() => later);
+    await userEvent.click(await button(messages.passkeyForm.submit));
+    await waitFor(() => expect(webauthn.startRegistration).toHaveBeenCalledTimes(1));
+    expect(webauthn.startRegistration).toHaveBeenCalledWith({ optionsJSON: freshOptions });
   });
 
   it("offers to start again when the ticket is no longer valid", async () => {

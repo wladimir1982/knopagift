@@ -15,7 +15,7 @@ import {
   type PasskeyListResponseDtoOutput,
 } from "../api";
 import { errorMessage } from "../auth/errors";
-import { createPasskey } from "../auth/passkeys";
+import { PasskeyError, createPasskey } from "../auth/passkeys";
 import { withStepUp } from "../auth/step-up";
 import { format, formatDateTime } from "../i18n/format";
 import { messages } from "../i18n/messages";
@@ -32,7 +32,10 @@ interface SignOutEverywhereProps {
 /** What is open in the passkey section: at most one thing, so a phone screen stays short. */
 type Open = { name: "add" } | { name: "rename" | "remove"; id: string } | null;
 
-/** The admin's passkeys: list, rename, remove and add (ADR-0006). */
+/**
+ * The admin's passkeys: list, rename, remove and add (ADR-0006). A form cannot be closed while its
+ * request runs: that would look cancelled although the API still carries it out.
+ */
 export function PasskeySettings({ signingOut, onSignOutEverywhere }: SignOutEverywhereProps) {
   const queryClient = useQueryClient();
   const passkeys = useAdminPasskeysList();
@@ -89,7 +92,14 @@ export function PasskeySettings({ signingOut, onSignOutEverywhere }: SignOutEver
       {passkeys.isLoadingError && (
         <>
           <ErrorMessage>{errorMessage(passkeys.error)}</ErrorMessage>
-          <PendingButton pending={passkeys.isFetching} onClick={() => void passkeys.refetch()}>
+          <PendingButton
+            pending={passkeys.isFetching}
+            onClick={() => {
+              // The button disappears while the list loads.
+              heading.current?.focus();
+              void passkeys.refetch();
+            }}
+          >
             {messages.common.retry}
           </PendingButton>
         </>
@@ -206,9 +216,9 @@ function RenameForm({
         <PendingButton type="submit" pending={rename.isPending}>
           {messages.common.save}
         </PendingButton>
-        <Button variant="secondary" onClick={onCancel}>
+        <PendingButton variant="secondary" pending={rename.isPending} onClick={onCancel}>
           {messages.common.cancel}
-        </Button>
+        </PendingButton>
       </div>
     </form>
   );
@@ -236,14 +246,14 @@ function RemoveConfirmation({
         {format(messages.security.removeQuestion, { label: passkey.label })}
       </p>
       {remove.isError && <ErrorMessage>{errorMessage(remove.error)}</ErrorMessage>}
-      <StatusMessage>{remove.isPending ? messages.passkeyPrompt.waiting : undefined}</StatusMessage>
+      <StatusMessage>{remove.isPending ? messages.security.removing : undefined}</StatusMessage>
       <div className="actions">
         <PendingButton pending={remove.isPending} onClick={() => remove.mutate()}>
           {messages.security.removeConfirm}
         </PendingButton>
-        <Button variant="secondary" onClick={onCancel}>
+        <PendingButton variant="secondary" pending={remove.isPending} onClick={onCancel}>
           {messages.common.cancel}
-        </Button>
+        </PendingButton>
       </div>
     </div>
   );
@@ -288,7 +298,9 @@ function AddPasskey({
   const add = useMutation({
     mutationFn: async (label: string) => {
       const options = await withStepUp(() => adminPasskeysRegistrationOptions());
-      return adminPasskeysRegister({ credential: await createPasskey(options), label });
+      const credential = await createPasskey(options);
+      // Again: the confirmation may expire while the passkey is created, e.g. over a QR code.
+      return withStepUp(() => adminPasskeysRegister({ credential, label }));
     },
     onSuccess: onAdded,
   });
@@ -302,11 +314,19 @@ function AddPasskey({
       <PasskeyForm
         pending={add.isPending}
         onSubmit={(label) => add.mutate(label)}
-        error={add.isError && <ErrorMessage>{errorMessage(add.error)}</ErrorMessage>}
+        error={
+          add.isError && (
+            <ErrorMessage>
+              {add.error instanceof PasskeyError && add.error.reason === "alreadyRegistered"
+                ? messages.security.alreadyRegistered
+                : errorMessage(add.error)}
+            </ErrorMessage>
+          )
+        }
       >
-        <Button variant="secondary" onClick={onCancel}>
+        <PendingButton variant="secondary" pending={add.isPending} onClick={onCancel}>
           {messages.common.cancel}
-        </Button>
+        </PendingButton>
       </PasskeyForm>
     </div>
   );

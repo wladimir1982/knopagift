@@ -54,6 +54,10 @@ describe("sign-in", () => {
     fakeApi({ [SIGN_IN_OPTIONS]: json(requestOptions), [SIGN_IN]: json(me) });
     const app = renderApp(`/sign-in?redirect=${encodeURIComponent(redirect)}`);
 
+    // The page itself never sees the value, so it cannot pass it on either.
+    const link = await screen.findByRole("link", { name: messages.signIn.newDevice });
+    expect(link.getAttribute("href")).toBe("/new-device");
+
     await userEvent.click(await submit());
     expect(await screen.findByRole("heading", { name: messages.home.title })).toBeTruthy();
     expect(app.location()).toBe("/");

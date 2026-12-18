@@ -21,13 +21,21 @@ export function createApp(history?: RouterHistory) {
     });
   }
 
+  const mutationCache: MutationCache = new MutationCache({
+    onError: (error, _variables, _result, mutation) => {
+      // Starting or ending a session clears this cache, but a running request still finishes. Its
+      // late 401 is about the previous session and must not end the current one.
+      if (mutationCache.getAll().some((current) => current.mutationId === mutation.mutationId))
+        onError(error);
+    },
+  });
   const queryClient = new QueryClient({
     queryCache: new QueryCache({
       onError: (error, query) => {
         if (!query.meta?.handlesUnauthenticated) onError(error);
       },
     }),
-    mutationCache: new MutationCache({ onError }),
+    mutationCache,
     defaultOptions: {
       // "always": without a connection a request fails and says so, instead of waiting silently.
       mutations: { networkMode: "always" },

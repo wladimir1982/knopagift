@@ -25,6 +25,15 @@ function SecurityPage() {
     mutationFn: () => adminAuthSignOutEverywhere(),
     onSuccess,
   });
+  // Only the latest attempt's error is shown.
+  const startSignOut = () => {
+    signOutEverywhere.reset();
+    signOut.mutate();
+  };
+  const startSignOutEverywhere = () => {
+    signOut.reset();
+    signOutEverywhere.mutate();
+  };
   const pending = signOut.isPending || signOutEverywhere.isPending;
   const error = signOut.error ?? signOutEverywhere.error;
 
@@ -33,23 +42,24 @@ function SecurityPage() {
       <PageTitle>{messages.security.title}</PageTitle>
       <p>{format(messages.security.account, { name: admin.displayName, email: admin.email })}</p>
 
-      <PasskeySettings
-        signingOut={pending}
-        onSignOutEverywhere={() => signOutEverywhere.mutate()}
-      />
+      <PasskeySettings signingOut={pending} onSignOutEverywhere={startSignOutEverywhere} />
 
       <section aria-labelledby="sessions-title">
         <h2 id="sessions-title">{messages.security.sessionsTitle}</h2>
-        {error && <ErrorMessage>{errorMessage(error)}</ErrorMessage>}
+        {error && (
+          <ErrorMessage key={signOut.isError ? "here" : "everywhere"}>
+            {errorMessage(error)}
+          </ErrorMessage>
+        )}
         <div className="actions">
-          <PendingButton pending={pending} onClick={() => signOut.mutate()}>
+          <PendingButton pending={pending} onClick={startSignOut}>
             {messages.security.signOut}
           </PendingButton>
           <PendingButton
             variant="secondary"
             pending={pending}
             aria-describedby="sign-out-everywhere-hint"
-            onClick={() => signOutEverywhere.mutate()}
+            onClick={startSignOutEverywhere}
           >
             {messages.security.signOutEverywhere}
           </PendingButton>

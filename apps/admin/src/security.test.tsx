@@ -156,6 +156,28 @@ describe("removing a passkey", () => {
     expect(api.to(REMOVE)).toHaveLength(1);
   });
 
+  it("cannot be cancelled once the request is on its way", async () => {
+    let answer: (response: Response) => void = () => {};
+    fakeApi({
+      [ME]: json(me),
+      [PASSKEYS]: [json({ items: [phone, laptop] }), json({ items: [laptop] })],
+      [REMOVE]: () =>
+        new Promise<Response>((resolve) => {
+          answer = resolve;
+        }),
+    });
+    renderApp("/settings/security");
+    await userEvent.click(await removeButton());
+    await userEvent.click(await button(text.removeConfirm));
+
+    const cancel = await button(messages.common.cancel);
+    expect(cancel.getAttribute("aria-disabled")).toBe("true");
+    await userEvent.click(cancel);
+    expect(screen.getByText(text.removing)).toBeTruthy();
+    answer(noContent());
+    expect(await screen.findByText(text.removedOffer)).toBeTruthy();
+  });
+
   it("keeps the passkey when the confirmation is cancelled", async () => {
     const cause = Object.assign(new Error("denied"), { name: "NotAllowedError" });
     webauthn.startAuthentication.mockRejectedValue(
@@ -198,6 +220,23 @@ describe("adding a passkey", () => {
     expect(api.to(ADD)[0]?.body).toEqual({ credential: attestation, label: added.label });
   });
 
+  it("keeps the created passkey when the confirmation expires before it is saved", async () => {
+    const added = { ...laptop, id: "0198c5a0-0000-7000-8000-00000000000c", label: "Запасний" };
+    const api = fakeApi({
+      ...both,
+      [ADD_OPTIONS]: json(creationOptions),
+      [ADD]: [stepUpRequired, () => Response.json(added, { status: 201 })],
+      ...stepUp,
+    });
+    renderApp("/settings/security");
+    await userEvent.click(await button(text.add));
+    await userEvent.click(await button(messages.passkeyForm.submit));
+
+    expect(await screen.findByText(format(text.added, { label: added.label }))).toBeTruthy();
+    expect(webauthn.startRegistration).toHaveBeenCalledTimes(1);
+    expect(api.to(ADD)).toHaveLength(2);
+  });
+
   it("creates nothing when the confirmation is refused", async () => {
     const api = fakeApi({
       ...both,
@@ -232,5 +271,16 @@ describe("signing out", () => {
     await userEvent.click(await button(text.signOut));
     expect((await screen.findByRole("alert")).textContent).toBe(messages.errors.network);
     expect(app.location()).toBe("/settings/security");
+  });
+
+  it("shows the error of the latest attempt only", async () => {
+    fakeApi({ ...both, [SIGN_OUT_EVERYWHERE]: () => problem(500, "internal_error") });
+    renderApp("/settings/security");
+    await userEvent.click(await button(text.signOut));
+    await screen.findByText(messages.errors.network);
+    await userEvent.click(await button(text.signOutEverywhere));
+    const alert = await screen.findByText(messages.errors.api.internal_error);
+    expect(document.activeElement).toBe(alert);
+    expect(screen.queryByText(messages.errors.network)).toBeNull();
   });
 });

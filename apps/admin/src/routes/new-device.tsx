@@ -35,7 +35,13 @@ export const Route = createFileRoute("/new-device")({
 type Step =
   | { name: "email" }
   | { name: "code"; email: string }
-  | { name: "passkey"; email: string; verified: DeviceCodeVerifyResponseDtoOutput };
+  | { name: "passkey"; verified: DeviceCodeVerifyResponseDtoOutput; receivedAt: number };
+
+/**
+ * A challenge is valid 5 minutes, the ticket 10 (ADR-0006). Older options are replaced before the
+ * prompt: otherwise the device would save a passkey that the API then refuses.
+ */
+const OPTIONS_FRESH_MS = 4 * 60_000;
 
 /** A passkey for a device without one: e-mail → 6-digit code → create the passkey (ADR-0006). */
 function NewDevicePage() {
@@ -57,7 +63,7 @@ function NewDevicePage() {
       return (
         <CodeStep
           email={step.email}
-          onVerified={(verified) => setStep({ name: "passkey", email: step.email, verified })}
+          onVerified={(verified) => setStep({ name: "passkey", verified, receivedAt: Date.now() })}
           onOtherEmail={() => setStep({ name: "email" })}
         />
       );
@@ -65,6 +71,7 @@ function NewDevicePage() {
       return (
         <PasskeyStep
           verified={step.verified}
+          receivedAt={step.receivedAt}
           redirect={redirect}
           onRestart={() => setStep({ name: "email" })}
         />
@@ -190,9 +197,9 @@ function CodeStep({
           >
             {messages.newDevice.resend}
           </PendingButton>
-          <Button variant="secondary" onClick={onOtherEmail}>
+          <PendingButton variant="secondary" pending={verify.isPending} onClick={onOtherEmail}>
             {messages.newDevice.otherEmail}
-          </Button>
+          </PendingButton>
         </div>
       </form>
       <p className="hint">{messages.newDevice.noMail}</p>
@@ -202,10 +209,12 @@ function CodeStep({
 
 function PasskeyStep({
   verified,
+  receivedAt,
   redirect,
   onRestart,
 }: {
   verified: DeviceCodeVerifyResponseDtoOutput;
+  receivedAt: number;
   redirect: string | undefined;
   onRestart: () => void;
 }) {
@@ -220,8 +229,9 @@ function PasskeyStep({
 
   const enrol = useMutation({
     mutationFn: async (label: string) => {
-      const options = firstOptions.current ?? (await adminAuthDeviceCodeOptions({ ticket }));
+      const fresh = Date.now() - receivedAt < OPTIONS_FRESH_MS ? firstOptions.current : null;
       firstOptions.current = null;
+      const options = fresh ?? (await adminAuthDeviceCodeOptions({ ticket }));
       const credential = await createPasskey(options);
       return adminAuthEnrolWithDeviceCode({ ticket, credential, label });
     },
