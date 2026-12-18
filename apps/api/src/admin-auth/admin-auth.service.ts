@@ -262,6 +262,9 @@ export class AdminAuthService {
           this.tasks.run("device code wrong guess", () =>
             this.recordWrongGuess(admin, context, now),
           );
+          // The same follow-up query as a refused attempt, its result unused: a wrong guess for a
+          // real admin then costs the same round trips as one for an unknown address.
+          await deviceCodeProblem(this.db, input.email, now);
           fail("code_wrong", `admin=${admin.id} attempt=${attempt.attempts}`);
         }
 

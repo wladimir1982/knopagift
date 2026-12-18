@@ -75,19 +75,12 @@ export function deviceCodeMatches(
   return timingSafeEqual(hash, storedHash);
 }
 
-/**
- * Stores a new code for the admin, valid 10 minutes. The previous code, with its ticket and its
- * challenges, is deleted in the same transaction: only the newest code works. The admin row is
- * locked first, so two concurrent requests take turns instead of colliding on the unique admin id,
- * and a request never slips in while a lockout is being recorded: throws DeviceCodesLockedError
- * while new codes are blocked.
- */
 /** New codes are blocked for the admin (lockout); thrown by issueDeviceCode(). */
 export class DeviceCodesLockedError extends Error {
   override readonly name = "DeviceCodesLockedError";
 }
 
-/** Locks the admin row: issuing a code and recording an exhausted one take turns. */
+/** Locks the admin row: issuing a code and recording a wrong guess take turns. */
 async function lockAdmin(executor: Executor, adminId: string): Promise<Date | null> {
   // NO KEY UPDATE, as when removing a passkey: it does not block sessions being inserted.
   const [row] = await executor
@@ -98,6 +91,13 @@ async function lockAdmin(executor: Executor, adminId: string): Promise<Date | nu
   return row?.lockedUntil ?? null;
 }
 
+/**
+ * Stores a new code for the admin, valid 10 minutes. The previous code, with its ticket and its
+ * challenges, is deleted in the same transaction: only the newest code works. The admin row is
+ * locked first, so two concurrent requests take turns instead of colliding on the unique admin id,
+ * and a request never slips in while a lockout is being recorded: throws DeviceCodesLockedError
+ * while new codes are blocked.
+ */
 export async function issueDeviceCode(
   db: Database,
   adminId: string,
@@ -275,7 +275,10 @@ export async function recordWrongGuess(
   now: Date,
 ): Promise<Date | null> {
   return db.transaction(async (tx) => {
-    await lockAdmin(tx, adminId);
+    // Guesses already compared when a lockout started are not recorded during it, so they cannot
+    // shorten the next one.
+    const currentLock = await lockAdmin(tx, adminId);
+    if (currentLock && !isExpired(currentLock, now)) return null;
     const windowStart = new Date(now.getTime() - DEVICE_CODE_LOCKOUT_WINDOW_MS);
     // Rows that left the window never count again.
     await tx
