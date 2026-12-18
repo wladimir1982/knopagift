@@ -40,6 +40,12 @@ describe("admin auth contracts", () => {
     );
   });
 
+  it("accepts an ML-DSA-44 signature, the first algorithm offered to new passkeys", () => {
+    const signature = "A".repeat(3227); // 2420 bytes
+    const credential = { ...assertion, response: { ...assertion.response, signature } };
+    expect(AdminPasskeyAssertionRequestSchema.safeParse({ credential }).success).toBe(true);
+  });
+
   it("rejects WebAuthn values that are not base64url or are too large", () => {
     const notBase64Url = { ...assertion, id: "AQ+D/w==" };
     expect(AdminPasskeyAssertionRequestSchema.safeParse({ credential: notBase64Url }).success).toBe(
@@ -47,7 +53,7 @@ describe("admin auth contracts", () => {
     );
     const huge = {
       ...assertion,
-      response: { ...assertion.response, signature: "A".repeat(1025) },
+      response: { ...assertion.response, signature: "A".repeat(8193) },
     };
     expect(AdminPasskeyAssertionRequestSchema.safeParse({ credential: huge }).success).toBe(false);
   });

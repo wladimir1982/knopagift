@@ -1987,7 +1987,7 @@
                   },
                   "signature": {
                     "type": "string",
-                    "maxLength": 1024,
+                    "maxLength": 8192,
                     "pattern": "^[A-Za-z0-9_-]*$"
                   },
                   "userHandle": {
