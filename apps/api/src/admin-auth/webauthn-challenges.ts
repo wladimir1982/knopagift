@@ -77,3 +77,13 @@ export async function consumeChallenge(
       }
     : null;
 }
+
+/** Deletes every outstanding challenge of a device code: a new one replaces them. */
+export async function deleteDeviceCodeChallenges(
+  executor: Executor,
+  deviceCodeId: string,
+): Promise<void> {
+  await executor
+    .delete(adminWebauthnChallenges)
+    .where(eq(adminWebauthnChallenges.deviceCodeId, deviceCodeId));
+}

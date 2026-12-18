@@ -1,6 +1,7 @@
 export {
   ADMIN_CHALLENGE_PURPOSES,
   AUTHENTICATOR_TRANSPORTS,
+  AdminDeviceCodeOptionsRequestSchema,
   AdminDeviceCodeRequestSchema,
   AdminDeviceCodeVerifyRequestSchema,
   AdminDeviceCodeVerifyResponseSchema,
@@ -29,6 +30,7 @@ export {
   RenameAdminPasskeyRequestSchema,
   type Admin,
   type AdminChallengePurpose,
+  type AdminDeviceCodeOptionsRequest,
   type AdminDeviceCodeRequest,
   type AdminDeviceCodeVerifyRequest,
   type AdminDeviceCodeVerifyResponse,

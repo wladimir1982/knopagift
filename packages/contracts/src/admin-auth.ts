@@ -279,6 +279,16 @@ export const AdminDeviceCodeVerifyResponseSchema = z.object({
 
 export type AdminDeviceCodeVerifyResponse = z.infer<typeof AdminDeviceCodeVerifyResponseSchema>;
 
+/**
+ * `POST /v1/admin/auth/device-code/options`: new registration options for a ticket, e.g. after the
+ * passkey prompt was cancelled. The ticket's expiry does not move.
+ */
+export const AdminDeviceCodeOptionsRequestSchema = z.object({
+  ticket: DeviceTicketSchema,
+});
+
+export type AdminDeviceCodeOptionsRequest = z.infer<typeof AdminDeviceCodeOptionsRequestSchema>;
+
 /** `POST /v1/admin/auth/device-code/enrol`: saves the passkey and only then signs the admin in. */
 export const AdminDeviceEnrolRequestSchema = z.object({
   ticket: DeviceTicketSchema,

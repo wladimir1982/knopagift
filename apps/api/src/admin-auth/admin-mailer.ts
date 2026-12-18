@@ -107,6 +107,16 @@ export class AdminMailer {
     });
   }
 
+  /** E-mails the admin that new codes are blocked; once per lockout, never dropped by the limits. */
+  notifyDeviceCodesLocked(admin: AdminRecord, lockedUntil: Date): void {
+    const text = messages.mail.deviceCodesLocked;
+    this.notify("device_codes_locked", admin, {
+      to: admin.email,
+      subject: text.subject,
+      text: this.body(text.lines, { until: this.timeOf(lockedUntil) }),
+    });
+  }
+
   private notify(kind: string, admin: AdminRecord, message: MailMessage): void {
     this.tasks.run(`${kind} notification`, async () => {
       // Counted, so it narrows the room for codes, but a security notification is never dropped.
@@ -132,9 +142,13 @@ export class AdminMailer {
 
   private eventValues(details: SecurityEventDetails): Record<string, string> {
     return {
-      time: `${TIME_FORMAT.format(details.at)} (${messages.mail.timeZoneNote})`,
+      time: this.timeOf(details.at),
       browser: details.userAgent ?? messages.mail.unknownBrowser,
     };
+  }
+
+  private timeOf(at: Date): string {
+    return `${TIME_FORMAT.format(at)} (${messages.mail.timeZoneNote})`;
   }
 
   private body(lines: readonly string[], values: Record<string, string | number>): string {

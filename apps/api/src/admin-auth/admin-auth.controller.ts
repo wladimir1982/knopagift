@@ -1,6 +1,7 @@
 // /v1/admin/auth: enrolment with a link or an e-mail code, sign-in, step-up, sign-out and the
 // current admin (ADR-0006, #50, #51).
 import {
+  AdminDeviceCodeOptionsRequestSchema,
   AdminDeviceCodeRequestSchema,
   AdminDeviceCodeVerifyRequestSchema,
   AdminDeviceCodeVerifyResponseSchema,
@@ -43,6 +44,7 @@ import {
 
 class EnrolmentOptionsRequestDto extends createZodDto(AdminEnrolmentOptionsRequestSchema) {}
 class EnrolmentVerifyRequestDto extends createZodDto(AdminEnrolmentVerifyRequestSchema) {}
+class DeviceCodeOptionsRequestDto extends createZodDto(AdminDeviceCodeOptionsRequestSchema) {}
 class DeviceCodeRequestDto extends createZodDto(AdminDeviceCodeRequestSchema) {}
 class DeviceCodeVerifyRequestDto extends createZodDto(AdminDeviceCodeVerifyRequestSchema) {}
 class DeviceCodeVerifyResponseDto extends createZodDto(AdminDeviceCodeVerifyResponseSchema) {}
@@ -133,6 +135,20 @@ export class AdminAuthController {
     @Req() request: Request,
   ): Promise<AdminDeviceCodeVerifyResponse> {
     return this.auth.verifyDeviceCode(body, requestContext(request), new Date());
+  }
+
+  /** New options for the ticket (at most 5); replaces its challenge, never extends it. */
+  @Post("device-code/options")
+  @HttpCode(HttpStatus.OK)
+  @PublicAdminRoute()
+  @RateLimited(deviceTicketAccount)
+  @ZodResponse({ status: 200, type: PasskeyCreationOptionsDto, description: "WebAuthn options." })
+  @ApiProblems(400)
+  deviceCodeOptions(
+    @Body() body: DeviceCodeOptionsRequestDto,
+    @Req() request: Request,
+  ): Promise<PasskeyCreationOptions> {
+    return this.auth.deviceCodeOptions(body.ticket, requestContext(request), new Date());
   }
 
   /** Saves the new passkey, uses the ticket up and signs the admin in (sets the session cookie). */

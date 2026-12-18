@@ -5,14 +5,18 @@
 // Codes are stored as HMAC-SHA-256 keyed with ADMIN_CODE_SECRET: with only a million possible
 // codes, a plain hash from a database dump would give the code away in seconds.
 import { createHmac, randomInt, timingSafeEqual } from "node:crypto";
-import { and, eq, gt, isNull, lt, sql } from "drizzle-orm";
+import { and, count, eq, gt, isNotNull, isNull, lt, lte, or, sql } from "drizzle-orm";
 import type { Database } from "../db/database.tokens";
-import { adminDeviceCodes, admins } from "../db/schema";
+import { adminDeviceCodeExhaustions, adminDeviceCodes, admins } from "../db/schema";
 import type { AdminRecord } from "./enrolment";
 import {
   DEVICE_CODE_LIFETIME_MS,
+  DEVICE_CODE_LOCKOUT_MS,
+  DEVICE_CODE_LOCKOUT_THRESHOLD,
+  DEVICE_CODE_LOCKOUT_WINDOW_MS,
   DEVICE_TICKET_LIFETIME_MS,
   MAX_DEVICE_CODE_ATTEMPTS,
+  MAX_DEVICE_TICKET_OPTIONS,
   isExpired,
 } from "./session-policy";
 import { formatToken, generateSecret, parseToken, secretMatches } from "./tokens";
@@ -237,4 +241,83 @@ export async function deleteDeviceCodes(executor: Executor, adminId: string): Pr
     .where(eq(adminDeviceCodes.adminId, adminId))
     .returning({ id: adminDeviceCodes.id });
   return rows.length;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Lockout across codes (ADR-0006, notes #51)
+
+/**
+ * Records that a code ran out of attempts. At the third within 24 hours, new codes for the admin
+ * are blocked for 24 hours. Returns the end of the lockout only when this call started it, so the
+ * warning e-mail goes out once per lockout. Only one request ever exhausts a code (the attempt
+ * counter is atomic), so a code is recorded once.
+ */
+export async function recordExhaustedCode(
+  db: Database,
+  adminId: string,
+  now: Date,
+): Promise<Date | null> {
+  return db.transaction(async (tx) => {
+    await tx.insert(adminDeviceCodeExhaustions).values({ adminId, exhaustedAt: now });
+    const windowStart = new Date(now.getTime() - DEVICE_CODE_LOCKOUT_WINDOW_MS);
+    const [counted] = await tx
+      .select({ exhausted: count() })
+      .from(adminDeviceCodeExhaustions)
+      .where(
+        and(
+          eq(adminDeviceCodeExhaustions.adminId, adminId),
+          gt(adminDeviceCodeExhaustions.exhaustedAt, windowStart),
+        ),
+      );
+    if ((counted?.exhausted ?? 0) < DEVICE_CODE_LOCKOUT_THRESHOLD) return null;
+    const lockedUntil = new Date(now.getTime() + DEVICE_CODE_LOCKOUT_MS);
+    const started = await tx
+      .update(admins)
+      .set({ deviceCodesLockedUntil: lockedUntil })
+      .where(
+        and(
+          eq(admins.id, adminId),
+          or(isNull(admins.deviceCodesLockedUntil), lte(admins.deviceCodesLockedUntil, now)),
+        ),
+      )
+      .returning({ id: admins.id });
+    return started.length === 1 ? lockedUntil : null;
+  });
+}
+
+/** Until when new codes for the admin are blocked; null when they are not. */
+export async function deviceCodesLockedUntil(
+  db: Database,
+  adminId: string,
+  now: Date,
+): Promise<Date | null> {
+  const [row] = await db
+    .select({ lockedUntil: admins.deviceCodesLockedUntil })
+    .from(admins)
+    .where(eq(admins.id, adminId));
+  const lockedUntil = row?.lockedUntil ?? null;
+  return lockedUntil && !isExpired(lockedUntil, now) ? lockedUntil : null;
+}
+
+/**
+ * Counts one request for new registration options against a ticket, atomically: false once the
+ * ticket has asked 5 times, or when its row is gone (used, or replaced by a new code). Inside a
+ * transaction, the row stays locked until the new challenge is stored.
+ */
+export async function countTicketOptions(
+  executor: Executor,
+  deviceCodeId: string,
+): Promise<boolean> {
+  const rows = await executor
+    .update(adminDeviceCodes)
+    .set({ ticketOptionsIssued: sql`${adminDeviceCodes.ticketOptionsIssued} + 1` })
+    .where(
+      and(
+        eq(adminDeviceCodes.id, deviceCodeId),
+        isNotNull(adminDeviceCodes.ticketHash),
+        lt(adminDeviceCodes.ticketOptionsIssued, MAX_DEVICE_TICKET_OPTIONS),
+      ),
+    )
+    .returning({ id: adminDeviceCodes.id });
+  return rows.length === 1;
 }

@@ -21,7 +21,10 @@ import {
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
-import { MAX_DEVICE_CODE_ATTEMPTS } from "../../admin-auth/session-policy";
+import {
+  MAX_DEVICE_CODE_ATTEMPTS,
+  MAX_DEVICE_TICKET_OPTIONS,
+} from "../../admin-auth/session-policy";
 import { id, timestamps, timestamptz } from "../columns";
 
 /** Length in bytes of a SHA-256 hash (and of an HMAC-SHA-256). */
@@ -40,6 +43,11 @@ export const admins = snakeCase.table(
     /** Lower-case; unique, so the CLI can find an admin by it. */
     email: text().notNull().unique(),
     displayName: text().notNull(),
+    /**
+     * Set when codes for a new device ran out of attempts too often (ADR-0006, notes #51): until
+     * then no code is e-mailed. Enrolment links from the CLI are never blocked by it.
+     */
+    deviceCodesLockedUntil: timestamptz(),
     ...timestamps(),
   },
   (table) => [
@@ -167,6 +175,8 @@ export const adminDeviceCodes = snakeCase.table(
     /** SHA-256 of the ticket's secret part; set together with `used_at`. */
     ticketHash: bytea(),
     ticketExpiresAt: timestamptz(),
+    /** New registration options the ticket asked for (device-code/options); at most 5. */
+    ticketOptionsIssued: integer().notNull().default(0),
     ...timestamps(),
   },
   (table) => [
@@ -183,10 +193,32 @@ export const adminDeviceCodes = snakeCase.table(
       sql`${table.attempts} BETWEEN 0 AND ${sql.raw(String(MAX_DEVICE_CODE_ATTEMPTS))}`,
     ),
     check(
+      "admin_device_codes_ticket_options_range",
+      sql`${table.ticketOptionsIssued} BETWEEN 0 AND ${sql.raw(String(MAX_DEVICE_TICKET_OPTIONS))}`,
+    ),
+    check(
       "admin_device_codes_ticket_with_use",
       sql`(${table.usedAt} IS NULL) = (${table.ticketHash} IS NULL) AND (${table.usedAt} IS NULL) = (${table.ticketExpiresAt} IS NULL)`,
     ),
   ],
+);
+
+/**
+ * One row per e-mail code that ran out of attempts. Kept apart from admin_device_codes, whose rows
+ * a new code deletes: three within 24 hours lock new codes for 24 hours (admins.
+ * device_codes_locked_until). Old rows only leave the window; nothing needs to delete them.
+ */
+export const adminDeviceCodeExhaustions = snakeCase.table(
+  "admin_device_code_exhaustions",
+  {
+    id: id(),
+    adminId: uuid()
+      .notNull()
+      .references(() => admins.id, { onDelete: "cascade" }),
+    exhaustedAt: timestamptz().notNull(),
+    ...timestamps(),
+  },
+  (table) => [index().on(table.adminId, table.exhaustedAt)],
 );
 
 /**
