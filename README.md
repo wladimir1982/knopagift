@@ -104,7 +104,7 @@ pnpm --filter api admin:enrol --email you@example.com   # a new link; the previo
 
 The link is a credential: share it only with the admin it is for. Opening it registers a passkey on that device and signs the admin in. Another admin can always issue a new link, which is how a lost device is recovered.
 
-On a new device an admin can also ask for a 6-digit code by e-mail (`POST /v1/admin/auth/device-code`, valid 10 minutes, 5 attempts). The code only lets her register a passkey on that device; she is signed in once the passkey is saved. Every new passkey and every code used sends her a notification e-mail. There is no e-mail provider yet (it comes after #20): locally every e-mail, the code included, is printed to the API log under `Mail`; in production nothing is sent or logged, so codes do not work there until the provider is added.
+On a new device an admin can also ask for a 6-digit code by e-mail (`POST /v1/admin/auth/device-code`, valid 10 minutes, 5 attempts). The code only lets her register a passkey on that device; she is signed in once the passkey is saved. Every new passkey and every code used sends her a notification e-mail. There is no e-mail provider yet (it comes after #20): locally every e-mail, the code included, is printed to the API log under `Mail`; in production nothing is sent and no e-mail content is logged (only that a message was dropped), so codes do not work there until the provider is added.
 
 The session cookie `__Host-kg_admin` has the same flags everywhere (`Secure`, `HttpOnly`, `SameSite=Strict`, `Path=/`, no `Domain`); local development never weakens them. It works on plain HTTP locally because browsers treat `http://localhost` as a secure origin:
 
@@ -113,7 +113,7 @@ The session cookie `__Host-kg_admin` has the same flags everywhere (`Secure`, `H
 - The admin app must send API requests with `credentials: "include"` (the API is another origin, `:4000`); without it the browser neither stores nor sends the cookie. `packages/api-client` does not set it yet: that comes with the admin sign-in screens.
 - Every state-changing `/v1/admin` request must carry an `Origin` listed in `ADMIN_ORIGIN`; the browser sends it, a hand-written `curl` must add it.
 
-In production, `NODE_ENV=production` must be set (without it the API keeps its local defaults and serves Swagger UI), `ADMIN_ORIGIN` must be HTTPS, `ADMIN_RP_ID` the shared registrable domain (`knopagift.com`), `ADMIN_CODE_SECRET` a random value of at least 32 bytes (`openssl rand -base64 32`), and `TRUST_PROXY` set when the API runs behind a reverse proxy (`apps/api/.env.example`).
+In production, `NODE_ENV=production` must be set (without it the API keeps its local defaults and serves Swagger UI), `ADMIN_ORIGIN` must be HTTPS, `ADMIN_RP_ID` the shared registrable domain (`knopagift.com`), `ADMIN_CODE_SECRET` a random value of at least 32 bytes (`openssl rand -base64 32`; the admin CLI reads the same configuration, so it needs it too), and `TRUST_PROXY` set when the API runs behind a reverse proxy (`apps/api/.env.example`).
 
 ## Documentation
 
