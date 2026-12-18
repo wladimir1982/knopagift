@@ -44,7 +44,7 @@ export const admins = snakeCase.table(
     email: text().notNull().unique(),
     displayName: text().notNull(),
     /**
-     * Set when codes for a new device ran out of attempts too often (ADR-0006, notes #51): until
+     * Set when codes for a new device were guessed wrong too often (ADR-0006, notes #51): until
      * then no code is e-mailed. Enrolment links from the CLI are never blocked by it.
      */
     deviceCodesLockedUntil: timestamptz(),
@@ -204,21 +204,22 @@ export const adminDeviceCodes = snakeCase.table(
 );
 
 /**
- * One row per e-mail code that ran out of attempts. Kept apart from admin_device_codes, whose rows
- * a new code deletes: three within 24 hours lock new codes for 24 hours (admins.
- * device_codes_locked_until). Old rows only leave the window; nothing needs to delete them.
+ * One row per wrong guess of an e-mail code, whatever later happens to the code (used up, replaced
+ * by a new one, expired). Kept apart from admin_device_codes, whose rows a new code deletes: 15
+ * within 24 hours lock new codes for 24 hours (admins.device_codes_locked_until). Rows that left
+ * the window are deleted when the admin's next guess is recorded.
  */
-export const adminDeviceCodeExhaustions = snakeCase.table(
-  "admin_device_code_exhaustions",
+export const adminDeviceCodeFailures = snakeCase.table(
+  "admin_device_code_failures",
   {
     id: id(),
     adminId: uuid()
       .notNull()
       .references(() => admins.id, { onDelete: "cascade" }),
-    exhaustedAt: timestamptz().notNull(),
+    failedAt: timestamptz().notNull(),
     ...timestamps(),
   },
-  (table) => [index().on(table.adminId, table.exhaustedAt)],
+  (table) => [index().on(table.adminId, table.failedAt)],
 );
 
 /**

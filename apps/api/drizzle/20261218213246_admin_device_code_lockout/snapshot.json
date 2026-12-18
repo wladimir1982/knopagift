@@ -2,7 +2,7 @@
   "type": "diff",
   "version": "10",
   "dialect": "postgres",
-  "id": "93bad82d-7b9d-490a-8ee1-630763b6ce5e",
+  "id": "afc9c451-b714-46f9-b2f7-92cd53f3c157",
   "prevIds": [
     "efcc9840-cb6c-4532-a9cb-52832389036f"
   ],
@@ -12,15 +12,15 @@
       "statementTarget": [
         "table",
         "public",
-        "admin_device_code_exhaustions"
+        "admin_device_code_failures"
       ],
       "writes": [
-        "s|tbl|public.admin_device_code_exhaustions",
-        "n|tbl|public.admin_device_code_exhaustions",
-        "e|tbl|public.admin_device_code_exhaustions",
-        "n|rel|public.admin_device_code_exhaustions",
-        "n|type|public.admin_device_code_exhaustions",
-        "n|rel|public.admin_device_code_exhaustions_pkey"
+        "s|tbl|public.admin_device_code_failures",
+        "n|tbl|public.admin_device_code_failures",
+        "e|tbl|public.admin_device_code_failures",
+        "n|rel|public.admin_device_code_failures",
+        "n|type|public.admin_device_code_failures",
+        "n|rel|public.admin_device_code_failures_pkey"
       ],
       "reads": [
         "n|sch|public"
@@ -67,20 +67,20 @@
       "statementTarget": [
         "index",
         "public",
-        "admin_device_code_exhaustions",
-        "admin_device_code_exhaustions_admin_id_exhausted_at_index"
+        "admin_device_code_failures",
+        "admin_device_code_failures_admin_id_failed_at_index"
       ],
       "writes": [
-        "s|idx|public.admin_device_code_exhaustions_admin_id_exhausted_at_index",
-        "n|idx|public.admin_device_code_exhaustions_admin_id_exhausted_at_index",
-        "e|idx|public.admin_device_code_exhaustions_admin_id_exhausted_at_index",
-        "n|rel|public.admin_device_code_exhaustions_admin_id_exhausted_at_index"
+        "s|idx|public.admin_device_code_failures_admin_id_failed_at_index",
+        "n|idx|public.admin_device_code_failures_admin_id_failed_at_index",
+        "e|idx|public.admin_device_code_failures_admin_id_failed_at_index",
+        "n|rel|public.admin_device_code_failures_admin_id_failed_at_index"
       ],
       "reads": [
-        "n|tbl|public.admin_device_code_exhaustions",
+        "n|tbl|public.admin_device_code_failures",
         "n|sch|public",
-        "n|col|public.admin_device_code_exhaustions.admin_id",
-        "n|col|public.admin_device_code_exhaustions.exhausted_at"
+        "n|col|public.admin_device_code_failures.admin_id",
+        "n|col|public.admin_device_code_failures.failed_at"
       ]
     },
     {
@@ -88,20 +88,20 @@
       "statementTarget": [
         "table",
         "public",
-        "admin_device_code_exhaustions"
+        "admin_device_code_failures"
       ],
       "writes": [
-        "s|fk|public.admin_device_code_exhaustions.admin_device_code_exhaustions_admin_id_admins_id_fkey",
-        "n|fk|public.admin_device_code_exhaustions.admin_device_code_exhaustions_admin_id_admins_id_fkey",
-        "e|fk|public.admin_device_code_exhaustions.admin_device_code_exhaustions_admin_id_admins_id_fkey",
-        "n|con|public.admin_device_code_exhaustions.admin_device_code_exhaustions_admin_id_admins_id_fkey"
+        "s|fk|public.admin_device_code_failures.admin_device_code_failures_admin_id_admins_id_fkey",
+        "n|fk|public.admin_device_code_failures.admin_device_code_failures_admin_id_admins_id_fkey",
+        "e|fk|public.admin_device_code_failures.admin_device_code_failures_admin_id_admins_id_fkey",
+        "n|con|public.admin_device_code_failures.admin_device_code_failures_admin_id_admins_id_fkey"
       ],
       "reads": [
-        "n|tbl|public.admin_device_code_exhaustions",
+        "n|tbl|public.admin_device_code_failures",
         "n|sch|public",
         "n|tbl|public.admins",
         "n|sch|public",
-        "n|col|public.admin_device_code_exhaustions.admin_id",
+        "n|col|public.admin_device_code_failures.admin_id",
         "n|col|public.admins.id",
         "e|uniqueness|public.admins.id"
       ]
@@ -131,7 +131,7 @@
       "op": "create",
       "row": {
         "schema": "public",
-        "name": "admin_device_code_exhaustions",
+        "name": "admin_device_code_failures",
         "isRlsEnabled": false,
         "entityType": "tables"
       }
@@ -140,7 +140,7 @@
       "op": "create",
       "row": {
         "schema": "public",
-        "table": "admin_device_code_exhaustions",
+        "table": "admin_device_code_failures",
         "name": "id",
         "type": "uuid",
         "typeSchema": null,
@@ -156,7 +156,7 @@
       "op": "create",
       "row": {
         "schema": "public",
-        "table": "admin_device_code_exhaustions",
+        "table": "admin_device_code_failures",
         "name": "admin_id",
         "type": "uuid",
         "typeSchema": null,
@@ -172,8 +172,8 @@
       "op": "create",
       "row": {
         "schema": "public",
-        "table": "admin_device_code_exhaustions",
-        "name": "exhausted_at",
+        "table": "admin_device_code_failures",
+        "name": "failed_at",
         "type": "timestamp with time zone",
         "typeSchema": null,
         "notNull": true,
@@ -188,7 +188,7 @@
       "op": "create",
       "row": {
         "schema": "public",
-        "table": "admin_device_code_exhaustions",
+        "table": "admin_device_code_failures",
         "name": "created_at",
         "type": "timestamp with time zone",
         "typeSchema": null,
@@ -204,7 +204,7 @@
       "op": "create",
       "row": {
         "schema": "public",
-        "table": "admin_device_code_exhaustions",
+        "table": "admin_device_code_failures",
         "name": "updated_at",
         "type": "timestamp with time zone",
         "typeSchema": null,
@@ -252,8 +252,8 @@
       "op": "create",
       "row": {
         "schema": "public",
-        "table": "admin_device_code_exhaustions",
-        "name": "admin_device_code_exhaustions_admin_id_exhausted_at_index",
+        "table": "admin_device_code_failures",
+        "name": "admin_device_code_failures_admin_id_failed_at_index",
         "nameExplicit": false,
         "columns": [
           {
@@ -264,7 +264,7 @@
             "opclass": null
           },
           {
-            "value": "exhausted_at",
+            "value": "failed_at",
             "isExpression": false,
             "asc": true,
             "nullsFirst": false,
@@ -282,8 +282,8 @@
       "op": "create",
       "row": {
         "schema": "public",
-        "table": "admin_device_code_exhaustions",
-        "name": "admin_device_code_exhaustions_admin_id_admins_id_fkey",
+        "table": "admin_device_code_failures",
+        "name": "admin_device_code_failures_admin_id_admins_id_fkey",
         "nameExplicit": false,
         "columns": [
           "admin_id"
@@ -302,8 +302,8 @@
       "op": "create",
       "row": {
         "schema": "public",
-        "table": "admin_device_code_exhaustions",
-        "name": "admin_device_code_exhaustions_pkey",
+        "table": "admin_device_code_failures",
+        "name": "admin_device_code_failures_pkey",
         "columns": [
           "id"
         ],

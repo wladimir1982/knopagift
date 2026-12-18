@@ -7,7 +7,7 @@
 import { createHmac, randomInt, timingSafeEqual } from "node:crypto";
 import { and, count, eq, gt, isNotNull, isNull, lt, lte, or, sql } from "drizzle-orm";
 import type { Database } from "../db/database.tokens";
-import { adminDeviceCodeExhaustions, adminDeviceCodes, admins } from "../db/schema";
+import { adminDeviceCodeFailures, adminDeviceCodes, admins } from "../db/schema";
 import type { AdminRecord } from "./enrolment";
 import {
   DEVICE_CODE_LIFETIME_MS,
@@ -262,14 +262,14 @@ export async function deleteDeviceCodes(executor: Executor, adminId: string): Pr
 // Lockout across codes (ADR-0006, notes #51)
 
 /**
- * Records that a code ran out of attempts. At the third within 24 hours, new codes for the admin
- * are blocked for 24 hours. Returns the end of the lockout only when this call started it, so the
- * warning e-mail goes out once per lockout. Only one request ever exhausts a code (the attempt
- * counter is atomic), so a code is recorded once. The admin row is locked first, like when issuing
- * a code, so concurrent recordings never under-count; a lockout that starts also deletes the
- * admin's live code, so no code issued just before it survives into it.
+ * Records one wrong guess of a code. At the 15th within 24 hours, across all codes, new codes for
+ * the admin are blocked for 24 hours: replacing a code or letting it expire does not reset the
+ * count. Returns the end of the lockout only when this call started it, so the warning e-mail goes
+ * out once per lockout. Only guesses that were compared are recorded (the attempt counter is
+ * atomic). The admin row is locked first, like when issuing a code, so concurrent recordings never
+ * under-count; a lockout that starts also deletes the live code, so it cannot be guessed further.
  */
-export async function recordExhaustedCode(
+export async function recordWrongGuess(
   db: Database,
   adminId: string,
   now: Date,
@@ -279,24 +279,24 @@ export async function recordExhaustedCode(
     const windowStart = new Date(now.getTime() - DEVICE_CODE_LOCKOUT_WINDOW_MS);
     // Rows that left the window never count again.
     await tx
-      .delete(adminDeviceCodeExhaustions)
+      .delete(adminDeviceCodeFailures)
       .where(
         and(
-          eq(adminDeviceCodeExhaustions.adminId, adminId),
-          lte(adminDeviceCodeExhaustions.exhaustedAt, windowStart),
+          eq(adminDeviceCodeFailures.adminId, adminId),
+          lte(adminDeviceCodeFailures.failedAt, windowStart),
         ),
       );
-    await tx.insert(adminDeviceCodeExhaustions).values({ adminId, exhaustedAt: now });
+    await tx.insert(adminDeviceCodeFailures).values({ adminId, failedAt: now });
     const [counted] = await tx
-      .select({ exhausted: count() })
-      .from(adminDeviceCodeExhaustions)
+      .select({ failures: count() })
+      .from(adminDeviceCodeFailures)
       .where(
         and(
-          eq(adminDeviceCodeExhaustions.adminId, adminId),
-          gt(adminDeviceCodeExhaustions.exhaustedAt, windowStart),
+          eq(adminDeviceCodeFailures.adminId, adminId),
+          gt(adminDeviceCodeFailures.failedAt, windowStart),
         ),
       );
-    if ((counted?.exhausted ?? 0) < DEVICE_CODE_LOCKOUT_THRESHOLD) return null;
+    if ((counted?.failures ?? 0) < DEVICE_CODE_LOCKOUT_THRESHOLD) return null;
     const lockedUntil = new Date(now.getTime() + DEVICE_CODE_LOCKOUT_MS);
     const started = await tx
       .update(admins)

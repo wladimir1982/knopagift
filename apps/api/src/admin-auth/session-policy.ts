@@ -28,8 +28,11 @@ export const DEVICE_TICKET_LIFETIME_MS = 10 * MINUTE_MS;
 /** New registration options a ticket may ask for (device-code/options); they never extend it. */
 export const MAX_DEVICE_TICKET_OPTIONS = 5;
 
-/** This many codes run out of attempts within the window block new codes (ADR-0006, #51). */
-export const DEVICE_CODE_LOCKOUT_THRESHOLD = 3;
+/**
+ * This many wrong guesses within the window, across all codes, block new codes (ADR-0006, #51): as
+ * many as 3 codes whose 5 attempts ran out.
+ */
+export const DEVICE_CODE_LOCKOUT_THRESHOLD = 15;
 export const DEVICE_CODE_LOCKOUT_WINDOW_MS = DAY_MS;
 /** How long new codes stay blocked. */
 export const DEVICE_CODE_LOCKOUT_MS = DAY_MS;

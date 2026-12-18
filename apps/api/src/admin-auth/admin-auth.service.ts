@@ -45,7 +45,7 @@ import {
   generateDeviceCode,
   hashDeviceCode,
   issueDeviceCode,
-  recordExhaustedCode,
+  recordWrongGuess,
   redeemDeviceCode,
   useDeviceTicket,
 } from "./device-codes";
@@ -55,11 +55,7 @@ import {
   useEnrolmentToken,
   type AdminRecord,
 } from "./enrolment";
-import {
-  CHALLENGE_LIFETIME_MS,
-  MAX_DEVICE_CODE_ATTEMPTS,
-  stepUpValidUntil,
-} from "./session-policy";
+import { CHALLENGE_LIFETIME_MS, stepUpValidUntil } from "./session-policy";
 import { summarizeUserAgent } from "./user-agent";
 import {
   consumeChallenge,
@@ -260,13 +256,12 @@ export class AdminAuthService {
         }
         const { admin } = attempt;
         if (!deviceCodeMatches(this.options.codeSecret, admin.id, input.code, attempt.codeHash)) {
-          if (attempt.attempts >= MAX_DEVICE_CODE_ATTEMPTS) {
-            // In the background: the extra work would otherwise make this answer slower for real
-            // admins only, which tells an admin's address from an unknown one.
-            this.tasks.run("device code exhaustion", () =>
-              this.recordExhaustedCode(admin, context, now),
-            );
-          }
+          // Every wrong guess counts towards a lockout, whatever later happens to this code. In
+          // the background: the extra work would otherwise make this answer slower for real admins
+          // only, which tells an admin's address from an unknown one.
+          this.tasks.run("device code wrong guess", () =>
+            this.recordWrongGuess(admin, context, now),
+          );
           fail("code_wrong", `admin=${admin.id} attempt=${attempt.attempts}`);
         }
 
@@ -622,7 +617,7 @@ export class AdminAuthService {
       this.logger.warn(`device code requested for an unknown e-mail ip=${context.ip}`);
       return;
     }
-    // Blocked after too many exhausted codes: nothing is sent, and the answer was 202 all the same.
+    // Blocked after too many wrong guesses: nothing is sent, and the answer was 202 all the same.
     // A cheap first check that spends no mail slot; issueDeviceCode() checks again under a lock.
     const lockedUntil = await deviceCodesLockedUntil(this.db, admin.id, now);
     if (lockedUntil) {
@@ -653,14 +648,13 @@ export class AdminAuthService {
     this.logger.log(`device code sent admin=${admin.id} ip=${context.ip}`);
   }
 
-  /** The code ran out of attempts: counts towards a lockout, and warns once when one starts. */
-  private async recordExhaustedCode(
+  /** A wrong guess: counts towards a lockout, and warns once when one starts. */
+  private async recordWrongGuess(
     admin: AdminRecord,
     context: RequestContext,
     now: Date,
   ): Promise<void> {
-    const lockedUntil = await recordExhaustedCode(this.db, admin.id, now);
-    this.logger.warn(`device code exhausted admin=${admin.id} ip=${context.ip}`);
+    const lockedUntil = await recordWrongGuess(this.db, admin.id, now);
     if (!lockedUntil) return;
     this.logger.warn(
       `device codes locked admin=${admin.id} until=${lockedUntil.toISOString()} ip=${context.ip}`,
