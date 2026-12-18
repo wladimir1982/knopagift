@@ -1,5 +1,6 @@
-// A sliding-window counter for outgoing mail (ADR-0006, notes #51). In the memory of the API process,
-// like the throttler: correct while there is one API instance (ADR-0008 needs a shared store first).
+// A sliding-window counter for outgoing mail (ADR-0006, notes #51). In the memory of the API
+// process, like the throttler: correct while there is one API instance (ADR-0008 needs a shared
+// store first).
 //
 // A slot is taken before a message is sent and given back when sending fails, so only messages that
 // were actually sent count, and concurrent sends can never overshoot the limit.

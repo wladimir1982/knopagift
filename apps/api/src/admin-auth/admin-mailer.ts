@@ -92,7 +92,8 @@ export class AdminMailer {
     this.notify("passkey_added", admin, {
       to: admin.email,
       subject: text.subject,
-      text: this.body(text.lines, { ...this.eventValues(details), label: details.label }),
+      // Quoted, so the label (chosen by whoever enrolled) reads as a value, not as our text.
+      text: this.body(text.lines, { ...this.eventValues(details), label: `«${details.label}»` }),
     });
   }
 

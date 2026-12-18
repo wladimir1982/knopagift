@@ -45,8 +45,8 @@ export async function storeChallenge(
 
 /**
  * Takes a challenge out of the store: it is deleted whatever happens next, so it can never verify
- * twice. Returns it only when it was issued for `binding` (purpose, admin, session, enrolment token, device code)
- * and has not expired. Call it outside a transaction, so a failed verification cannot roll the
+ * twice. Returns it only when it was issued for `binding` (purpose, admin, session, enrolment
+ * token, device code) and has not expired. Call it outside a transaction, so a failed verification cannot roll the
  * deletion back.
  */
 export async function consumeChallenge(

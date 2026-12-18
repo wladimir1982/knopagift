@@ -1,6 +1,6 @@
-// Admin sign-in with passkeys (ADR-0006): enrolment with a one-time link or an e-mail code, sign-in,
-// step-up, and passkey management. WebAuthn itself is verified by SimpleWebAuthn; this file decides which
-// challenge, which passkey and which admin a response may prove.
+// Admin sign-in with passkeys (ADR-0006): enrolment with a one-time link or an e-mail code,
+// sign-in, step-up, and passkey management. WebAuthn itself is verified by SimpleWebAuthn; this
+// file decides which challenge, which passkey and which admin a response may prove.
 //
 // Every ceremony failure is answered with one generic error per flow; the reason goes to the log
 // (never a token, a secret or a challenge).
@@ -36,6 +36,7 @@ import { AdminSessionsService, type NewSession } from "./admin-sessions.service"
 import {
   attemptDeviceCode,
   checkDeviceTicket,
+  deleteDeviceCodes,
   deviceCodeMatches,
   deviceCodeProblem,
   generateDeviceCode,
@@ -237,26 +238,31 @@ export class AdminAuthService {
       HttpStatus.BAD_REQUEST,
       context,
       async () => {
-        const admin = await findAdminByEmail(this.db, input.email);
-        if (!admin) fail("unknown_email");
         // Counted before the comparison, atomically: at most 5 comparisons, however many arrive.
-        const attempt = await attemptDeviceCode(this.db, admin.id, now);
+        // Keyed by e-mail: an unknown address runs the same two statements as a known one.
+        const attempt = await attemptDeviceCode(this.db, input.email, now);
         if (!attempt) {
-          fail(`code_${await deviceCodeProblem(this.db, admin.id, now)}`, `admin=${admin.id}`);
+          const { problem, adminId } = await deviceCodeProblem(this.db, input.email, now);
+          fail(`code_${problem}`, adminId ? `admin=${adminId}` : undefined);
         }
+        const { admin } = attempt;
         if (!deviceCodeMatches(this.options.codeSecret, admin.id, input.code, attempt.codeHash)) {
           fail("code_wrong", `admin=${admin.id} attempt=${attempt.attempts}`);
         }
-        const ticket = await redeemDeviceCode(this.db, attempt.id, now);
-        if (!ticket) fail("code_used", `admin=${admin.id}`);
 
         const options = await this.creationOptions(admin);
-        await storeChallenge(
-          this.db,
-          options.challenge,
-          { purpose: "registration", adminId: admin.id, deviceCodeId: attempt.id },
-          now,
-        );
+        // Used up and bound to its challenge together: the code is never burned without a ticket.
+        const ticket = await this.db.transaction(async (tx) => {
+          const ticket = await redeemDeviceCode(tx, attempt.id, now);
+          if (!ticket) fail("code_used", `admin=${admin.id}`);
+          await storeChallenge(
+            tx,
+            options.challenge,
+            { purpose: "registration", adminId: admin.id, deviceCodeId: attempt.id },
+            now,
+          );
+          return ticket;
+        });
         this.logger.log(`device code used admin=${admin.id} ip=${context.ip}`);
         this.mailer.notifyDeviceCodeUsed(admin, { at: now, userAgent: this.userAgentOf(context) });
         return {
@@ -464,11 +470,13 @@ export class AdminAuthService {
         );
         if (!stored) fail("challenge_invalid");
         const verified = await this.verifyRegistration(input.credential, stored.challenge);
+        // Before the insert: once the passkey is saved, a missing admin must not turn into a 401.
+        const admin = await this.adminOf(session.adminId);
         const passkey = await this.insertPasskey(this.db, session.adminId, verified, input.label);
         this.logger.log(
           `passkey added admin=${session.adminId} passkey=${passkey.id} ip=${context.ip}`,
         );
-        this.notifyPasskeyAdded(await this.adminOf(session.adminId), passkey, context, now);
+        this.notifyPasskeyAdded(admin, passkey, context, now);
         return this.toPasskey(passkey);
       },
     );
@@ -538,6 +546,8 @@ export class AdminAuthService {
 
   async signOutEverywhere(session: AdminSession, context: RequestContext): Promise<void> {
     const count = await this.sessions.revokeAll(session.adminId);
+    // The remedy the "code used" e-mail recommends: a code or ticket still live dies with them.
+    await deleteDeviceCodes(this.db, session.adminId);
     this.logger.log(
       `signed out everywhere admin=${session.adminId} sessions=${count} ip=${context.ip}`,
     );
@@ -554,7 +564,8 @@ export class AdminAuthService {
       this.logger.warn(`device code requested for an unknown e-mail ip=${context.ip}`);
       return;
     }
-    // A limited request changes nothing: the code the admin already has stays valid.
+    // A limited request changes nothing: the code the admin already has stays valid. A send that
+    // fails after the new code is stored does replace it, though no e-mail arrives: logged below.
     const slot = this.mailer.reserveCodeMail(admin, now);
     if (!slot) return;
     const code = generateDeviceCode();

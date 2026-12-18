@@ -52,8 +52,9 @@ export const DEFAULT_RATE_LIMITS: AdminAuthRateLimits = {
 };
 
 /**
- * Accepted trade-off: anyone who knows an admin's address can use up her 3 codes on purpose; signing
- * in with a passkey on her enrolled devices is unaffected.
+ * Accepted trade-off: anyone who knows an admin's address can use up her 3 codes on purpose, and
+ * with several addresses the overall 30 for everyone; signing in with a passkey on her enrolled
+ * devices is unaffected.
  */
 export const DEFAULT_MAIL_LIMITS: AdminMailLimits = {
   codesPerAddress: { limit: 3, windowMs: 15 * 60_000 },

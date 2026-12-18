@@ -1,4 +1,5 @@
 // Lifetimes from ADR-0006, as pure functions of "now" so they are unit-tested without a clock.
+// Keep this file free of imports: the database schema (read by drizzle-kit) imports from it.
 
 const MINUTE_MS = 60_000;
 const DAY_MS = 24 * 60 * MINUTE_MS;

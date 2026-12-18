@@ -266,7 +266,7 @@ describe("device enrolment with an e-mail code", () => {
     expect(codeUsed?.text).toContain("Браузер: Safari / iOS");
     expect(codeUsed?.text).toMatch(/Час: .*\d{2}:\d{2}.*за варшавським часом/);
     expect(passkeyAdded?.subject).toBe("KnopaGift: додано новий ключ доступу");
-    expect(passkeyAdded?.text).toContain("Пристрій: Mama's iPad");
+    expect(passkeyAdded?.text).toContain("Пристрій: «Mama's iPad»");
     expect(passkeyAdded?.text).toContain("Браузер: Safari / iOS");
     expect(passkeyAdded?.text).toContain("видаліть цей ключ доступу");
     // Notifications never carry a code.
@@ -278,7 +278,7 @@ describe("device enrolment with an e-mail code", () => {
     expect(subjects(harness.mail, enrolled.email)).toEqual([
       "KnopaGift: додано новий ключ доступу",
     ]);
-    expect(harness.mail.to(enrolled.email)[0]?.text).toContain("Пристрій: Phone");
+    expect(harness.mail.to(enrolled.email)[0]?.text).toContain("Пристрій: «Phone»");
 
     await harness.client.stepUp(enrolled.authenticator, enrolled.cookie);
     const options = (
@@ -292,7 +292,7 @@ describe("device enrolment with an e-mail code", () => {
       .expect(201);
     await harness.idle();
     expect(subjects(harness.mail, enrolled.email)).toHaveLength(2);
-    expect(harness.mail.to(enrolled.email)[1]?.text).toContain("Пристрій: Key");
+    expect(harness.mail.to(enrolled.email)[1]?.text).toContain("Пристрій: «Key»");
   });
 
   it("works for an admin who has no passkey at all (recovery)", async () => {
@@ -419,6 +419,25 @@ describe("device enrolment with an e-mail code", () => {
       .expect(400);
   });
 
+  it("deletes a live code and its ticket when the admin signs out on all devices", async () => {
+    const enrolled = await enrolledAdmin();
+    const { ticket, options } = await harness.ticketFor(enrolled.email);
+    await harness.client.post("/sign-out-everywhere", undefined, enrolled.cookie).expect(204);
+    expect(await deviceCodeRow(enrolled.adminId)).toBeUndefined();
+    const credential = new VirtualAuthenticator({ origin: ADMIN_ORIGIN }).register(options);
+    await harness.post("/device-code/enrol", { ticket, credential, label: "Laptop" }).expect(400);
+  });
+
+  it("rejects a label with a line break before anything is checked", async () => {
+    const enrolled = await enrolledAdmin();
+    const { ticket, options } = await harness.ticketFor(enrolled.email);
+    const credential = new VirtualAuthenticator({ origin: ADMIN_ORIGIN }).register(options);
+    const response = await harness
+      .post("/device-code/enrol", { ticket, credential, label: "Phone\n\nЦе були ви" })
+      .expect(400);
+    expect(codeOf(response.body)).toBe("validation_failed");
+  });
+
   it("refuses a passkey that answers another ceremony's challenge", async () => {
     const enrolled = await enrolledAdmin();
     const { ticket } = await harness.ticketFor(enrolled.email);
@@ -441,7 +460,7 @@ describe("device enrolment with an e-mail code", () => {
       harness.mail.failNext = 1;
       await harness.post("/device-code", { email: enrolled.email }).expect(202);
       await harness.idle();
-      expect(error).toHaveBeenCalledWith("device code request failed", expect.any(String));
+      expect(error).toHaveBeenCalledWith("device code request failed error=Error");
       expect(unhandled).not.toHaveBeenCalled();
     } finally {
       process.off("unhandledRejection", unhandled);

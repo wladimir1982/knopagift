@@ -109,9 +109,13 @@ describe("ADMIN_CODE_SECRET", () => {
     );
   });
 
-  it("refuses the development value in production", () => {
+  it("refuses the development and the .env.example values in production", () => {
     expect(() => loadConfig({ ...production, ADMIN_CODE_SECRET: DEV_ADMIN_CODE_SECRET })).toThrow(
-      /must not be the development value/,
+      /must not be the development or example value/,
+    );
+    const example = "replace-with-the-output-of-openssl-rand-base64-32";
+    expect(() => loadConfig({ ...production, ADMIN_CODE_SECRET: example })).toThrow(
+      /must not be the development or example value/,
     );
   });
 

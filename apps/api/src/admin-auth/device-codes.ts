@@ -2,8 +2,8 @@
 // admin_device_codes). A code is 6 digits, valid 10 minutes, allows at most 5 comparisons and is
 // used once; a correct one is exchanged for a ticket that finishes the enrolment.
 //
-// Codes are stored as HMAC-SHA-256 keyed with ADMIN_CODE_SECRET: with only a million possible codes,
-// a plain hash from a database dump would give the code away in seconds.
+// Codes are stored as HMAC-SHA-256 keyed with ADMIN_CODE_SECRET: with only a million possible
+// codes, a plain hash from a database dump would give the code away in seconds.
 import { createHmac, randomInt, timingSafeEqual } from "node:crypto";
 import { and, eq, gt, isNull, lt, sql } from "drizzle-orm";
 import type { Database } from "../db/database.tokens";
@@ -22,7 +22,8 @@ const CODE_RANGE = 1_000_000;
 const CODE_DIGITS = 6;
 
 /** Why no comparison was made: for the log only. */
-export type DeviceCodeProblem = "none" | "used" | "expired" | "attempts_exhausted";
+export type DeviceCodeProblem =
+  "unknown_email" | "none" | "used" | "expired" | "attempts_exhausted";
 
 /** Why a ticket was refused: for the log only. */
 export type DeviceTicketProblem = "malformed" | "unknown" | "wrong_secret" | "expired";
@@ -33,6 +34,7 @@ export interface DeviceCodeAttempt {
   codeHash: Uint8Array;
   /** Comparisons counted so far, this one included. */
   attempts: number;
+  admin: AdminRecord;
 }
 
 export interface IssuedDeviceTicket {
@@ -99,21 +101,24 @@ export async function issueDeviceCode(
 }
 
 /**
- * Counts one comparison against the admin's live code, atomically: the row is returned only while
- * it is unused, unexpired and below the attempt limit, and the counter grows in the same statement.
- * However many requests arrive at once, at most 5 of them ever get the hash to compare with.
+ * Counts one comparison against the live code of the admin with this e-mail, atomically: the row is
+ * returned only while it is unused, unexpired and below the attempt limit, and the counter grows in
+ * the same statement. However many requests arrive at once, at most 5 of them ever get the hash to
+ * compare with. Keyed by e-mail, so an unknown address costs the same statement as a known one.
  */
 export async function attemptDeviceCode(
   db: Database,
-  adminId: string,
+  email: string,
   now: Date,
 ): Promise<DeviceCodeAttempt | null> {
   const [row] = await db
     .update(adminDeviceCodes)
     .set({ attempts: sql`${adminDeviceCodes.attempts} + 1` })
+    .from(admins)
     .where(
       and(
-        eq(adminDeviceCodes.adminId, adminId),
+        eq(admins.id, adminDeviceCodes.adminId),
+        eq(admins.email, email),
         isNull(adminDeviceCodes.usedAt),
         gt(adminDeviceCodes.expiresAt, now),
         lt(adminDeviceCodes.attempts, MAX_DEVICE_CODE_ATTEMPTS),
@@ -123,28 +128,46 @@ export async function attemptDeviceCode(
       id: adminDeviceCodes.id,
       codeHash: adminDeviceCodes.codeHash,
       attempts: adminDeviceCodes.attempts,
+      adminId: admins.id,
+      adminEmail: admins.email,
+      adminDisplayName: admins.displayName,
     });
-  return row ?? null;
+  if (!row) return null;
+  return {
+    id: row.id,
+    codeHash: row.codeHash,
+    attempts: row.attempts,
+    admin: { id: row.adminId, email: row.adminEmail, displayName: row.adminDisplayName },
+  };
 }
 
-/** Why attemptDeviceCode() returned nothing, for the log. */
+/**
+ * Why attemptDeviceCode() returned nothing, for the log. Always run after a refused attempt, so an
+ * unknown address and a known one take the same two statements.
+ */
 export async function deviceCodeProblem(
   db: Database,
-  adminId: string,
+  email: string,
   now: Date,
-): Promise<DeviceCodeProblem> {
+): Promise<{ problem: DeviceCodeProblem; adminId: string | null }> {
   const [row] = await db
     .select({
+      adminId: admins.id,
       usedAt: adminDeviceCodes.usedAt,
       expiresAt: adminDeviceCodes.expiresAt,
       attempts: adminDeviceCodes.attempts,
     })
-    .from(adminDeviceCodes)
-    .where(eq(adminDeviceCodes.adminId, adminId));
-  if (!row) return "none";
-  if (row.usedAt) return "used";
-  if (isExpired(row.expiresAt, now)) return "expired";
-  return "attempts_exhausted";
+    .from(admins)
+    .leftJoin(adminDeviceCodes, eq(adminDeviceCodes.adminId, admins.id))
+    .where(eq(admins.email, email));
+  if (!row) return { problem: "unknown_email", adminId: null };
+  const problem = (): DeviceCodeProblem => {
+    if (!row.expiresAt) return "none";
+    if (row.usedAt) return "used";
+    if (isExpired(row.expiresAt, now)) return "expired";
+    return "attempts_exhausted";
+  };
+  return { problem: problem(), adminId: row.adminId };
 }
 
 /**
@@ -152,13 +175,13 @@ export async function deviceCodeProblem(
  * used the code first.
  */
 export async function redeemDeviceCode(
-  db: Database,
+  executor: Executor,
   deviceCodeId: string,
   now: Date,
 ): Promise<IssuedDeviceTicket | null> {
   const { secret, hash } = generateSecret();
   const expiresAt = new Date(now.getTime() + DEVICE_TICKET_LIFETIME_MS);
-  const [row] = await db
+  const [row] = await executor
     .update(adminDeviceCodes)
     .set({ usedAt: now, ticketHash: hash, ticketExpiresAt: expiresAt })
     .where(and(eq(adminDeviceCodes.id, deviceCodeId), isNull(adminDeviceCodes.usedAt)))
@@ -205,4 +228,13 @@ export async function useDeviceTicket(executor: Executor, deviceCodeId: string):
     .where(eq(adminDeviceCodes.id, deviceCodeId))
     .returning({ id: adminDeviceCodes.id });
   return rows.length === 1;
+}
+
+/** Deletes the admin's code and its ticket, e.g. on "sign out on all devices". */
+export async function deleteDeviceCodes(executor: Executor, adminId: string): Promise<number> {
+  const rows = await executor
+    .delete(adminDeviceCodes)
+    .where(eq(adminDeviceCodes.adminId, adminId))
+    .returning({ id: adminDeviceCodes.id });
+  return rows.length;
 }

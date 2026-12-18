@@ -36,6 +36,8 @@ const DEV_DATABASE_URL = "postgres://knopagift:knopagift@127.0.0.1:5432/knopagif
  * secret: it is in the repository.
  */
 export const DEV_ADMIN_CODE_SECRET = "development-only-admin-code-secret-never-use-in-production";
+/** The placeholder in apps/api/.env.example; refused in production like the development value. */
+const EXAMPLE_ADMIN_CODE_SECRET = "replace-with-the-output-of-openssl-rand-base64-32";
 /** ADMIN_CODE_SECRET must be at least this many bytes. */
 const MIN_ADMIN_CODE_SECRET_BYTES = 32;
 /** More hops than any real deployment has: a larger value is a typo. */
@@ -77,8 +79,8 @@ function loadAdminCodeSecret(value: string | undefined, isProduction: boolean): 
       `ADMIN_CODE_SECRET must be at least ${MIN_ADMIN_CODE_SECRET_BYTES} bytes (openssl rand -base64 32)`,
     );
   }
-  if (isProduction && secret === DEV_ADMIN_CODE_SECRET) {
-    throw new Error("ADMIN_CODE_SECRET must not be the development value in production");
+  if (isProduction && (secret === DEV_ADMIN_CODE_SECRET || secret === EXAMPLE_ADMIN_CODE_SECRET)) {
+    throw new Error("ADMIN_CODE_SECRET must not be the development or example value in production");
   }
   return secret;
 }

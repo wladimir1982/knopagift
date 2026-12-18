@@ -1,6 +1,6 @@
 // Admin authentication tables (ADR-0006, #50, #51): admins, their passkeys, sessions, one-time
-// enrolment tokens, e-mail codes for a new device, and WebAuthn challenges. Customer accounts get their own tables in E4 (ADR-0004: admin and
-// customer sessions never share a table).
+// enrolment tokens, e-mail codes for a new device, and WebAuthn challenges. Customer accounts get
+// their own tables in E4 (ADR-0004: admin and customer sessions never share a table).
 //
 // Secrets are never stored. A session or enrolment token is `<row id>.<secret>`: the row is found by
 // its id and the SHA-256 hash of the secret is compared in constant time (src/admin-auth/tokens.ts),
@@ -12,9 +12,9 @@ import {
   boolean,
   bytea,
   check,
-  integer,
   foreignKey,
   index,
+  integer,
   pgEnum,
   snakeCase,
   text,
@@ -191,8 +191,8 @@ export const adminDeviceCodes = snakeCase.table(
 
 /**
  * Outstanding WebAuthn challenges: single-use, valid 5 minutes. Each is bound to its purpose and,
- * where known, to the admin, the session, the enrolment token and the device code, so a challenge from one ceremony
- * never verifies another. Verification deletes the row first (DELETE … RETURNING), so a challenge
+ * where known, to the admin, the session, the enrolment token and the device code, so a challenge
+ * from one ceremony never verifies another. Verification deletes the row first (DELETE … RETURNING), so a challenge
  * cannot be replayed even when the verification then fails.
  */
 export const adminWebauthnChallenges = snakeCase.table(
