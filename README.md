@@ -110,7 +110,7 @@ The session cookie `__Host-kg_admin` has the same flags everywhere (`Secure`, `H
 
 - Use `localhost`, not `127.0.0.1`, for both the admin app and the API. Passkeys belong to the relying party id `localhost` (`ADMIN_RP_ID`), and `localhost:5173` and `localhost:4000` are the same site, so the `SameSite=Strict` cookie is sent.
 - Chrome, Edge and Firefox accept `Secure` cookies from `http://localhost`; Safari may not, so develop sign-in in one of them.
-- The admin app must send API requests with `credentials: "include"` (the API is another origin, `:4000`); without it the browser neither stores nor sends the cookie. `packages/api-client` does not set it yet: that comes with the admin sign-in screens.
+- The admin app sends API requests with `credentials: "include"` (configured in `apps/admin/src/api.ts`), because the API is another origin (`:4000`); without it the browser neither stores nor sends the cookie.
 - Every state-changing `/v1/admin` request must carry an `Origin` listed in `ADMIN_ORIGIN`; the browser sends it, a hand-written `curl` must add it.
 
 In production, `NODE_ENV=production` must be set (without it the API keeps its local defaults and serves Swagger UI), `ADMIN_ORIGIN` must be HTTPS, `ADMIN_RP_ID` the shared registrable domain (`knopagift.com`), `ADMIN_CODE_SECRET` a random value of at least 32 bytes (`openssl rand -base64 32`; the admin CLI reads the same configuration, so it needs it too), and `TRUST_PROXY` set when the API runs behind a reverse proxy (`apps/api/.env.example`).
