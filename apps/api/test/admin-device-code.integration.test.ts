@@ -16,7 +16,7 @@ import {
   DeviceCodesLockedError,
   hashDeviceCode,
   issueDeviceCode,
-  recordExhaustedCode,
+  recordWrongGuess,
 } from "../src/admin-auth/device-codes";
 import { createAdmin } from "../src/admin-auth/enrolment";
 import { parseAdminCommand, runAdminCommand } from "../src/cli/admin-cli";
@@ -25,7 +25,7 @@ import { DEV_ADMIN_CODE_SECRET } from "../src/config";
 import { createDatabase } from "../src/db/database";
 import type { Database } from "../src/db/database.tokens";
 import {
-  adminDeviceCodeExhaustions,
+  adminDeviceCodeFailures,
   adminDeviceCodes,
   admins,
   adminPasskeys,
@@ -476,10 +476,11 @@ describe("device enrolment with an e-mail code", () => {
   });
 });
 
-describe("lockout after repeated exhausted codes", () => {
+describe("lockout after repeated wrong guesses", () => {
   const harness = new DeviceCodeApp();
   const LOCKED_SUBJECT = "KnopaGift: коди для нового пристрою заблоковано на добу";
   const CODE_SUBJECT = "KnopaGift: код для нового пристрою";
+  const DAY_MS = 24 * 60 * 60_000;
 
   beforeAll(async () => {
     await harness.start();
@@ -495,14 +496,15 @@ describe("lockout after repeated exhausted codes", () => {
     return { id: admin.id, email };
   }
 
-  /** Requests a code and enters a wrong one until its attempts run out. */
-  async function exhaustCode(email: string): Promise<void> {
+  /** Requests a code and enters `guesses` wrong ones (5: until its attempts run out). */
+  async function guessWrong(email: string, guesses = 5): Promise<string> {
     const code = await harness.newCode(email);
     const wrong = code === "000000" ? "000001" : "000000";
-    for (let attempt = 0; attempt < 5; attempt += 1) {
+    for (let attempt = 0; attempt < guesses; attempt += 1) {
       await harness.verify(email, wrong).expect(400);
     }
     await harness.idle();
+    return code;
   }
 
   async function lockedUntil(adminId: string): Promise<Date | null> {
@@ -513,22 +515,39 @@ describe("lockout after repeated exhausted codes", () => {
     return row?.lockedUntil ?? null;
   }
 
+  async function failuresOf(adminId: string) {
+    return db
+      .select()
+      .from(adminDeviceCodeFailures)
+      .where(eq(adminDeviceCodeFailures.adminId, adminId));
+  }
+
+  async function ageFailures(adminId: string): Promise<void> {
+    await db
+      .update(adminDeviceCodeFailures)
+      .set({ failedAt: new Date(Date.now() - DAY_MS - 1000) })
+      .where(eq(adminDeviceCodeFailures.adminId, adminId));
+  }
+
   function count(email: string, subject: string): number {
     return subjects(harness.mail, email).filter((value) => value === subject).length;
   }
 
-  it("blocks new codes for 24 hours at the third exhausted code and warns once", async () => {
+  it("blocks new codes for 24 hours at the 15th wrong guess and warns once", async () => {
     const admin = await newAdmin();
-    await exhaustCode(admin.email);
-    await exhaustCode(admin.email);
+    await guessWrong(admin.email);
+    await guessWrong(admin.email);
+    await guessWrong(admin.email, 4);
+    expect(await failuresOf(admin.id)).toHaveLength(14);
     expect(await lockedUntil(admin.id)).toBeNull();
     expect(count(admin.email, LOCKED_SUBJECT)).toBe(0);
 
     const before = Date.now();
-    await exhaustCode(admin.email);
+    await harness.verify(admin.email, "999999").expect(400);
+    await harness.idle();
     const until = await lockedUntil(admin.id);
-    expect(until?.getTime()).toBeGreaterThanOrEqual(before + 24 * 60 * 60_000 - 1000);
-    expect(until?.getTime()).toBeLessThanOrEqual(Date.now() + 24 * 60 * 60_000);
+    expect(until?.getTime()).toBeGreaterThanOrEqual(before + DAY_MS - 1000);
+    expect(until?.getTime()).toBeLessThanOrEqual(Date.now() + DAY_MS);
     expect(count(admin.email, LOCKED_SUBJECT)).toBe(1);
     const warning = harness.mail
       .to(admin.email)
@@ -536,7 +555,7 @@ describe("lockout after repeated exhausted codes", () => {
     expect(warning?.text).toContain("за варшавським часом");
     expect(warning?.text).toContain("попросіть іншого адміністратора");
 
-    // More wrong attempts on the dead code never send another warning.
+    // More wrong guesses never send another warning.
     for (let attempt = 0; attempt < 3; attempt += 1) {
       await harness.verify(admin.email, "123456").expect(400);
     }
@@ -544,9 +563,39 @@ describe("lockout after repeated exhausted codes", () => {
     expect(count(admin.email, LOCKED_SUBJECT)).toBe(1);
   });
 
+  it("counts wrong guesses across codes that are replaced before they run out", async () => {
+    const admin = await newAdmin();
+    // 4 wrong guesses, then a new code: no code is ever exhausted.
+    for (let code = 0; code < 3; code += 1) await guessWrong(admin.email, 4);
+    expect(await lockedUntil(admin.id)).toBeNull();
+    await guessWrong(admin.email, 3);
+    expect(await failuresOf(admin.id)).toHaveLength(15);
+    expect(await lockedUntil(admin.id)).not.toBeNull();
+    expect(count(admin.email, LOCKED_SUBJECT)).toBe(1);
+  });
+
+  it("counts wrong guesses on a code that then expired", async () => {
+    const admin = await newAdmin();
+    for (let code = 0; code < 3; code += 1) {
+      await guessWrong(admin.email, 4);
+      await db
+        .update(adminDeviceCodes)
+        .set({ expiresAt: new Date(Date.now() - 1000) })
+        .where(eq(adminDeviceCodes.adminId, admin.id));
+    }
+    expect(await failuresOf(admin.id)).toHaveLength(12);
+  });
+
+  it("never locks an admin out for a mistyped code or two", async () => {
+    const admin = await newAdmin();
+    const code = await guessWrong(admin.email, 2);
+    await harness.verify(admin.email, code).expect(200);
+    expect(await lockedUntil(admin.id)).toBeNull();
+  });
+
   it("answers 202 while blocked but sends no code, so the lockout is invisible", async () => {
     const admin = await newAdmin();
-    for (let code = 0; code < 3; code += 1) await exhaustCode(admin.email);
+    for (let code = 0; code < 3; code += 1) await guessWrong(admin.email);
     const codesBefore = count(admin.email, CODE_SUBJECT);
 
     const blocked = await harness.post("/device-code", { email: admin.email }).expect(202);
@@ -559,49 +608,40 @@ describe("lockout after repeated exhausted codes", () => {
 
   it("sends codes again once the lockout has ended", async () => {
     const admin = await newAdmin();
-    for (let code = 0; code < 3; code += 1) await exhaustCode(admin.email);
+    for (let code = 0; code < 3; code += 1) await guessWrong(admin.email);
     await db
       .update(admins)
       .set({ deviceCodesLockedUntil: new Date(Date.now() - 1000) })
       .where(eq(admins.id, admin.id));
-    // The three exhausted codes are 24 hours old by the time a lockout ends.
-    await db
-      .update(adminDeviceCodeExhaustions)
-      .set({ exhaustedAt: new Date(Date.now() - 24 * 60 * 60_000 - 1000) })
-      .where(eq(adminDeviceCodeExhaustions.adminId, admin.id));
+    // The wrong guesses are 24 hours old by the time a lockout ends.
+    await ageFailures(admin.id);
     const code = await harness.newCode(admin.email);
     await harness.verify(admin.email, code).expect(200);
   });
 
-  it("counts only codes exhausted within the last 24 hours", async () => {
+  it("counts only wrong guesses within the last 24 hours, and prunes older ones", async () => {
     const admin = await newAdmin();
-    await exhaustCode(admin.email);
-    await exhaustCode(admin.email);
-    await db
-      .update(adminDeviceCodeExhaustions)
-      .set({ exhaustedAt: new Date(Date.now() - 24 * 60 * 60_000 - 1000) })
-      .where(eq(adminDeviceCodeExhaustions.adminId, admin.id));
-    await exhaustCode(admin.email);
+    await guessWrong(admin.email);
+    await guessWrong(admin.email);
+    await ageFailures(admin.id);
+    await guessWrong(admin.email);
     expect(await lockedUntil(admin.id)).toBeNull();
     expect(count(admin.email, LOCKED_SUBJECT)).toBe(0);
+    expect(await failuresOf(admin.id)).toHaveLength(5);
   });
 
-  it("counts a code once however many wrong attempts arrive at once", async () => {
+  it("records only the guesses compared, however many arrive at once", async () => {
     const admin = await newAdmin();
     const code = await harness.newCode(admin.email);
     const wrong = code === "000000" ? "000001" : "000000";
     await Promise.all(Array.from({ length: 15 }, () => harness.verify(admin.email, wrong)));
     await harness.idle();
-    const rows = await db
-      .select()
-      .from(adminDeviceCodeExhaustions)
-      .where(eq(adminDeviceCodeExhaustions.adminId, admin.id));
-    expect(rows).toHaveLength(1);
+    expect(await failuresOf(admin.id)).toHaveLength(5);
   });
 
   it("refuses to issue a code under the lock once a lockout is recorded", async () => {
     const admin = await newAdmin();
-    for (let code = 0; code < 3; code += 1) await exhaustCode(admin.email);
+    for (let code = 0; code < 3; code += 1) await guessWrong(admin.email);
     // Past the cheap first check, e.g. a request that read the lockout before it was committed.
     const hash = hashDeviceCode(DEV_ADMIN_CODE_SECRET, admin.id, "123456");
     await expect(issueDeviceCode(db, admin.id, hash, new Date())).rejects.toBeInstanceOf(
@@ -612,33 +652,19 @@ describe("lockout after repeated exhausted codes", () => {
 
   it("deletes the live code when a lockout starts", async () => {
     const admin = await newAdmin();
-    await exhaustCode(admin.email);
-    await exhaustCode(admin.email);
-    // A code issued just before the third exhaustion is recorded.
-    const code = await harness.newCode(admin.email);
-    expect(await recordExhaustedCode(db, admin.id, new Date())).not.toBeNull();
+    await guessWrong(admin.email);
+    await guessWrong(admin.email);
+    // A live code with 4 wrong guesses; the 15th guess, recorded now, starts the lockout.
+    const code = await guessWrong(admin.email, 4);
+    expect(await deviceCodeRow(admin.id)).toBeDefined();
+    expect(await recordWrongGuess(db, admin.id, new Date())).not.toBeNull();
     expect(await deviceCodeRow(admin.id)).toBeUndefined();
     await harness.verify(admin.email, code).expect(400);
   });
 
-  it("prunes exhausted codes that left the window", async () => {
-    const admin = await newAdmin();
-    await exhaustCode(admin.email);
-    await db
-      .update(adminDeviceCodeExhaustions)
-      .set({ exhaustedAt: new Date(Date.now() - 24 * 60 * 60_000 - 1000) })
-      .where(eq(adminDeviceCodeExhaustions.adminId, admin.id));
-    await exhaustCode(admin.email);
-    const rows = await db
-      .select()
-      .from(adminDeviceCodeExhaustions)
-      .where(eq(adminDeviceCodeExhaustions.adminId, admin.id));
-    expect(rows).toHaveLength(1);
-  });
-
   it("never blocks an enrolment link from the CLI", async () => {
     const admin = await newAdmin();
-    for (let code = 0; code < 3; code += 1) await exhaustCode(admin.email);
+    for (let code = 0; code < 3; code += 1) await guessWrong(admin.email);
     expect(await lockedUntil(admin.id)).not.toBeNull();
 
     const result = await runAdminCommand(db, parseAdminCommand(["enrol", "--email", admin.email]), {
