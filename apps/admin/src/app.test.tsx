@@ -36,6 +36,21 @@ const passkey = {
 const RENAME = `PATCH /v1/admin/auth/passkeys/${passkey.id}`;
 const unauthenticated = () => problem(401, "unauthenticated");
 
+/**
+ * Records every reload or navigation to another document. jsdom implements neither; it only reports
+ * the attempt to its virtual console, which Vitest exposes through the global `jsdom`.
+ */
+function recordPageLoads(): string[] {
+  const attempts: string[] = [];
+  const { virtualConsole } = (globalThis as unknown as { jsdom: JsdomGlobal }).jsdom;
+  virtualConsole.on("jsdomError", (error) => attempts.push(error.message));
+  return attempts;
+}
+
+interface JsdomGlobal {
+  virtualConsole: { on(event: "jsdomError", listener: (error: Error) => void): void };
+}
+
 function deferred() {
   let resolve: (response: Response) => void = () => {};
   const promise = new Promise<Response>((done) => {
@@ -132,8 +147,7 @@ describe("a session that ends while a page is open", () => {
     // jsdom has no IndexedDB, where drafts will live: any use of it would be recorded here.
     const indexedDb = { open: vi.fn(), deleteDatabase: vi.fn(), databases: vi.fn() };
     vi.stubGlobal("indexedDB", indexedDb);
-    // jsdom cannot reload or open another page: it reports each attempt as "Not implemented".
-    const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
+    const pageLoads = recordPageLoads();
 
     fakeApi({
       [ME]: json(me),
@@ -149,10 +163,11 @@ describe("a session that ends while a page is open", () => {
     expect(localStorage.getItem("draft")).toBe("local");
     expect(sessionStorage.getItem("draft")).toBe("session");
     for (const method of Object.values(indexedDb)) expect(method).not.toHaveBeenCalled();
-    const attempts = consoleError.mock.calls.filter((call) =>
-      /not implemented/i.test(String(call[0])),
-    );
-    expect(attempts).toEqual([]);
+    expect(pageLoads).toEqual([]);
+
+    // Proves the recorder works: without this, the check above could pass for any code.
+    window.location.reload();
+    expect(pageLoads).toHaveLength(1);
   });
 
   it("is noticed by a change, not only by loading a page", async () => {
