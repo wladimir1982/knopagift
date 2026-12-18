@@ -58,6 +58,7 @@ describe("API smoke test", () => {
       NODE_ENV: "production",
       ADMIN_ORIGIN: "https://admin.knopagift.test",
       ADMIN_RP_ID: "knopagift.test",
+      ADMIN_CODE_SECRET: "test-admin-code-secret-0123456789abcdef",
     });
     await request(server(app)).get("/docs-json").expect(404);
   });

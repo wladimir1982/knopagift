@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { loadConfig, loadDatabaseUrl, loadTrustProxy } from "./config";
+import { DEV_ADMIN_CODE_SECRET, loadConfig, loadDatabaseUrl, loadTrustProxy } from "./config";
 
 const DATABASE_URL = "postgres://user:secret@127.0.0.1:5432/knopagift";
+/** A placeholder of the required length, not a real secret. */
+const ADMIN_CODE_SECRET = "test-admin-code-secret-0123456789abcdef";
 
 describe("loadConfig", () => {
   it("reads the database URL", () => {
@@ -35,7 +37,7 @@ describe("loadConfig", () => {
 });
 
 describe("admin origins and WebAuthn relying party", () => {
-  const production = { NODE_ENV: "production", DATABASE_URL };
+  const production = { NODE_ENV: "production", DATABASE_URL, ADMIN_CODE_SECRET };
 
   it("defaults to the local admin app outside production", () => {
     const config = loadConfig({ NODE_ENV: "development", DATABASE_URL });
@@ -83,6 +85,41 @@ describe("admin origins and WebAuthn relying party", () => {
     expect(() => loadConfig({ NODE_ENV: "test", DATABASE_URL, ADMIN_ORIGIN: "admin" })).toThrow(
       /invalid origin/,
     );
+  });
+});
+
+describe("ADMIN_CODE_SECRET", () => {
+  const production = {
+    NODE_ENV: "production",
+    DATABASE_URL,
+    ADMIN_ORIGIN: "https://admin.knopagift.com",
+    ADMIN_RP_ID: "knopagift.com",
+  };
+
+  it("defaults to the development value outside production", () => {
+    expect(loadConfig({ NODE_ENV: "development", DATABASE_URL }).adminCodeSecret).toBe(
+      DEV_ADMIN_CODE_SECRET,
+    );
+  });
+
+  it("is required in production", () => {
+    expect(() => loadConfig(production)).toThrow(/ADMIN_CODE_SECRET is required in production/);
+    expect(loadConfig({ ...production, ADMIN_CODE_SECRET }).adminCodeSecret).toBe(
+      ADMIN_CODE_SECRET,
+    );
+  });
+
+  it("refuses the development value in production", () => {
+    expect(() => loadConfig({ ...production, ADMIN_CODE_SECRET: DEV_ADMIN_CODE_SECRET })).toThrow(
+      /must not be the development value/,
+    );
+  });
+
+  it("needs at least 32 bytes and never repeats the value", () => {
+    const short = "too-short-secret-1234567890abcd";
+    expect(() =>
+      loadConfig({ NODE_ENV: "development", DATABASE_URL, ADMIN_CODE_SECRET: short }),
+    ).toThrow(/^ADMIN_CODE_SECRET must be at least 32 bytes \(openssl rand -base64 32\)$/);
   });
 });
 
