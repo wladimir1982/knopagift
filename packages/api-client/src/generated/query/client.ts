@@ -61,6 +61,7 @@ export const ProblemDetailsDtoOutputCode = {
   origin_not_allowed: "origin_not_allowed",
   sign_in_failed: "sign_in_failed",
   enrolment_failed: "enrolment_failed",
+  device_code_failed: "device_code_failed",
   step_up_failed: "step_up_failed",
   step_up_required: "step_up_required",
   passkey_registration_failed: "passkey_registration_failed",
@@ -302,6 +303,7 @@ export interface EnrolmentVerifyRequestDto {
   /**
    * @minLength 1
    * @maxLength 64
+   * @pattern ^[^\p{Cc}\u2028\u2029\u202A-\u202E\u2066-\u2069]+$
    */
   label: string;
 }
@@ -326,6 +328,257 @@ export type AdminMeResponseDtoOutputSession = {
 export interface AdminMeResponseDtoOutput {
   admin: AdminMeResponseDtoOutputAdmin;
   session: AdminMeResponseDtoOutputSession;
+}
+
+export interface DeviceCodeRequestDto {
+  /** @maxLength 254 */
+  email: string;
+}
+
+export interface DeviceCodeVerifyRequestDto {
+  /** @maxLength 254 */
+  email: string;
+  /** @pattern ^\d{6}$ */
+  code: string;
+}
+
+export type DeviceCodeVerifyResponseDtoOutputOptionsRp = {
+  id?: string;
+  name: string;
+};
+
+export type DeviceCodeVerifyResponseDtoOutputOptionsUser = {
+  /**
+   * @maxLength 88
+   * @pattern ^[A-Za-z0-9_-]*$
+   */
+  id: string;
+  name: string;
+  displayName: string;
+};
+
+export type DeviceCodeVerifyResponseDtoOutputOptionsPubKeyCredParamsItemType =
+  (typeof DeviceCodeVerifyResponseDtoOutputOptionsPubKeyCredParamsItemType)[keyof typeof DeviceCodeVerifyResponseDtoOutputOptionsPubKeyCredParamsItemType];
+
+export const DeviceCodeVerifyResponseDtoOutputOptionsPubKeyCredParamsItemType = {
+  "public-key": "public-key",
+} as const;
+
+export type DeviceCodeVerifyResponseDtoOutputOptionsPubKeyCredParamsItem = {
+  type: DeviceCodeVerifyResponseDtoOutputOptionsPubKeyCredParamsItemType;
+  /**
+   * @minimum -9007199254740991
+   * @maximum 9007199254740991
+   */
+  alg: number;
+};
+
+export type DeviceCodeVerifyResponseDtoOutputOptionsExcludeCredentialsItemType =
+  (typeof DeviceCodeVerifyResponseDtoOutputOptionsExcludeCredentialsItemType)[keyof typeof DeviceCodeVerifyResponseDtoOutputOptionsExcludeCredentialsItemType];
+
+export const DeviceCodeVerifyResponseDtoOutputOptionsExcludeCredentialsItemType = {
+  "public-key": "public-key",
+} as const;
+
+export type DeviceCodeVerifyResponseDtoOutputOptionsExcludeCredentialsItemTransportsItem =
+  (typeof DeviceCodeVerifyResponseDtoOutputOptionsExcludeCredentialsItemTransportsItem)[keyof typeof DeviceCodeVerifyResponseDtoOutputOptionsExcludeCredentialsItemTransportsItem];
+
+export const DeviceCodeVerifyResponseDtoOutputOptionsExcludeCredentialsItemTransportsItem = {
+  ble: "ble",
+  cable: "cable",
+  hybrid: "hybrid",
+  internal: "internal",
+  nfc: "nfc",
+  "smart-card": "smart-card",
+  usb: "usb",
+} as const;
+
+export type DeviceCodeVerifyResponseDtoOutputOptionsExcludeCredentialsItem = {
+  /**
+   * @maxLength 1366
+   * @pattern ^[A-Za-z0-9_-]*$
+   */
+  id: string;
+  type: DeviceCodeVerifyResponseDtoOutputOptionsExcludeCredentialsItemType;
+  transports?: DeviceCodeVerifyResponseDtoOutputOptionsExcludeCredentialsItemTransportsItem[];
+};
+
+export type DeviceCodeVerifyResponseDtoOutputOptionsAuthenticatorSelectionAuthenticatorAttachment =
+  (typeof DeviceCodeVerifyResponseDtoOutputOptionsAuthenticatorSelectionAuthenticatorAttachment)[keyof typeof DeviceCodeVerifyResponseDtoOutputOptionsAuthenticatorSelectionAuthenticatorAttachment];
+
+export const DeviceCodeVerifyResponseDtoOutputOptionsAuthenticatorSelectionAuthenticatorAttachment =
+  {
+    platform: "platform",
+    "cross-platform": "cross-platform",
+  } as const;
+
+export type DeviceCodeVerifyResponseDtoOutputOptionsAuthenticatorSelectionResidentKey =
+  (typeof DeviceCodeVerifyResponseDtoOutputOptionsAuthenticatorSelectionResidentKey)[keyof typeof DeviceCodeVerifyResponseDtoOutputOptionsAuthenticatorSelectionResidentKey];
+
+export const DeviceCodeVerifyResponseDtoOutputOptionsAuthenticatorSelectionResidentKey = {
+  discouraged: "discouraged",
+  preferred: "preferred",
+  required: "required",
+} as const;
+
+export type DeviceCodeVerifyResponseDtoOutputOptionsAuthenticatorSelectionUserVerification =
+  (typeof DeviceCodeVerifyResponseDtoOutputOptionsAuthenticatorSelectionUserVerification)[keyof typeof DeviceCodeVerifyResponseDtoOutputOptionsAuthenticatorSelectionUserVerification];
+
+export const DeviceCodeVerifyResponseDtoOutputOptionsAuthenticatorSelectionUserVerification = {
+  discouraged: "discouraged",
+  preferred: "preferred",
+  required: "required",
+} as const;
+
+export type DeviceCodeVerifyResponseDtoOutputOptionsAuthenticatorSelection = {
+  authenticatorAttachment?: DeviceCodeVerifyResponseDtoOutputOptionsAuthenticatorSelectionAuthenticatorAttachment;
+  requireResidentKey?: boolean;
+  residentKey?: DeviceCodeVerifyResponseDtoOutputOptionsAuthenticatorSelectionResidentKey;
+  userVerification?: DeviceCodeVerifyResponseDtoOutputOptionsAuthenticatorSelectionUserVerification;
+};
+
+export type DeviceCodeVerifyResponseDtoOutputOptionsHintsItem =
+  (typeof DeviceCodeVerifyResponseDtoOutputOptionsHintsItem)[keyof typeof DeviceCodeVerifyResponseDtoOutputOptionsHintsItem];
+
+export const DeviceCodeVerifyResponseDtoOutputOptionsHintsItem = {
+  hybrid: "hybrid",
+  "security-key": "security-key",
+  "client-device": "client-device",
+} as const;
+
+export type DeviceCodeVerifyResponseDtoOutputOptionsAttestation =
+  (typeof DeviceCodeVerifyResponseDtoOutputOptionsAttestation)[keyof typeof DeviceCodeVerifyResponseDtoOutputOptionsAttestation];
+
+export const DeviceCodeVerifyResponseDtoOutputOptionsAttestation = {
+  none: "none",
+  indirect: "indirect",
+  direct: "direct",
+  enterprise: "enterprise",
+} as const;
+
+export type DeviceCodeVerifyResponseDtoOutputOptionsExtensions = { [key: string]: unknown };
+
+export type DeviceCodeVerifyResponseDtoOutputOptions = {
+  rp: DeviceCodeVerifyResponseDtoOutputOptionsRp;
+  user: DeviceCodeVerifyResponseDtoOutputOptionsUser;
+  /**
+   * @maxLength 128
+   * @pattern ^[A-Za-z0-9_-]*$
+   */
+  challenge: string;
+  pubKeyCredParams: DeviceCodeVerifyResponseDtoOutputOptionsPubKeyCredParamsItem[];
+  /**
+   * @minimum -9007199254740991
+   * @maximum 9007199254740991
+   */
+  timeout?: number;
+  excludeCredentials?: DeviceCodeVerifyResponseDtoOutputOptionsExcludeCredentialsItem[];
+  authenticatorSelection?: DeviceCodeVerifyResponseDtoOutputOptionsAuthenticatorSelection;
+  hints?: DeviceCodeVerifyResponseDtoOutputOptionsHintsItem[];
+  attestation?: DeviceCodeVerifyResponseDtoOutputOptionsAttestation;
+  attestationFormats?: string[];
+  extensions?: DeviceCodeVerifyResponseDtoOutputOptionsExtensions;
+};
+
+export interface DeviceCodeVerifyResponseDtoOutput {
+  /**
+   * @minLength 1
+   * @maxLength 256
+   */
+  ticket: string;
+  /** @pattern ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$ */
+  ticketExpiresAt: string;
+  options: DeviceCodeVerifyResponseDtoOutputOptions;
+}
+
+export interface DeviceCodeOptionsRequestDto {
+  /**
+   * @minLength 1
+   * @maxLength 256
+   */
+  ticket: string;
+}
+
+export type DeviceEnrolRequestDtoCredentialType =
+  (typeof DeviceEnrolRequestDtoCredentialType)[keyof typeof DeviceEnrolRequestDtoCredentialType];
+
+export const DeviceEnrolRequestDtoCredentialType = {
+  "public-key": "public-key",
+} as const;
+
+export type DeviceEnrolRequestDtoCredentialResponse = {
+  /**
+   * @maxLength 4096
+   * @pattern ^[A-Za-z0-9_-]*$
+   */
+  clientDataJSON: string;
+  /**
+   * @maxLength 32768
+   * @pattern ^[A-Za-z0-9_-]*$
+   */
+  attestationObject: string;
+  /**
+   * @maxLength 16384
+   * @pattern ^[A-Za-z0-9_-]*$
+   */
+  authenticatorData?: string;
+  /**
+   * @maxItems 10
+   * @items.maxLength 32
+   */
+  transports?: string[];
+  /**
+   * @minimum -9007199254740991
+   * @maximum 9007199254740991
+   */
+  publicKeyAlgorithm?: number;
+  /**
+   * @maxLength 4096
+   * @pattern ^[A-Za-z0-9_-]*$
+   */
+  publicKey?: string;
+};
+
+export type DeviceEnrolRequestDtoCredentialAuthenticatorAttachment =
+  (typeof DeviceEnrolRequestDtoCredentialAuthenticatorAttachment)[keyof typeof DeviceEnrolRequestDtoCredentialAuthenticatorAttachment];
+
+export const DeviceEnrolRequestDtoCredentialAuthenticatorAttachment = {
+  platform: "platform",
+  "cross-platform": "cross-platform",
+} as const;
+
+export type DeviceEnrolRequestDtoCredentialClientExtensionResults = { [key: string]: unknown };
+
+export type DeviceEnrolRequestDtoCredential = {
+  /**
+   * @maxLength 1366
+   * @pattern ^[A-Za-z0-9_-]*$
+   */
+  id: string;
+  /**
+   * @maxLength 1366
+   * @pattern ^[A-Za-z0-9_-]*$
+   */
+  rawId: string;
+  type: DeviceEnrolRequestDtoCredentialType;
+  response: DeviceEnrolRequestDtoCredentialResponse;
+  authenticatorAttachment?: DeviceEnrolRequestDtoCredentialAuthenticatorAttachment;
+  clientExtensionResults: DeviceEnrolRequestDtoCredentialClientExtensionResults;
+};
+
+export interface DeviceEnrolRequestDto {
+  /**
+   * @minLength 1
+   * @maxLength 256
+   */
+  ticket: string;
+  credential: DeviceEnrolRequestDtoCredential;
+  /**
+   * @minLength 1
+   * @maxLength 64
+   * @pattern ^[^\p{Cc}\u2028\u2029\u202A-\u202E\u2066-\u2069]+$
+   */
+  label: string;
 }
 
 export type PasskeyRequestOptionsDtoOutputAllowCredentialsItemType =
@@ -568,6 +821,7 @@ export interface PasskeyRegistrationRequestDto {
   /**
    * @minLength 1
    * @maxLength 64
+   * @pattern ^[^\p{Cc}\u2028\u2029\u202A-\u202E\u2066-\u2069]+$
    */
   label: string;
 }
@@ -604,6 +858,7 @@ export interface RenamePasskeyRequestDto {
   /**
    * @minLength 1
    * @maxLength 64
+   * @pattern ^[^\p{Cc}\u2028\u2029\u202A-\u202E\u2066-\u2069]+$
    */
   label: string;
 }
@@ -1033,6 +1288,345 @@ export const useAdminAuthEnrol = <TError = ErrorType<ProblemDetailsDtoOutput>, T
   TContext
 > => {
   return useMutation(getAdminAuthEnrolMutationOptions(options), queryClient);
+};
+
+export const getAdminAuthRequestDeviceCodeUrl = () => {
+  return `/v1/admin/auth/device-code`;
+};
+
+export const adminAuthRequestDeviceCode = async (
+  deviceCodeRequestDto: DeviceCodeRequestDto,
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<void> => {
+  return apiFetch<void>(getAdminAuthRequestDeviceCodeUrl(), {
+    ...options,
+    method: "POST",
+    headers: getHeaders({ "Content-Type": "application/json" }, options?.headers),
+    body: JSON.stringify(deviceCodeRequestDto),
+  });
+};
+
+export const getAdminAuthRequestDeviceCodeMutationKey = () =>
+  ["adminAuthRequestDeviceCode"] as const;
+
+export const getAdminAuthRequestDeviceCodeMutationOptions = <
+  TError = ErrorType<ProblemDetailsDtoOutput>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof adminAuthRequestDeviceCode>>,
+    TError,
+    AdminAuthRequestDeviceCodeMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof adminAuthRequestDeviceCode>>,
+  TError,
+  AdminAuthRequestDeviceCodeMutationVariables,
+  TContext
+> => {
+  const mutationKey = getAdminAuthRequestDeviceCodeMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof adminAuthRequestDeviceCode>>,
+    AdminAuthRequestDeviceCodeMutationVariables
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return adminAuthRequestDeviceCode(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type AdminAuthRequestDeviceCodeMutationResult = NonNullable<
+  Awaited<ReturnType<typeof adminAuthRequestDeviceCode>>
+>;
+export type AdminAuthRequestDeviceCodeMutationBody = DeviceCodeRequestDto;
+export type AdminAuthRequestDeviceCodeMutationError = ErrorType<ProblemDetailsDtoOutput>;
+export type AdminAuthRequestDeviceCodeMutationVariables = { data: DeviceCodeRequestDto };
+
+export const useAdminAuthRequestDeviceCode = <
+  TError = ErrorType<ProblemDetailsDtoOutput>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof adminAuthRequestDeviceCode>>,
+      TError,
+      AdminAuthRequestDeviceCodeMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof adminAuthRequestDeviceCode>>,
+  TError,
+  AdminAuthRequestDeviceCodeMutationVariables,
+  TContext
+> => {
+  return useMutation(getAdminAuthRequestDeviceCodeMutationOptions(options), queryClient);
+};
+
+export const getAdminAuthVerifyDeviceCodeUrl = () => {
+  return `/v1/admin/auth/device-code/verify`;
+};
+
+export const adminAuthVerifyDeviceCode = async (
+  deviceCodeVerifyRequestDto: DeviceCodeVerifyRequestDto,
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<DeviceCodeVerifyResponseDtoOutput> => {
+  return apiFetch<DeviceCodeVerifyResponseDtoOutput>(getAdminAuthVerifyDeviceCodeUrl(), {
+    ...options,
+    method: "POST",
+    headers: getHeaders({ "Content-Type": "application/json" }, options?.headers),
+    body: JSON.stringify(deviceCodeVerifyRequestDto),
+  });
+};
+
+export const getAdminAuthVerifyDeviceCodeMutationKey = () => ["adminAuthVerifyDeviceCode"] as const;
+
+export const getAdminAuthVerifyDeviceCodeMutationOptions = <
+  TError = ErrorType<ProblemDetailsDtoOutput>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof adminAuthVerifyDeviceCode>>,
+    TError,
+    AdminAuthVerifyDeviceCodeMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof adminAuthVerifyDeviceCode>>,
+  TError,
+  AdminAuthVerifyDeviceCodeMutationVariables,
+  TContext
+> => {
+  const mutationKey = getAdminAuthVerifyDeviceCodeMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof adminAuthVerifyDeviceCode>>,
+    AdminAuthVerifyDeviceCodeMutationVariables
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return adminAuthVerifyDeviceCode(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type AdminAuthVerifyDeviceCodeMutationResult = NonNullable<
+  Awaited<ReturnType<typeof adminAuthVerifyDeviceCode>>
+>;
+export type AdminAuthVerifyDeviceCodeMutationBody = DeviceCodeVerifyRequestDto;
+export type AdminAuthVerifyDeviceCodeMutationError = ErrorType<ProblemDetailsDtoOutput>;
+export type AdminAuthVerifyDeviceCodeMutationVariables = { data: DeviceCodeVerifyRequestDto };
+
+export const useAdminAuthVerifyDeviceCode = <
+  TError = ErrorType<ProblemDetailsDtoOutput>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof adminAuthVerifyDeviceCode>>,
+      TError,
+      AdminAuthVerifyDeviceCodeMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof adminAuthVerifyDeviceCode>>,
+  TError,
+  AdminAuthVerifyDeviceCodeMutationVariables,
+  TContext
+> => {
+  return useMutation(getAdminAuthVerifyDeviceCodeMutationOptions(options), queryClient);
+};
+
+export const getAdminAuthDeviceCodeOptionsUrl = () => {
+  return `/v1/admin/auth/device-code/options`;
+};
+
+export const adminAuthDeviceCodeOptions = async (
+  deviceCodeOptionsRequestDto: DeviceCodeOptionsRequestDto,
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<PasskeyCreationOptionsDtoOutput> => {
+  return apiFetch<PasskeyCreationOptionsDtoOutput>(getAdminAuthDeviceCodeOptionsUrl(), {
+    ...options,
+    method: "POST",
+    headers: getHeaders({ "Content-Type": "application/json" }, options?.headers),
+    body: JSON.stringify(deviceCodeOptionsRequestDto),
+  });
+};
+
+export const getAdminAuthDeviceCodeOptionsMutationKey = () =>
+  ["adminAuthDeviceCodeOptions"] as const;
+
+export const getAdminAuthDeviceCodeOptionsMutationOptions = <
+  TError = ErrorType<ProblemDetailsDtoOutput>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof adminAuthDeviceCodeOptions>>,
+    TError,
+    AdminAuthDeviceCodeOptionsMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof adminAuthDeviceCodeOptions>>,
+  TError,
+  AdminAuthDeviceCodeOptionsMutationVariables,
+  TContext
+> => {
+  const mutationKey = getAdminAuthDeviceCodeOptionsMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof adminAuthDeviceCodeOptions>>,
+    AdminAuthDeviceCodeOptionsMutationVariables
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return adminAuthDeviceCodeOptions(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type AdminAuthDeviceCodeOptionsMutationResult = NonNullable<
+  Awaited<ReturnType<typeof adminAuthDeviceCodeOptions>>
+>;
+export type AdminAuthDeviceCodeOptionsMutationBody = DeviceCodeOptionsRequestDto;
+export type AdminAuthDeviceCodeOptionsMutationError = ErrorType<ProblemDetailsDtoOutput>;
+export type AdminAuthDeviceCodeOptionsMutationVariables = { data: DeviceCodeOptionsRequestDto };
+
+export const useAdminAuthDeviceCodeOptions = <
+  TError = ErrorType<ProblemDetailsDtoOutput>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof adminAuthDeviceCodeOptions>>,
+      TError,
+      AdminAuthDeviceCodeOptionsMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof adminAuthDeviceCodeOptions>>,
+  TError,
+  AdminAuthDeviceCodeOptionsMutationVariables,
+  TContext
+> => {
+  return useMutation(getAdminAuthDeviceCodeOptionsMutationOptions(options), queryClient);
+};
+
+export const getAdminAuthEnrolWithDeviceCodeUrl = () => {
+  return `/v1/admin/auth/device-code/enrol`;
+};
+
+export const adminAuthEnrolWithDeviceCode = async (
+  deviceEnrolRequestDto: DeviceEnrolRequestDto,
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<AdminMeResponseDtoOutput> => {
+  return apiFetch<AdminMeResponseDtoOutput>(getAdminAuthEnrolWithDeviceCodeUrl(), {
+    ...options,
+    method: "POST",
+    headers: getHeaders({ "Content-Type": "application/json" }, options?.headers),
+    body: JSON.stringify(deviceEnrolRequestDto),
+  });
+};
+
+export const getAdminAuthEnrolWithDeviceCodeMutationKey = () =>
+  ["adminAuthEnrolWithDeviceCode"] as const;
+
+export const getAdminAuthEnrolWithDeviceCodeMutationOptions = <
+  TError = ErrorType<ProblemDetailsDtoOutput>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof adminAuthEnrolWithDeviceCode>>,
+    TError,
+    AdminAuthEnrolWithDeviceCodeMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof adminAuthEnrolWithDeviceCode>>,
+  TError,
+  AdminAuthEnrolWithDeviceCodeMutationVariables,
+  TContext
+> => {
+  const mutationKey = getAdminAuthEnrolWithDeviceCodeMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof adminAuthEnrolWithDeviceCode>>,
+    AdminAuthEnrolWithDeviceCodeMutationVariables
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return adminAuthEnrolWithDeviceCode(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type AdminAuthEnrolWithDeviceCodeMutationResult = NonNullable<
+  Awaited<ReturnType<typeof adminAuthEnrolWithDeviceCode>>
+>;
+export type AdminAuthEnrolWithDeviceCodeMutationBody = DeviceEnrolRequestDto;
+export type AdminAuthEnrolWithDeviceCodeMutationError = ErrorType<ProblemDetailsDtoOutput>;
+export type AdminAuthEnrolWithDeviceCodeMutationVariables = { data: DeviceEnrolRequestDto };
+
+export const useAdminAuthEnrolWithDeviceCode = <
+  TError = ErrorType<ProblemDetailsDtoOutput>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof adminAuthEnrolWithDeviceCode>>,
+      TError,
+      AdminAuthEnrolWithDeviceCodeMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof adminAuthEnrolWithDeviceCode>>,
+  TError,
+  AdminAuthEnrolWithDeviceCodeMutationVariables,
+  TContext
+> => {
+  return useMutation(getAdminAuthEnrolWithDeviceCodeMutationOptions(options), queryClient);
 };
 
 export const getAdminAuthSignInOptionsUrl = () => {

@@ -43,7 +43,14 @@ export const AdminEmailSchema = z.string().trim().toLowerCase().max(254).pipe(z.
 export const AdminDisplayNameSchema = z.string().trim().min(1).max(100);
 
 /** A passkey's name in the admin settings, chosen in the admin app, e.g. "Телефон". */
-export const PasskeyLabelSchema = z.string().trim().min(1).max(64);
+export const PasskeyLabelSchema = z
+  .string()
+  .trim()
+  .min(1)
+  .max(64)
+  // No control characters, line or paragraph separators, or bidirectional overrides: the label is
+  // quoted in the security e-mail, where a line break could append fake reassurance to it.
+  .regex(/^[^\p{Cc}\u2028\u2029\u202A-\u202E\u2066-\u2069]+$/u);
 
 export const AdminSchema = z.object({
   id: z.uuid(),
@@ -232,3 +239,62 @@ export const AdminPasskeyAssertionRequestSchema = z.object({
 });
 
 export type AdminPasskeyAssertionRequest = z.infer<typeof AdminPasskeyAssertionRequestSchema>;
+
+// ---------------------------------------------------------------------------------------------
+// A new device with an e-mail code (ADR-0006, notes #51)
+
+/** The 6-digit code from the e-mail; the admin app removes spaces before sending it. */
+export const DeviceCodeSchema = z
+  .string()
+  .trim()
+  .regex(/^\d{6}$/);
+
+/** The ticket a correct code is exchanged for: `<id>.<secret>`, valid 10 minutes. */
+export const DeviceTicketSchema = z.string().min(1).max(256);
+
+/**
+ * `POST /v1/admin/auth/device-code`: e-mails a code when the address belongs to an admin. The
+ * answer is the same either way.
+ */
+export const AdminDeviceCodeRequestSchema = z.object({
+  email: AdminEmailSchema,
+});
+
+export type AdminDeviceCodeRequest = z.infer<typeof AdminDeviceCodeRequestSchema>;
+
+/** `POST /v1/admin/auth/device-code/verify`. */
+export const AdminDeviceCodeVerifyRequestSchema = z.object({
+  email: AdminEmailSchema,
+  code: DeviceCodeSchema,
+});
+
+export type AdminDeviceCodeVerifyRequest = z.infer<typeof AdminDeviceCodeVerifyRequestSchema>;
+
+/** A correct code: registration options for the new passkey and the ticket that finishes it. */
+export const AdminDeviceCodeVerifyResponseSchema = z.object({
+  ticket: DeviceTicketSchema,
+  ticketExpiresAt: z.iso.datetime(),
+  options: PasskeyCreationOptionsSchema,
+});
+
+export type AdminDeviceCodeVerifyResponse = z.infer<typeof AdminDeviceCodeVerifyResponseSchema>;
+
+/**
+ * `POST /v1/admin/auth/device-code/options`: new registration options for a ticket, e.g. after the
+ * passkey prompt was cancelled. The ticket's expiry does not move.
+ */
+export const AdminDeviceCodeOptionsRequestSchema = z.object({
+  ticket: DeviceTicketSchema,
+});
+
+export type AdminDeviceCodeOptionsRequest = z.infer<typeof AdminDeviceCodeOptionsRequestSchema>;
+
+/** `POST /v1/admin/auth/device-code/enrol`: saves the passkey and only then signs the admin in. */
+export const AdminDeviceEnrolRequestSchema = z.object({
+  ticket: DeviceTicketSchema,
+  credential: PasskeyRegistrationResponseSchema,
+  /** Required, like at enrolment with a link. */
+  label: PasskeyLabelSchema,
+});
+
+export type AdminDeviceEnrolRequest = z.infer<typeof AdminDeviceEnrolRequestSchema>;

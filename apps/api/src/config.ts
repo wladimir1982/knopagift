@@ -20,12 +20,26 @@ export interface ApiConfig {
   isProduction: boolean;
   /** PostgreSQL connection string (ADR-0005). */
   databaseUrl: string;
+  /**
+   * Key of the HMAC that stores admin e-mail codes (ADR-0006, notes #51): a database dump alone
+   * cannot be brute-forced for the live codes.
+   */
+  adminCodeSecret: string;
 }
 
 const DEFAULT_PORT = 4000;
 const DEV_ADMIN_ORIGIN = "http://localhost:5173";
 /** The local Docker Compose database (pnpm db:up); local-only values, not a secret. */
 const DEV_DATABASE_URL = "postgres://knopagift:knopagift@127.0.0.1:5432/knopagift";
+/**
+ * Used outside production when ADMIN_CODE_SECRET is unset; the API refuses it in production. Not a
+ * secret: it is in the repository.
+ */
+export const DEV_ADMIN_CODE_SECRET = "development-only-admin-code-secret-never-use-in-production";
+/** The placeholder in apps/api/.env.example; refused in production like the development value. */
+const EXAMPLE_ADMIN_CODE_SECRET = "replace-with-the-output-of-openssl-rand-base64-32";
+/** ADMIN_CODE_SECRET must be at least this many bytes. */
+const MIN_ADMIN_CODE_SECRET_BYTES = 32;
 /** More hops than any real deployment has: a larger value is a typo. */
 const MAX_PROXY_HOPS = 10;
 /** Address sets Express understands by name. */
@@ -49,7 +63,26 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): ApiConfig {
     trustProxy: loadTrustProxy(env.TRUST_PROXY),
     isProduction,
     databaseUrl: loadDatabaseUrl(env),
+    adminCodeSecret: loadAdminCodeSecret(env.ADMIN_CODE_SECRET, isProduction),
   };
+}
+
+/** Errors never repeat the value: it is a secret. */
+function loadAdminCodeSecret(value: string | undefined, isProduction: boolean): string {
+  const secret = value?.trim() ?? "";
+  if (secret === "") {
+    if (isProduction) throw new Error("ADMIN_CODE_SECRET is required in production");
+    return DEV_ADMIN_CODE_SECRET;
+  }
+  if (Buffer.byteLength(secret, "utf8") < MIN_ADMIN_CODE_SECRET_BYTES) {
+    throw new Error(
+      `ADMIN_CODE_SECRET must be at least ${MIN_ADMIN_CODE_SECRET_BYTES} bytes (openssl rand -base64 32)`,
+    );
+  }
+  if (isProduction && (secret === DEV_ADMIN_CODE_SECRET || secret === EXAMPLE_ADMIN_CODE_SECRET)) {
+    throw new Error("ADMIN_CODE_SECRET must not be the development or example value in production");
+  }
+  return secret;
 }
 
 function loadAdminOrigins(value: string | undefined, isProduction: boolean): string[] {

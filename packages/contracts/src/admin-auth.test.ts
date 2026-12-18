@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  AdminDeviceCodeVerifyRequestSchema,
   AdminEmailSchema,
   AdminPasskeyAssertionRequestSchema,
   PasskeyLabelSchema,
@@ -26,6 +27,13 @@ describe("admin auth contracts", () => {
     expect(PasskeyLabelSchema.safeParse("x".repeat(65)).success).toBe(false);
   });
 
+  it("rejects passkey labels that could forge lines or reorder text in an e-mail", () => {
+    expect(PasskeyLabelSchema.parse("Мамин iPad 👩‍👧")).toBe("Мамин iPad 👩‍👧");
+    for (const label of ["Phone\n\nЦе були ви", "Pho\rne", "a\tb", "x\u2028y", "\u202Eenohp"]) {
+      expect(PasskeyLabelSchema.safeParse(label).success).toBe(false);
+    }
+  });
+
   it("accepts a WebAuthn assertion in its JSON form", () => {
     expect(AdminPasskeyAssertionRequestSchema.safeParse({ credential: assertion }).success).toBe(
       true,
@@ -42,6 +50,16 @@ describe("admin auth contracts", () => {
       response: { ...assertion.response, signature: "A".repeat(1025) },
     };
     expect(AdminPasskeyAssertionRequestSchema.safeParse({ credential: huge }).success).toBe(false);
+  });
+
+  it("accepts only a 6-digit device code, trimmed", () => {
+    const email = "admin@example.test";
+    expect(AdminDeviceCodeVerifyRequestSchema.parse({ email, code: " 012345 " }).code).toBe(
+      "012345",
+    );
+    for (const code of ["12345", "1234567", "12a456", "123 456", ""]) {
+      expect(AdminDeviceCodeVerifyRequestSchema.safeParse({ email, code }).success).toBe(false);
+    }
   });
 
   it("describes errors as problem details with a known code", () => {

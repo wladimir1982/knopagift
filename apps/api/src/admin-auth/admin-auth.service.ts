@@ -1,11 +1,12 @@
-// Admin sign-in with passkeys (ADR-0006): enrolment with a one-time link, sign-in, step-up, and
-// passkey management. WebAuthn itself is verified by SimpleWebAuthn; this file decides which
-// challenge, which passkey and which admin a response may prove.
+// Admin sign-in with passkeys (ADR-0006): enrolment with a one-time link or an e-mail code,
+// sign-in, step-up, and passkey management. WebAuthn itself is verified by SimpleWebAuthn; this
+// file decides which challenge, which passkey and which admin a response may prove.
 //
 // Every ceremony failure is answered with one generic error per flow; the reason goes to the log
 // (never a token, a secret or a challenge).
 import {
   AUTHENTICATOR_TRANSPORTS,
+  type AdminDeviceCodeVerifyResponse,
   type AdminMeResponse,
   type AdminPasskey,
   type AuthenticatorTransport,
@@ -24,16 +25,44 @@ import {
 } from "@simplewebauthn/server";
 import { decodeClientDataJSON } from "@simplewebauthn/server/helpers";
 import { and, asc, eq, lt } from "drizzle-orm";
+import { BackgroundTasks } from "../background/background-tasks";
 import { DATABASE, type Database } from "../db/database.tokens";
 import { adminPasskeys, admins } from "../db/schema";
 import { ProblemException } from "../http/problem";
 import { ADMIN_AUTH_OPTIONS, RP_NAME, type AdminAuthOptions } from "./admin-auth.options";
+import { AdminMailer } from "./admin-mailer";
 import { assertRecentStepUp, type AdminSession } from "./admin-session";
 import { AdminSessionsService, type NewSession } from "./admin-sessions.service";
-import { checkEnrolmentToken, useEnrolmentToken, type AdminRecord } from "./enrolment";
+import {
+  attemptDeviceCode,
+  checkDeviceTicket,
+  countTicketOptions,
+  deleteDeviceCodes,
+  deviceCodeMatches,
+  deviceCodeProblem,
+  deviceCodesLockedUntil,
+  DeviceCodesLockedError,
+  generateDeviceCode,
+  hashDeviceCode,
+  issueDeviceCode,
+  recordWrongGuess,
+  redeemDeviceCode,
+  useDeviceTicket,
+} from "./device-codes";
+import {
+  checkEnrolmentToken,
+  findAdminByEmail,
+  useEnrolmentToken,
+  type AdminRecord,
+} from "./enrolment";
 import { CHALLENGE_LIFETIME_MS, stepUpValidUntil } from "./session-policy";
 import { summarizeUserAgent } from "./user-agent";
-import { consumeChallenge, storeChallenge, type Executor } from "./webauthn-challenges";
+import {
+  consumeChallenge,
+  deleteDeviceCodeChallenges,
+  storeChallenge,
+  type Executor,
+} from "./webauthn-challenges";
 
 /** Who is asking: for the security log and the session list. */
 export interface RequestContext {
@@ -113,6 +142,8 @@ export class AdminAuthService {
     @Inject(DATABASE) private readonly db: Database,
     @Inject(ADMIN_AUTH_OPTIONS) private readonly options: AdminAuthOptions,
     private readonly sessions: AdminSessionsService,
+    private readonly mailer: AdminMailer,
+    private readonly tasks: BackgroundTasks,
   ) {}
 
   // -------------------------------------------------------------------------------------------
@@ -184,6 +215,162 @@ export class AdminAuthService {
           `passkey added by enrolment link admin=${admin.id} passkey=${passkey.id} ip=${context.ip}`,
         );
         this.logger.log(`sign-in succeeded by enrolment admin=${admin.id} ip=${context.ip}`);
+        this.notifyPasskeyAdded(admin, passkey, context, now);
+        return { ...signedIn, me: this.meOf(admin, signedIn.session) };
+      },
+    );
+  }
+
+  // -------------------------------------------------------------------------------------------
+  // A new device with an e-mail code (no session; ADR-0006, notes #51)
+
+  /**
+   * Starts sending a code and returns at once. Everything, the admin lookup included, happens in
+   * the background, so neither the answer nor its timing reveals whether the address is an admin's.
+   */
+  requestDeviceCode(email: string, context: RequestContext, now: Date): void {
+    this.tasks.run("device code request", () => this.sendDeviceCode(email, context, now));
+  }
+
+  /**
+   * A correct code is used up and exchanged for a ticket and registration options. It never signs
+   * the admin in: that needs the new passkey (enrolWithDeviceCode).
+   */
+  async verifyDeviceCode(
+    input: { email: string; code: string },
+    context: RequestContext,
+    now: Date,
+  ): Promise<AdminDeviceCodeVerifyResponse> {
+    return this.ceremony(
+      "device code",
+      "device_code_failed",
+      HttpStatus.BAD_REQUEST,
+      context,
+      async () => {
+        // Counted before the comparison, atomically: at most 5 comparisons, however many arrive.
+        // Keyed by e-mail: an unknown address runs the same two statements as a known one.
+        const attempt = await attemptDeviceCode(this.db, input.email, now);
+        if (!attempt) {
+          const { problem, adminId } = await deviceCodeProblem(this.db, input.email, now);
+          fail(`code_${problem}`, adminId ? `admin=${adminId}` : undefined);
+        }
+        const { admin } = attempt;
+        if (!deviceCodeMatches(this.options.codeSecret, admin.id, input.code, attempt.codeHash)) {
+          // Every wrong guess counts towards a lockout, whatever later happens to this code. In
+          // the background: the extra work would otherwise make this answer slower for real admins
+          // only, which tells an admin's address from an unknown one.
+          this.tasks.run("device code wrong guess", () =>
+            this.recordWrongGuess(admin, context, now),
+          );
+          // The same follow-up query as a refused attempt, its result unused: a wrong guess for a
+          // real admin then costs the same round trips as one for an unknown address.
+          await deviceCodeProblem(this.db, input.email, now);
+          fail("code_wrong", `admin=${admin.id} attempt=${attempt.attempts}`);
+        }
+
+        const options = await this.creationOptions(admin);
+        // Used up and bound to its challenge together: the code is never burned without a ticket.
+        const ticket = await this.db.transaction(async (tx) => {
+          const ticket = await redeemDeviceCode(tx, attempt.id, now);
+          if (!ticket) fail("code_used", `admin=${admin.id}`);
+          await storeChallenge(
+            tx,
+            options.challenge,
+            { purpose: "registration", adminId: admin.id, deviceCodeId: attempt.id },
+            now,
+          );
+          return ticket;
+        });
+        this.logger.log(`device code used admin=${admin.id} ip=${context.ip}`);
+        this.mailer.notifyDeviceCodeUsed(admin, { at: now, userAgent: this.userAgentOf(context) });
+        return {
+          ticket: ticket.ticket,
+          ticketExpiresAt: ticket.expiresAt.toISOString(),
+          options,
+        };
+      },
+    );
+  }
+
+  /**
+   * New registration options for a ticket, e.g. after the passkey prompt was cancelled: at most 5
+   * per ticket, each replacing the previous challenge. The ticket's expiry does not move, and only
+   * a successful enrolment uses it up.
+   */
+  async deviceCodeOptions(
+    ticket: string,
+    context: RequestContext,
+    now: Date,
+  ): Promise<PasskeyCreationOptions> {
+    return this.ceremony(
+      "device enrolment",
+      "enrolment_failed",
+      HttpStatus.BAD_REQUEST,
+      context,
+      async () => {
+        const check = await checkDeviceTicket(this.db, ticket, now);
+        if (!check.ok) fail(`ticket_${check.problem}`);
+        const { admin, id: deviceCodeId } = check.ticket;
+        const options = await this.creationOptions(admin);
+        await this.db.transaction(async (tx) => {
+          if (!(await countTicketOptions(tx, deviceCodeId))) {
+            // Five options already, or the row is gone (enrolled, or replaced by a new code).
+            fail("ticket_options_refused", `admin=${admin.id}`);
+          }
+          await deleteDeviceCodeChallenges(tx, deviceCodeId);
+          await storeChallenge(
+            tx,
+            options.challenge,
+            { purpose: "registration", adminId: admin.id, deviceCodeId },
+            now,
+          );
+        });
+        return options;
+      },
+    );
+  }
+
+  /** Saves the passkey, uses the ticket up and only then signs the admin in. */
+  async enrolWithDeviceCode(
+    input: { ticket: string; credential: PasskeyRegistrationResponse; label: string },
+    context: RequestContext,
+    now: Date,
+  ): Promise<SignedIn> {
+    return this.ceremony(
+      "device enrolment",
+      "enrolment_failed",
+      HttpStatus.BAD_REQUEST,
+      context,
+      async () => {
+        const check = await checkDeviceTicket(this.db, input.ticket, now);
+        if (!check.ok) fail(`ticket_${check.problem}`);
+        const { admin } = check.ticket;
+        const stored = await consumeChallenge(
+          this.db,
+          challengeOf(input.credential.response.clientDataJSON),
+          { purpose: "registration", adminId: admin.id, deviceCodeId: check.ticket.id },
+          now,
+        );
+        if (!stored) fail("challenge_invalid");
+        const verified = await this.verifyRegistration(input.credential, stored.challenge);
+
+        const { passkey, signedIn } = await this.db.transaction(async (tx) => {
+          const locked = await checkDeviceTicket(tx, input.ticket, now, { forUpdate: true });
+          if (!locked.ok) fail(`ticket_${locked.problem}`);
+          if (!(await useDeviceTicket(tx, locked.ticket.id))) fail("ticket_used");
+          const passkey = await this.insertPasskey(tx, admin.id, verified, input.label);
+          if (context.existingSessionToken) {
+            await this.sessions.revokeToken(tx, context.existingSessionToken);
+          }
+          const signedIn = await this.sessions.create(tx, admin.id, this.userAgentOf(context), now);
+          return { passkey, signedIn };
+        });
+
+        this.logger.log(
+          `passkey added by device code admin=${admin.id} passkey=${passkey.id} ip=${context.ip}`,
+        );
+        this.logger.log(`sign-in succeeded by device code admin=${admin.id} ip=${context.ip}`);
+        this.notifyPasskeyAdded(admin, passkey, context, now);
         return { ...signedIn, me: this.meOf(admin, signedIn.session) };
       },
     );
@@ -339,10 +526,13 @@ export class AdminAuthService {
         );
         if (!stored) fail("challenge_invalid");
         const verified = await this.verifyRegistration(input.credential, stored.challenge);
+        // Before the insert: once the passkey is saved, a missing admin must not turn into a 401.
+        const admin = await this.adminOf(session.adminId);
         const passkey = await this.insertPasskey(this.db, session.adminId, verified, input.label);
         this.logger.log(
           `passkey added admin=${session.adminId} passkey=${passkey.id} ip=${context.ip}`,
         );
+        this.notifyPasskeyAdded(admin, passkey, context, now);
         return this.toPasskey(passkey);
       },
     );
@@ -412,6 +602,8 @@ export class AdminAuthService {
 
   async signOutEverywhere(session: AdminSession, context: RequestContext): Promise<void> {
     const count = await this.sessions.revokeAll(session.adminId);
+    // The remedy the "code used" e-mail recommends: a code or ticket still live dies with them.
+    await deleteDeviceCodes(this.db, session.adminId);
     this.logger.log(
       `signed out everywhere admin=${session.adminId} sessions=${count} ip=${context.ip}`,
     );
@@ -419,6 +611,72 @@ export class AdminAuthService {
 
   // -------------------------------------------------------------------------------------------
   // Helpers
+
+  /** Looks the admin up, stores a new code and e-mails it; runs in the background. */
+  private async sendDeviceCode(email: string, context: RequestContext, now: Date): Promise<void> {
+    const admin = await findAdminByEmail(this.db, email);
+    if (!admin) {
+      // The address is not logged: it is personal data, and anyone can type one.
+      this.logger.warn(`device code requested for an unknown e-mail ip=${context.ip}`);
+      return;
+    }
+    // Blocked after too many wrong guesses: nothing is sent, and the answer was 202 all the same.
+    // A cheap first check that spends no mail slot; issueDeviceCode() checks again under a lock.
+    const lockedUntil = await deviceCodesLockedUntil(this.db, admin.id, now);
+    if (lockedUntil) {
+      this.logger.warn(`device code not sent reason=locked admin=${admin.id} ip=${context.ip}`);
+      return;
+    }
+    // A limited request changes nothing: the code the admin already has stays valid. A send that
+    // fails after the new code is stored does replace it, though no e-mail arrives: logged below.
+    const slot = this.mailer.reserveCodeMail(admin, now);
+    if (!slot) return;
+    const code = generateDeviceCode();
+    try {
+      await issueDeviceCode(
+        this.db,
+        admin.id,
+        hashDeviceCode(this.options.codeSecret, admin.id, code),
+        now,
+      );
+    } catch (error) {
+      slot();
+      if (error instanceof DeviceCodesLockedError) {
+        this.logger.warn(`device code not sent reason=locked admin=${admin.id} ip=${context.ip}`);
+        return;
+      }
+      throw error;
+    }
+    await this.mailer.sendDeviceCode(admin, code, slot);
+    this.logger.log(`device code sent admin=${admin.id} ip=${context.ip}`);
+  }
+
+  /** A wrong guess: counts towards a lockout, and warns once when one starts. */
+  private async recordWrongGuess(
+    admin: AdminRecord,
+    context: RequestContext,
+    now: Date,
+  ): Promise<void> {
+    const lockedUntil = await recordWrongGuess(this.db, admin.id, now);
+    if (!lockedUntil) return;
+    this.logger.warn(
+      `device codes locked admin=${admin.id} until=${lockedUntil.toISOString()} ip=${context.ip}`,
+    );
+    this.mailer.notifyDeviceCodesLocked(admin, lockedUntil);
+  }
+
+  private notifyPasskeyAdded(
+    admin: AdminRecord,
+    passkey: PasskeyRow,
+    context: RequestContext,
+    now: Date,
+  ): void {
+    this.mailer.notifyPasskeyAdded(admin, {
+      at: now,
+      label: passkey.label,
+      userAgent: this.userAgentOf(context),
+    });
+  }
 
   /**
    * Runs a ceremony; a CeremonyFailure or a WebAuthn verification error becomes the flow's one
