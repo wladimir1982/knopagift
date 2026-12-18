@@ -20,6 +20,7 @@ export const ERROR_CODES = [
   "origin_not_allowed",
   "sign_in_failed",
   "enrolment_failed",
+  "device_code_failed",
   "step_up_failed",
   "step_up_required",
   "passkey_registration_failed",

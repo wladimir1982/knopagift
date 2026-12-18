@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  AdminDeviceCodeVerifyRequestSchema,
   AdminEmailSchema,
   AdminPasskeyAssertionRequestSchema,
   PasskeyLabelSchema,
@@ -42,6 +43,16 @@ describe("admin auth contracts", () => {
       response: { ...assertion.response, signature: "A".repeat(1025) },
     };
     expect(AdminPasskeyAssertionRequestSchema.safeParse({ credential: huge }).success).toBe(false);
+  });
+
+  it("accepts only a 6-digit device code, trimmed", () => {
+    const email = "admin@example.test";
+    expect(AdminDeviceCodeVerifyRequestSchema.parse({ email, code: " 012345 " }).code).toBe(
+      "012345",
+    );
+    for (const code of ["12345", "1234567", "12a456", "123 456", ""]) {
+      expect(AdminDeviceCodeVerifyRequestSchema.safeParse({ email, code }).success).toBe(false);
+    }
   });
 
   it("describes errors as problem details with a known code", () => {
