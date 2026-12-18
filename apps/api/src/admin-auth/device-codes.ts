@@ -78,8 +78,26 @@ export function deviceCodeMatches(
 /**
  * Stores a new code for the admin, valid 10 minutes. The previous code, with its ticket and its
  * challenges, is deleted in the same transaction: only the newest code works. The admin row is
- * locked first, so two concurrent requests take turns instead of colliding on the unique admin id.
+ * locked first, so two concurrent requests take turns instead of colliding on the unique admin id,
+ * and a request never slips in while a lockout is being recorded: throws DeviceCodesLockedError
+ * while new codes are blocked.
  */
+/** New codes are blocked for the admin (lockout); thrown by issueDeviceCode(). */
+export class DeviceCodesLockedError extends Error {
+  override readonly name = "DeviceCodesLockedError";
+}
+
+/** Locks the admin row: issuing a code and recording an exhausted one take turns. */
+async function lockAdmin(executor: Executor, adminId: string): Promise<Date | null> {
+  // NO KEY UPDATE, as when removing a passkey: it does not block sessions being inserted.
+  const [row] = await executor
+    .select({ lockedUntil: admins.deviceCodesLockedUntil })
+    .from(admins)
+    .where(eq(admins.id, adminId))
+    .for("no key update");
+  return row?.lockedUntil ?? null;
+}
+
 export async function issueDeviceCode(
   db: Database,
   adminId: string,
@@ -88,12 +106,9 @@ export async function issueDeviceCode(
 ): Promise<{ id: string; expiresAt: Date }> {
   const expiresAt = new Date(now.getTime() + DEVICE_CODE_LIFETIME_MS);
   return db.transaction(async (tx) => {
-    // NO KEY UPDATE, as when removing a passkey: it does not block sessions being inserted.
-    await tx
-      .select({ id: admins.id })
-      .from(admins)
-      .where(eq(admins.id, adminId))
-      .for("no key update");
+    // Checked again under the lock: a lockout committed after the caller's first check wins.
+    const lockedUntil = await lockAdmin(tx, adminId);
+    if (lockedUntil && !isExpired(lockedUntil, now)) throw new DeviceCodesLockedError();
     await tx.delete(adminDeviceCodes).where(eq(adminDeviceCodes.adminId, adminId));
     const [row] = await tx
       .insert(adminDeviceCodes)
@@ -250,7 +265,9 @@ export async function deleteDeviceCodes(executor: Executor, adminId: string): Pr
  * Records that a code ran out of attempts. At the third within 24 hours, new codes for the admin
  * are blocked for 24 hours. Returns the end of the lockout only when this call started it, so the
  * warning e-mail goes out once per lockout. Only one request ever exhausts a code (the attempt
- * counter is atomic), so a code is recorded once.
+ * counter is atomic), so a code is recorded once. The admin row is locked first, like when issuing
+ * a code, so concurrent recordings never under-count; a lockout that starts also deletes the
+ * admin's live code, so no code issued just before it survives into it.
  */
 export async function recordExhaustedCode(
   db: Database,
@@ -258,8 +275,18 @@ export async function recordExhaustedCode(
   now: Date,
 ): Promise<Date | null> {
   return db.transaction(async (tx) => {
-    await tx.insert(adminDeviceCodeExhaustions).values({ adminId, exhaustedAt: now });
+    await lockAdmin(tx, adminId);
     const windowStart = new Date(now.getTime() - DEVICE_CODE_LOCKOUT_WINDOW_MS);
+    // Rows that left the window never count again.
+    await tx
+      .delete(adminDeviceCodeExhaustions)
+      .where(
+        and(
+          eq(adminDeviceCodeExhaustions.adminId, adminId),
+          lte(adminDeviceCodeExhaustions.exhaustedAt, windowStart),
+        ),
+      );
+    await tx.insert(adminDeviceCodeExhaustions).values({ adminId, exhaustedAt: now });
     const [counted] = await tx
       .select({ exhausted: count() })
       .from(adminDeviceCodeExhaustions)
@@ -281,7 +308,9 @@ export async function recordExhaustedCode(
         ),
       )
       .returning({ id: admins.id });
-    return started.length === 1 ? lockedUntil : null;
+    if (started.length !== 1) return null;
+    await tx.delete(adminDeviceCodes).where(eq(adminDeviceCodes.adminId, adminId));
+    return lockedUntil;
   });
 }
 

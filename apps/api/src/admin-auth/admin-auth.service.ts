@@ -41,6 +41,7 @@ import {
   deviceCodeMatches,
   deviceCodeProblem,
   deviceCodesLockedUntil,
+  DeviceCodesLockedError,
   generateDeviceCode,
   hashDeviceCode,
   issueDeviceCode,
@@ -315,7 +316,8 @@ export class AdminAuthService {
         const options = await this.creationOptions(admin);
         await this.db.transaction(async (tx) => {
           if (!(await countTicketOptions(tx, deviceCodeId))) {
-            fail("ticket_options_exhausted", `admin=${admin.id}`);
+            // Five options already, or the row is gone (enrolled, or replaced by a new code).
+            fail("ticket_options_refused", `admin=${admin.id}`);
           }
           await deleteDeviceCodeChallenges(tx, deviceCodeId);
           await storeChallenge(
@@ -621,6 +623,7 @@ export class AdminAuthService {
       return;
     }
     // Blocked after too many exhausted codes: nothing is sent, and the answer was 202 all the same.
+    // A cheap first check that spends no mail slot; issueDeviceCode() checks again under a lock.
     const lockedUntil = await deviceCodesLockedUntil(this.db, admin.id, now);
     if (lockedUntil) {
       this.logger.warn(`device code not sent reason=locked admin=${admin.id} ip=${context.ip}`);
@@ -640,6 +643,10 @@ export class AdminAuthService {
       );
     } catch (error) {
       slot();
+      if (error instanceof DeviceCodesLockedError) {
+        this.logger.warn(`device code not sent reason=locked admin=${admin.id} ip=${context.ip}`);
+        return;
+      }
       throw error;
     }
     await this.mailer.sendDeviceCode(admin, code, slot);
