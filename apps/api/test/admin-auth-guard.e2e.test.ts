@@ -14,6 +14,9 @@ const SOME_UUID = "0193f7a0-0000-7000-8000-000000000001";
  * here is a security decision; every other /v1/admin route must answer 401 without one.
  */
 const PUBLIC_ADMIN_ROUTES = [
+  "POST /v1/admin/auth/device-code",
+  "POST /v1/admin/auth/device-code/enrol",
+  "POST /v1/admin/auth/device-code/verify",
   "POST /v1/admin/auth/enrolment/options",
   "POST /v1/admin/auth/enrolment/verify",
   "POST /v1/admin/auth/sign-in/options",

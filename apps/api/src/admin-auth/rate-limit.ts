@@ -69,6 +69,21 @@ export const enrolmentAccount: AccountKey = (request) => {
   return parsed ? `enrolment:${parsed.id}` : undefined;
 };
 
+/** The e-mail address a device code is asked for or entered with, normalised like the schema. */
+export const emailAccount: AccountKey = (request) => {
+  const email = bodyField(request, "email");
+  if (typeof email !== "string") return undefined;
+  const normalised = email.trim().toLowerCase();
+  return normalised.length > 0 && normalised.length <= 254 ? `email:${normalised}` : undefined;
+};
+
+/** The ticket a correct device code was exchanged for (its id). */
+export const deviceTicketAccount: AccountKey = (request) => {
+  const ticket = bodyField(request, "ticket");
+  const parsed = typeof ticket === "string" ? parseToken(ticket) : null;
+  return parsed ? `device-ticket:${parsed.id}` : undefined;
+};
+
 /** The passkey that answers a sign-in. */
 export const credentialAccount: AccountKey = (request) => {
   const id = bodyField(request, "credential", "id");

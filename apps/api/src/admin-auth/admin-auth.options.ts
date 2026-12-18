@@ -1,4 +1,5 @@
 // Configuration of the admin auth module, from ApiConfig (src/config.ts).
+import type { WindowLimit } from "../mail/sliding-window-limiter";
 
 export const ADMIN_AUTH_OPTIONS = Symbol("ADMIN_AUTH_OPTIONS");
 
@@ -22,6 +23,17 @@ export interface AdminAuthOptions {
   /** WebAuthn relying party id. */
   rpId: string;
   rateLimits: AdminAuthRateLimits;
+  /** Key of the HMAC that stores e-mail codes (ADMIN_CODE_SECRET). */
+  codeSecret: string;
+  mailLimits: AdminMailLimits;
+}
+
+/** Limits on outgoing admin e-mail; only messages actually sent count (ADR-0006, notes #51). */
+export interface AdminMailLimits {
+  /** E-mails with a code, per address. */
+  codesPerAddress: WindowLimit;
+  /** Every admin e-mail together; security notifications count but are never dropped. */
+  overall: WindowLimit;
 }
 
 /** Shown by the browser and the password manager when a passkey is created. */
@@ -37,4 +49,13 @@ const TEN_MINUTES_MS = 10 * 60_000;
 export const DEFAULT_RATE_LIMITS: AdminAuthRateLimits = {
   ip: { limit: 30, ttlMs: TEN_MINUTES_MS },
   account: { limit: 10, ttlMs: TEN_MINUTES_MS },
+};
+
+/**
+ * Accepted trade-off: anyone who knows an admin's address can use up her 3 codes on purpose; signing
+ * in with a passkey on her enrolled devices is unaffected.
+ */
+export const DEFAULT_MAIL_LIMITS: AdminMailLimits = {
+  codesPerAddress: { limit: 3, windowMs: 15 * 60_000 },
+  overall: { limit: 30, windowMs: 60 * 60_000 },
 };
