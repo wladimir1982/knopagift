@@ -290,6 +290,67 @@
         ]
       }
     },
+    "/v1/admin/auth/device-code/options": {
+      "post": {
+        "operationId": "adminAuthDeviceCodeOptions",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeviceCodeOptionsRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "WebAuthn options.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PasskeyCreationOptionsDto_Output"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request (problem details; see `code`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto_Output"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden (problem details; see `code`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto_Output"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests (problem details; see `code`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto_Output"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "admin"
+        ]
+      }
+    },
     "/v1/admin/auth/device-code/enrol": {
       "post": {
         "operationId": "adminAuthEnrolWithDeviceCode",
@@ -1687,6 +1748,19 @@
           "options"
         ],
         "additionalProperties": false
+      },
+      "DeviceCodeOptionsRequestDto": {
+        "type": "object",
+        "properties": {
+          "ticket": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          }
+        },
+        "required": [
+          "ticket"
+        ]
       },
       "DeviceEnrolRequestDto": {
         "type": "object",

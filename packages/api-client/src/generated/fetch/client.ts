@@ -474,6 +474,14 @@ export interface DeviceCodeVerifyResponseDtoOutput {
   options: DeviceCodeVerifyResponseDtoOutputOptions;
 }
 
+export interface DeviceCodeOptionsRequestDto {
+  /**
+   * @minLength 1
+   * @maxLength 256
+   */
+  ticket: string;
+}
+
 export type DeviceEnrolRequestDtoCredentialType =
   (typeof DeviceEnrolRequestDtoCredentialType)[keyof typeof DeviceEnrolRequestDtoCredentialType];
 
@@ -962,6 +970,20 @@ export const adminAuthVerifyDeviceCode = async (
   return apiFetch<DeviceCodeVerifyResponseDtoOutput>(getAdminAuthVerifyDeviceCodeUrl(), {
     ...options,
     ...jsonRequestOptions("POST", deviceCodeVerifyRequestDto, options?.headers),
+  });
+};
+
+export const getAdminAuthDeviceCodeOptionsUrl = () => {
+  return `/v1/admin/auth/device-code/options`;
+};
+
+export const adminAuthDeviceCodeOptions = async (
+  deviceCodeOptionsRequestDto: DeviceCodeOptionsRequestDto,
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<PasskeyCreationOptionsDtoOutput> => {
+  return apiFetch<PasskeyCreationOptionsDtoOutput>(getAdminAuthDeviceCodeOptionsUrl(), {
+    ...options,
+    ...jsonRequestOptions("POST", deviceCodeOptionsRequestDto, options?.headers),
   });
 };
 

@@ -491,6 +491,14 @@ export interface DeviceCodeVerifyResponseDtoOutput {
   options: DeviceCodeVerifyResponseDtoOutputOptions;
 }
 
+export interface DeviceCodeOptionsRequestDto {
+  /**
+   * @minLength 1
+   * @maxLength 256
+   */
+  ticket: string;
+}
+
 export type DeviceEnrolRequestDtoCredentialType =
   (typeof DeviceEnrolRequestDtoCredentialType)[keyof typeof DeviceEnrolRequestDtoCredentialType];
 
@@ -1449,6 +1457,91 @@ export const useAdminAuthVerifyDeviceCode = <
   TContext
 > => {
   return useMutation(getAdminAuthVerifyDeviceCodeMutationOptions(options), queryClient);
+};
+
+export const getAdminAuthDeviceCodeOptionsUrl = () => {
+  return `/v1/admin/auth/device-code/options`;
+};
+
+export const adminAuthDeviceCodeOptions = async (
+  deviceCodeOptionsRequestDto: DeviceCodeOptionsRequestDto,
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<PasskeyCreationOptionsDtoOutput> => {
+  return apiFetch<PasskeyCreationOptionsDtoOutput>(getAdminAuthDeviceCodeOptionsUrl(), {
+    ...options,
+    method: "POST",
+    headers: getHeaders({ "Content-Type": "application/json" }, options?.headers),
+    body: JSON.stringify(deviceCodeOptionsRequestDto),
+  });
+};
+
+export const getAdminAuthDeviceCodeOptionsMutationKey = () =>
+  ["adminAuthDeviceCodeOptions"] as const;
+
+export const getAdminAuthDeviceCodeOptionsMutationOptions = <
+  TError = ErrorType<ProblemDetailsDtoOutput>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof adminAuthDeviceCodeOptions>>,
+    TError,
+    AdminAuthDeviceCodeOptionsMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof adminAuthDeviceCodeOptions>>,
+  TError,
+  AdminAuthDeviceCodeOptionsMutationVariables,
+  TContext
+> => {
+  const mutationKey = getAdminAuthDeviceCodeOptionsMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof adminAuthDeviceCodeOptions>>,
+    AdminAuthDeviceCodeOptionsMutationVariables
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return adminAuthDeviceCodeOptions(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type AdminAuthDeviceCodeOptionsMutationResult = NonNullable<
+  Awaited<ReturnType<typeof adminAuthDeviceCodeOptions>>
+>;
+export type AdminAuthDeviceCodeOptionsMutationBody = DeviceCodeOptionsRequestDto;
+export type AdminAuthDeviceCodeOptionsMutationError = ErrorType<ProblemDetailsDtoOutput>;
+export type AdminAuthDeviceCodeOptionsMutationVariables = { data: DeviceCodeOptionsRequestDto };
+
+export const useAdminAuthDeviceCodeOptions = <
+  TError = ErrorType<ProblemDetailsDtoOutput>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof adminAuthDeviceCodeOptions>>,
+      TError,
+      AdminAuthDeviceCodeOptionsMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof adminAuthDeviceCodeOptions>>,
+  TError,
+  AdminAuthDeviceCodeOptionsMutationVariables,
+  TContext
+> => {
+  return useMutation(getAdminAuthDeviceCodeOptionsMutationOptions(options), queryClient);
 };
 
 export const getAdminAuthEnrolWithDeviceCodeUrl = () => {
