@@ -1,6 +1,7 @@
 import { tracksStock, type AdminProduct, type ProductStatus } from "@knopagift/contracts";
 import { HttpStatus } from "@nestjs/common";
 import { ProblemException } from "../http/problem";
+import { assertOneOfAKind, oneOfAKindViolations } from "./one-of-a-kind";
 
 /** The parts of a product the publishing rules look at. */
 export type PublishableProduct = Pick<
@@ -40,6 +41,21 @@ export function assertPublishable(product: PublishableProduct): void {
       gaps,
     );
   }
+}
+
+/**
+ * The last gate before the storefront: the publishing rules and the one-of-a-kind limit (#59), so a
+ * product that an import or a migration broke is never published. Edits of a published product check
+ * `assertPublishable` only: removing extra variants one by one must stay possible.
+ */
+export function assertReadyForStorefront(product: PublishableProduct): void {
+  assertOneOfAKind(product);
+  assertPublishable(product);
+}
+
+/** Whether `assertReadyForStorefront` would let the product through. */
+export function isReadyForStorefront(product: PublishableProduct): boolean {
+  return oneOfAKindViolations(product).length === 0 && publishingGaps(product).length === 0;
 }
 
 /**

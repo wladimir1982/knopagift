@@ -25,7 +25,12 @@ import {
   lockProduct,
   lockProductForEdit,
 } from "./product.repository";
-import { assertPublishable, mustStayPublishable, publishingGaps } from "./publishing";
+import {
+  assertPublishable,
+  assertReadyForStorefront,
+  isReadyForStorefront,
+  mustStayPublishable,
+} from "./publishing";
 import { startTrackingStock, stopTrackingStock } from "./stock.repository";
 import { StorefrontCache } from "./storefront-revalidator";
 import { addTags, productTags } from "./storefront-tags";
@@ -255,19 +260,19 @@ export class ProductsService {
   }
 }
 
-/** The status an action leads to; refuses to publish an incomplete product. */
+/** The status an action leads to; refuses to publish a product that is not ready. */
 function statusAfter(action: LifecycleAction, product: AdminProduct): ProductStatus {
   switch (action) {
     case "publish":
-      assertPublishable(product);
+      assertReadyForStorefront(product);
       return "published";
     case "hide":
       return "hidden";
     case "archive":
       return "archived";
     case "restore":
-      // Never straight back to the storefront; an incomplete product is a draft again.
-      return publishingGaps(product).length === 0 ? "hidden" : "draft";
+      // Never straight back to the storefront; a product that is not ready is a draft again.
+      return isReadyForStorefront(product) ? "hidden" : "draft";
   }
 }
 

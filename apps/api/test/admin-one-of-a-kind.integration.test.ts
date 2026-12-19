@@ -2,6 +2,7 @@
 import type { AdminProduct } from "@knopagift/contracts";
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, expect, it } from "vitest";
+import { adjustStock } from "../src/catalog/stock.repository";
 import { productVariants, products, stockMovements } from "../src/db/schema";
 import { CatalogApi, uniqueName, variantId, variantPath } from "./support/catalog-api";
 
@@ -130,14 +131,62 @@ it("keeps the rule when an adjustment and the switch run at the same time", asyn
   );
 });
 
-it("can always be fixed when older data breaks the rule", async () => {
-  const product = await api.completeDraft({ variants: [{ price: PRICE }, { price: PRICE }] });
-  await api.adjust(product, 3);
-  // The API never allows this state, so the test makes it in the database.
+/** The API never lets a product break the rule, so the test does it in the database. */
+async function breakRule(product: AdminProduct): Promise<void> {
   await api.db
     .update(products)
     .set({ availability: "one_of_a_kind" })
     .where(eq(products.id, product.id));
+}
+
+it("never publishes a product that breaks the rule", async () => {
+  const product = await api.completeDraft({ variants: [{ price: PRICE }, { price: PRICE }] });
+  await api.adjust(product, 2, 1);
+  await breakRule(product);
+  const path = `/products/${product.id}/publish`;
+  const problem = await api.refuse("post", path, 422, CODE, { version: 1 });
+  expect(problem.fields).toEqual(["variants", `variants.${variantId(product, 1)}.stock`]);
+  expect((await get(product)).status).toBe("draft");
+
+  const hidden = await api.act(await api.published(), "hide");
+  await api.adjust(hidden, 2);
+  await breakRule(hidden);
+  const again = await api.refuse("post", `/products/${hidden.id}/publish`, 422, CODE, {
+    version: hidden.version,
+  });
+  expect(again.fields).toEqual([`variants.${variantId(hidden)}.stock`]);
+  await api.adjust(hidden, -1);
+  expect((await api.act(hidden, "publish")).status).toBe("published");
+});
+
+it("restores a product that breaks the rule as a draft, and one that follows it as hidden", async () => {
+  const broken = await api.act(await api.published(), "archive");
+  // Archived products refuse adjustments, so the units are added in the database too.
+  await adjustStock(api.db, { variantId: variantId(broken), delta: 2, note: "Test" });
+  await breakRule(broken);
+  expect((await api.act(broken, "restore")).status).toBe("draft");
+
+  const valid = await api.published({ availability: "one_of_a_kind" });
+  await api.adjust(valid, 1);
+  expect((await api.act(await api.act(valid, "archive"), "restore")).status).toBe("hidden");
+});
+
+it("lets extra variants of a published product be removed one by one", async () => {
+  const product = await api.published({
+    variants: [{ price: PRICE }, { price: PRICE }, { price: PRICE }],
+  });
+  await breakRule(product);
+  let left = product;
+  for (const count of [2, 1]) {
+    left = await api.send("delete", `${variantPath(left)}?version=${left.version}`, 200);
+    expect(left.variants).toHaveLength(count);
+  }
+});
+
+it("can always be fixed when older data breaks the rule", async () => {
+  const product = await api.completeDraft({ variants: [{ price: PRICE }, { price: PRICE }] });
+  await api.adjust(product, 3);
+  await breakRule(product);
   await api.adjust(product, -1);
   await api.refuse("patch", `/products/${product.id}`, 422, CODE, { version: 1 });
   await api.send("delete", `${variantPath(product)}?version=1`, 200);

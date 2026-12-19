@@ -10,13 +10,20 @@ import { ProblemException } from "../http/problem";
 
 const MAX_STOCK = 1;
 
-/** Refuses a product that breaks the rule, listing everything to fix as field paths. */
-export function assertOneOfAKind(product: Pick<AdminProduct, "availability" | "variants">): void {
-  if (product.availability !== "one_of_a_kind") return;
+type Product = Pick<AdminProduct, "availability" | "variants">;
+
+/** Everything to fix in a product that breaks the rule, as field paths; empty when it does not. */
+export function oneOfAKindViolations(product: Product): string[] {
+  if (product.availability !== "one_of_a_kind") return [];
   const fields = product.variants
     .filter((variant) => (variant.stock ?? 0) > MAX_STOCK)
     .map((variant) => stockField(variant.id));
-  if (product.variants.length > 1) fields.unshift("variants");
+  return product.variants.length > 1 ? ["variants", ...fields] : fields;
+}
+
+/** Refuses a product that breaks the rule. */
+export function assertOneOfAKind(product: Product): void {
+  const fields = oneOfAKindViolations(product);
   if (fields.length > 0) throw limitExceeded(fields);
 }
 
