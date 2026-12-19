@@ -24,10 +24,23 @@ function perLocale<T extends z.ZodType>(value: T) {
   return z.object({ pl: value, en: value, uk: value } satisfies Record<Locale, T>);
 }
 
+/**
+ * Free text: trimmed, with composed letters, so a name pasted as `и` plus a combining mark is found
+ * by a search for `й`. PostgreSQL cannot store NUL characters.
+ */
+function text(maxLength: number) {
+  return z
+    .string()
+    .trim()
+    .normalize("NFC")
+    .max(maxLength)
+    .refine((value) => !value.includes("\0"), "Must not contain NUL characters");
+}
+
 // ---------------------------------------------------------------------------------------------
 // Translations: name, slug and texts of a category, collection or product in one locale
 
-const NameSchema = z.string().trim().min(1).max(200);
+const NameSchema = text(200).min(1);
 
 export const PageTranslationSchema = z.object({
   name: z.string(),
@@ -40,16 +53,16 @@ export const PageTranslationSchema = z.object({
 export type PageTranslation = z.infer<typeof PageTranslationSchema>;
 
 /**
- * Replaces the whole translation of one locale. Without a `slug` the API keeps the current one, or
- * makes a free one from the name for a new translation; empty texts are stored as null.
+ * The translation of one locale; texts left out do not change. Without a `slug` the API keeps the
+ * current one, or makes a free one from the name for a new translation. Empty texts become null.
  */
 export const PageTranslationInputSchema = z
   .object({
     name: NameSchema,
     slug: SlugSchema.optional(),
-    description: z.string().trim().max(10_000).nullish(),
-    seoTitle: z.string().trim().max(200).nullish(),
-    seoDescription: z.string().trim().max(500).nullish(),
+    description: text(10_000).nullish(),
+    seoTitle: text(200).nullish(),
+    seoDescription: text(500).nullish(),
   })
   .refine((translation) => translation.slug !== undefined || slugify(translation.name) !== "", {
     path: ["slug"],
@@ -151,10 +164,15 @@ export const AdminCollectionListResponseSchema = z.object({
 
 export type AdminCollectionListResponse = z.infer<typeof AdminCollectionListResponseSchema>;
 
+/** A sane range: ISO 8601 also allows the year 0000, which PostgreSQL does not. */
+const ActiveDateSchema = z.iso
+  .datetime()
+  .refine((value) => value >= "2000" && value < "2100", "Must be between 2000 and 2099");
+
 const CollectionFieldsSchema = z.object({
-  season: z.string().trim().max(100).nullish(),
-  activeFrom: z.iso.datetime().nullish(),
-  activeTo: z.iso.datetime().nullish(),
+  season: text(100).nullish(),
+  activeFrom: ActiveDateSchema.nullish(),
+  activeTo: ActiveDateSchema.nullish(),
 });
 
 /** Both ends in one request; the API also checks an end against the stored other one. */
@@ -197,7 +215,7 @@ export const PriceSchema = z.object({
 
 export type Price = z.infer<typeof PriceSchema>;
 
-const VariantLabelSchema = z.string().trim().min(1).max(100);
+const VariantLabelSchema = text(100).min(1);
 
 export const AdminProductVariantSchema = z.object({
   id: z.uuid(),
@@ -213,7 +231,7 @@ export type AdminProductVariant = z.infer<typeof AdminProductVariantSchema>;
 
 /** Stock is not here on purpose: it changes only through stock adjustments. */
 export const ProductVariantInputSchema = z.object({
-  sku: z.string().trim().max(64).nullish(),
+  sku: text(64).nullish(),
   price: PriceSchema.nullish(),
   /** Locales left out do not change; null removes a label. */
   labels: perLocale(VariantLabelSchema.nullish()).optional(),
@@ -257,7 +275,7 @@ export const StockAdjustmentRequestSchema = z.object({
     .min(-MAX_STOCK_DELTA)
     .max(MAX_STOCK_DELTA)
     .refine((delta) => delta !== 0, "Must not be zero"),
-  note: z.string().trim().min(1).max(500),
+  note: text(500).min(1),
 });
 
 export type StockAdjustmentRequest = z.infer<typeof StockAdjustmentRequestSchema>;
@@ -346,7 +364,7 @@ export const AdminProductListQuerySchema = z.object({
   categoryId: z.uuid().optional(),
   collectionId: z.uuid().optional(),
   /** Part of the name in any locale; case and diacritics are ignored. */
-  search: z.string().trim().max(100).optional(),
+  search: text(100).optional(),
 });
 
 export type AdminProductListQuery = z.infer<typeof AdminProductListQuerySchema>;

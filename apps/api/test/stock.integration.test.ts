@@ -112,6 +112,19 @@ describe("stock (integration)", () => {
       expect(await movementsOf(variantId)).toEqual([]);
     });
 
+    it("never sells an archived variant", async () => {
+      const { variantId } = await createProduct(db, { stock: 2 });
+      await db
+        .update(productVariants)
+        .set({ archivedAt: new Date() })
+        .where(eq(productVariants.id, variantId));
+      expect(await decrementStock(db, { variantId, quantity: 1, reason: "order" })).toEqual({
+        ok: false,
+        error: "not_enough_stock",
+      });
+      expect(await stockOf(variantId)).toBe(2);
+    });
+
     it("reports a variant that does not exist as not enough stock", async () => {
       const variantId = "0193f7a0-0000-7000-8000-0000000000ff";
       expect(await decrementStock(db, { variantId, quantity: 1, reason: "order" })).toEqual({
@@ -207,6 +220,17 @@ describe("stock (integration)", () => {
       await db.transaction((tx) => startTrackingStock(tx, productId));
       expect(await stockOf(variantId)).toBe(0);
       expect(await movementsOf(variantId)).toHaveLength(movements.length);
+    });
+
+    it("write off archived variants too", async () => {
+      const { productId, variantId } = await createProduct(db, { stock: 3 });
+      await db
+        .update(productVariants)
+        .set({ archivedAt: new Date() })
+        .where(eq(productVariants.id, variantId));
+      await db.transaction((tx) => stopTrackingStock(tx, productId, {}));
+      expect(await stockOf(variantId)).toBeNull();
+      expect(await movementTotal(variantId)).toBe(0);
     });
 
     it("write no movement when nothing is left", async () => {

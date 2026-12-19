@@ -70,6 +70,21 @@ describe("admin catalog contracts", () => {
     expect(StockAdjustmentRequestSchema.safeParse({ delta: 1, note: " " }).success).toBe(false);
   });
 
+  it("composes letters and refuses NUL characters and impossible dates", () => {
+    const decomposed = { translations: { pl: { name: "Зайчик".normalize("NFD") } } };
+    expect(CreateCategoryRequestSchema.parse(decomposed).translations.pl.name).toBe("Зайчик");
+    expect(AdminProductListQuerySchema.parse({ search: "й".normalize("NFD") }).search).toBe("й");
+
+    expect(AdminProductListQuerySchema.safeParse({ search: "a\0b" }).success).toBe(false);
+    expect(StockAdjustmentRequestSchema.safeParse({ delta: 1, note: "a\0b" }).success).toBe(false);
+    for (const activeFrom of ["0000-01-01T00:00:00Z", "2100-01-01T00:00:00Z"]) {
+      const collection = { translations: { pl: name }, activeFrom };
+      expect(issuePaths(CreateCollectionRequestSchema.safeParse(collection))).toEqual([
+        "activeFrom",
+      ]);
+    }
+  });
+
   it("reads the list query from text, with the default page size", () => {
     expect(AdminProductListQuerySchema.parse({})).toEqual({ page: 1, limit: 24 });
     expect(AdminProductListQuerySchema.parse({ page: "2", limit: "50" })).toEqual({

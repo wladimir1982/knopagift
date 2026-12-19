@@ -2,7 +2,7 @@
 // conditional UPDATE, so concurrent orders and fair sales can never take stock below zero, and the
 // movement is written in the same transaction, so the log always adds up to the stock.
 import type { StockMovementReason } from "@knopagift/contracts";
-import { and, eq, gte, isNull, sql } from "drizzle-orm";
+import { and, eq, gte, isNull, sql, type SQL } from "drizzle-orm";
 import type { Database, Transaction } from "../db/database.tokens";
 import { productVariants, stockMovements } from "../db/schema";
 
@@ -38,14 +38,15 @@ export type StockChangeResult =
   | { ok: true; stock: number; movementId: string }
   /**
    * Nothing changed: the variant has fewer units than the change removes, does not track stock
-   * (NULL stock), or does not exist.
+   * (NULL stock), does not exist, or is archived and units should leave it.
    */
   | { ok: false; error: "not_enough_stock" };
 
 /**
  * Takes `quantity` units of a variant out of stock (an order, a fair) and logs the movement.
  * `UPDATE … SET stock = stock - n WHERE id = … AND stock >= n`: zero affected rows means "not enough
- * stock". A NULL stock never matches, so a variant that does not track stock cannot be sold this way.
+ * stock". A NULL stock never matches, so a variant that does not track stock cannot be sold this way,
+ * and neither can an archived one, even if a customer still has it in the cart.
  */
 export async function decrementStock(
   executor: StockExecutor,
@@ -56,7 +57,8 @@ export async function decrementStock(
       `quantity must be an integer from 1 to ${MAX_INTEGER}, got ${input.quantity}`,
     );
   }
-  return changeStock(executor, input.variantId, -input.quantity, input.reason, input);
+  const isLive = isNull(productVariants.archivedAt);
+  return changeStock(executor, input.variantId, -input.quantity, input.reason, input, isLive);
 }
 
 /** A manual correction in the admin app, logged with the reason `adjustment`. */
@@ -121,6 +123,7 @@ async function changeStock(
   delta: number,
   reason: StockMovementReason,
   details: MovementDetails,
+  condition?: SQL,
 ): Promise<StockChangeResult> {
   // On a transaction this is a savepoint, so a failed movement insert never leaves a changed stock.
   return executor.transaction(async (tx) => {
@@ -128,7 +131,7 @@ async function changeStock(
       .update(productVariants)
       .set({ stock: sql`${productVariants.stock} + ${delta}` })
       // stock >= -delta: for a decrement of n that is `stock >= n`; an increase only needs a stock.
-      .where(and(eq(productVariants.id, variantId), gte(productVariants.stock, -delta)))
+      .where(and(eq(productVariants.id, variantId), gte(productVariants.stock, -delta), condition))
       .returning({ stock: productVariants.stock });
 
     if (variant?.stock == null) return { ok: false, error: "not_enough_stock" };

@@ -122,13 +122,13 @@ export class CategoriesService {
     assertRecentStepUp(session, new Date());
     const tags = new Set<string>();
     await this.db.transaction(async (tx) => {
+      requireFound((await lockCategories(tx, [id]))[0]);
       addTags(tags, await categoryTags(tx, id));
-      const deleted = await onSqlState(
-        tx.delete(categories).where(eq(categories.id, id)).returning({ id: categories.id }),
+      await onSqlState(
+        tx.delete(categories).where(eq(categories.id, id)),
         SqlState.restrictViolation,
         () => new ProblemException(HttpStatus.CONFLICT, "category_in_use"),
       );
-      requireFound(deleted[0]);
     });
     this.storefront.changed(tags);
   }

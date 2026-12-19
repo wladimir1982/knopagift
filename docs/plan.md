@@ -126,7 +126,7 @@ Category, collection and availability are three independent axes: _what it is_, 
 - **Changing the availability** to one without stock writes the remaining units off with an `adjustment` and sets stock to `NULL`; changing it back starts at 0 without a movement.
 - **Slugs** are Latin in every locale (`^[a-z0-9]+(-[a-z0-9]+)*$`), made from the name (Ukrainian by the official 2010 transliteration, Polish without diacritics) and editable. Changing the name never changes an existing slug. Redirects from old slugs of published pages belong to E3.
 - **Versions:** categories, collections and products carry a `version`; an update based on an older one is refused. A product's version covers its translations and variants, but not stock.
-- **Deleting** a category, collection, draft or variant needs a recent passkey confirmation (ADR-0006, irreversible deletes).
+- **Deleting** a category, collection, draft or variant needs a recent passkey confirmation (ADR-0006, irreversible deletes). Deleting a whole category, collection or draft does not check its version; the step-up is the safeguard.
 
 **Listing:** a "Show more" button that updates `?page=N`; every page is reachable on its own for SEO; filters and sorting live in the URL. Search: PostgreSQL full-text first, Meilisearch later.
 

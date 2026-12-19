@@ -70,6 +70,24 @@ describe("translations", () => {
     });
   });
 
+  it("keep the texts that are left out and clear the empty ones", async () => {
+    const texts = { description: "Test text", seoTitle: "Test title", seoDescription: "Test seo" };
+    const created = await api.send<AdminCategory>("post", "/categories", 201, {
+      translations: { pl: { name: "Test texts", ...texts } },
+    });
+    const updated = await api.send<AdminCategory>("patch", `/categories/${created.id}`, 200, {
+      version: 1,
+      translations: { pl: { name: "Test new texts", seoTitle: null, seoDescription: "" } },
+    });
+    expect(updated.translations.pl).toEqual({
+      name: "Test new texts",
+      slug: "test-texts",
+      description: "Test text",
+      seoTitle: null,
+      seoDescription: null,
+    });
+  });
+
   it("refuse a category without Polish and a slug that is not Latin", async () => {
     await api.refuse("post", "/categories", 400, "validation_failed", {
       translations: { uk: { name: "Тест" } },
@@ -218,6 +236,12 @@ describe("categories", () => {
     expect(
       await api.tagsOf(() => api.refuse("patch", path, 409, "stale_version", { version: 1 })),
     ).toEqual([]);
+    const top = await childrenOf(null);
+    const moved = [child?.id ?? "", ...top.filter((id) => id !== child?.id)];
+    const reordered = await api.tagsOf(() =>
+      api.send("put", "/categories/order", 204, { parentId: null, ids: moved }),
+    );
+    expect(reordered).toEqual(expect.arrayContaining(["category:tag-renamed", "home"]));
     expect(await api.tagsOf(() => api.send("delete", path, 204))).toEqual([
       "category:tag-child-en",
       "category:tag-renamed",
@@ -298,8 +322,22 @@ describe("collections", () => {
         created = await api.send("post", "/collections", 201, { translations });
       }),
     ).toEqual(tags);
-    expect(await api.tagsOf(() => api.send("delete", `/collections/${created?.id}`, 204))).toEqual(
-      tags,
+    const path = `/collections/${created?.id}`;
+    const renamed = { pl: { name: "Tag collection", slug: "tag-collection-new" } };
+    expect(
+      await api.tagsOf(() => api.send("patch", path, 200, { version: 1, translations: renamed })),
+    ).toEqual(["collection:tag-collection", "collection:tag-collection-new", "home"]);
+    await api.send("patch", path, 200, {
+      version: 2,
+      translations: { pl: { name: "Tag collection", slug: "tag-collection" } },
+    });
+
+    const { items } = await api.send<AdminCollectionListResponse>("get", "/collections", 200);
+    const others = items.map((item) => item.id).filter((id) => id !== created?.id);
+    const ids = [created?.id, ...others];
+    expect(await api.tagsOf(() => api.send("put", "/collections/order", 204, { ids }))).toEqual(
+      expect.arrayContaining(tags),
     );
+    expect(await api.tagsOf(() => api.send("delete", path, 204))).toEqual(tags);
   });
 });

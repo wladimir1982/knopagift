@@ -59,12 +59,7 @@ export class CollectionsService {
   async update(id: string, input: UpdateCollectionRequest): Promise<AdminCollection> {
     const tags = new Set<string>();
     const collection = await this.db.transaction(async (tx) => {
-      const [row] = await tx
-        .select({ version: collections.version })
-        .from(collections)
-        .where(eq(collections.id, id))
-        .for("update");
-      const current = requireVersion(row, input.version);
+      const current = requireVersion(await lockCollection(tx, id), input.version);
       addTags(tags, await collectionTags(tx, id));
 
       if (input.translations) {
@@ -111,16 +106,28 @@ export class CollectionsService {
     assertRecentStepUp(session, new Date());
     const tags = new Set<string>();
     await this.db.transaction(async (tx) => {
+      requireFound(await lockCollection(tx, id));
       addTags(tags, await collectionTags(tx, id));
-      const deleted = await onSqlState(
-        tx.delete(collections).where(eq(collections.id, id)).returning({ id: collections.id }),
+      await onSqlState(
+        tx.delete(collections).where(eq(collections.id, id)),
         SqlState.restrictViolation,
         () => new ProblemException(HttpStatus.CONFLICT, "collection_in_use"),
       );
-      requireFound(deleted[0]);
     });
     this.storefront.changed(tags);
   }
+}
+
+async function lockCollection(
+  tx: Transaction,
+  id: string,
+): Promise<{ version: number } | undefined> {
+  const [row] = await tx
+    .select({ version: collections.version })
+    .from(collections)
+    .where(eq(collections.id, id))
+    .for("update");
+  return row;
 }
 
 /** Undefined fields are left out of the statement by Drizzle, so they do not change. */

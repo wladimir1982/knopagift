@@ -208,9 +208,7 @@ export class ProductsService {
   }
 
   private listFilter(query: AdminProductListQuery): SQL | undefined {
-    const { status, availability, categoryId, collectionId } = query;
-    // Composed letters, as names are typed: `й` as two code points would not match.
-    const search = query.search?.normalize("NFC");
+    const { status, availability, categoryId, collectionId, search } = query;
     return and(
       status && eq(products.status, status),
       availability && eq(products.availability, availability),

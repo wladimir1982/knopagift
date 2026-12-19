@@ -91,6 +91,19 @@ describe("creating", () => {
     expect(list.total).toBe(0);
   });
 
+  it("numbers a generated slug that is taken, and refuses a typed one", async () => {
+    const translations = { pl: { name: "Test same name" } };
+    const first = await api.completeDraft({ translations });
+    const second = await api.completeDraft({ translations });
+    expect(first.translations.pl?.slug).toBe("test-same-name");
+    expect(second.translations.pl?.slug).toBe("test-same-name-2");
+    const problem = await api.refuse("patch", `/products/${second.id}`, 409, "slug_taken", {
+      version: 1,
+      translations: { pl: { name: "Test same name", slug: "test-same-name" } },
+    });
+    expect(problem.fields).toEqual(["translations.pl.slug"]);
+  });
+
   it("does not accept a status, a stock or a price of zero", async () => {
     const product = await api.send<AdminProduct>("post", "/products", 201, {
       availability: "in_stock",
@@ -350,7 +363,8 @@ describe("listing", () => {
     const product = await api.completeDraft({
       translations: {
         pl: { name: "Próbny żółw ŁĄKOWY" },
-        uk: { name: "Пробна їжачиха" },
+        // Stored composed, however it was typed.
+        uk: { name: "Пробна їжачиха".normalize("NFD") },
         en: { name: "Sample 100%_turtle" },
       },
     });

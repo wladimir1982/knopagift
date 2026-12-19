@@ -86,18 +86,31 @@ export async function savePageTranslations(
       continue;
     }
 
-    let slug = change.slug;
-    if (slug === undefined) {
-      const [current] = await tx.select({ slug: table.slug }).from(table).where(ownRow);
-      slug = current?.slug ?? (await freeSlug(tx, store, ownerId, locale, slugify(change.name)));
-    }
+    const [current] = await tx
+      .select({
+        slug: table.slug,
+        description: table.description,
+        seoTitle: table.seoTitle,
+        seoDescription: table.seoDescription,
+      })
+      .from(table)
+      .where(ownRow);
+    /** The text that was sent, or the stored one when it was left out. */
+    const textOf = (field: "description" | "seoTitle" | "seoDescription"): string | null => {
+      const value = emptyToNull(change[field]);
+      return value === undefined ? (current?.[field] ?? null) : value;
+    };
+    const slug =
+      change.slug ??
+      current?.slug ??
+      (await freeSlug(tx, store, ownerId, locale, slugify(change.name)));
     const row: TranslationRow = {
       locale,
       name: change.name,
       slug,
-      description: emptyToNull(change.description) ?? null,
-      seoTitle: emptyToNull(change.seoTitle) ?? null,
-      seoDescription: emptyToNull(change.seoDescription) ?? null,
+      description: textOf("description"),
+      seoTitle: textOf("seoTitle"),
+      seoDescription: textOf("seoDescription"),
     };
     await onSqlState(
       store.upsert(tx, ownerId, row),
