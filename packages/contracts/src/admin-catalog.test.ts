@@ -1,0 +1,82 @@
+import { describe, expect, it } from "vitest";
+import {
+  AdminProductListQuerySchema,
+  CreateCategoryRequestSchema,
+  CreateCollectionRequestSchema,
+  CreateProductRequestSchema,
+  PriceSchema,
+  StockAdjustmentRequestSchema,
+  UpdateCategoryRequestSchema,
+} from "./index.js";
+
+const name = { name: "Test name" };
+
+function issuePaths(result: { error?: { issues: { path: PropertyKey[] }[] } }): string[] {
+  return (result.error?.issues ?? []).map((issue) => issue.path.join("."));
+}
+
+describe("admin catalog contracts", () => {
+  it("needs a Polish translation for a category, which has no draft state", () => {
+    expect(CreateCategoryRequestSchema.safeParse({ translations: { pl: name } }).success).toBe(
+      true,
+    );
+    expect(
+      issuePaths(CreateCategoryRequestSchema.safeParse({ translations: { uk: name } })),
+    ).toEqual(["translations.pl"]);
+    const removal = { version: 1, translations: { pl: null } };
+    expect(UpdateCategoryRequestSchema.safeParse(removal).success).toBe(false);
+    const english = { version: 1, translations: { en: null } };
+    expect(UpdateCategoryRequestSchema.safeParse(english).success).toBe(true);
+  });
+
+  it("creates a draft from one name in any locale", () => {
+    const draft = { availability: "in_stock", translations: { uk: name } };
+    expect(CreateProductRequestSchema.safeParse(draft).success).toBe(true);
+    expect(
+      issuePaths(CreateProductRequestSchema.safeParse({ ...draft, translations: {} })),
+    ).toEqual(["translations"]);
+  });
+
+  it("asks for a slug only when the name cannot make one", () => {
+    const emoji = { name: "🎁" };
+    expect(
+      issuePaths(CreateCategoryRequestSchema.safeParse({ translations: { pl: emoji } })),
+    ).toEqual(["translations.pl.slug"]);
+    const withSlug = { translations: { pl: { ...emoji, slug: "gift" } } };
+    expect(CreateCategoryRequestSchema.safeParse(withSlug).success).toBe(true);
+  });
+
+  it("rejects a price of zero: not set yet is null", () => {
+    expect(PriceSchema.safeParse({ amount: 1, currency: "PLN" }).success).toBe(true);
+    expect(PriceSchema.safeParse({ amount: 0, currency: "PLN" }).success).toBe(false);
+  });
+
+  it("rejects a collection that ends before it starts", () => {
+    const collection = {
+      translations: { pl: name },
+      activeFrom: "2026-12-24T00:00:00Z",
+      activeTo: "2026-12-01T00:00:00Z",
+    };
+    expect(issuePaths(CreateCollectionRequestSchema.safeParse(collection))).toEqual(["activeTo"]);
+  });
+
+  it("needs a non-zero delta and a note for a stock adjustment", () => {
+    expect(StockAdjustmentRequestSchema.safeParse({ delta: -2, note: "Recount" }).success).toBe(
+      true,
+    );
+    expect(StockAdjustmentRequestSchema.safeParse({ delta: 0, note: "Recount" }).success).toBe(
+      false,
+    );
+    expect(StockAdjustmentRequestSchema.safeParse({ delta: 1, note: " " }).success).toBe(false);
+  });
+
+  it("reads the list query from text, with the default page size", () => {
+    expect(AdminProductListQuerySchema.parse({})).toEqual({ page: 1, limit: 24 });
+    expect(AdminProductListQuerySchema.parse({ page: "2", limit: "50" })).toEqual({
+      page: 2,
+      limit: 50,
+    });
+    expect(AdminProductListQuerySchema.safeParse({ page: "0" }).success).toBe(false);
+    expect(AdminProductListQuerySchema.safeParse({ limit: "101" }).success).toBe(false);
+  });
+});
