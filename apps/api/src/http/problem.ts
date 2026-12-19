@@ -19,6 +19,8 @@ export class ProblemException extends HttpException {
     status: HttpStatus,
     readonly code: ErrorCode,
     readonly detail?: string,
+    /** The fields behind the error, as paths (ProblemDetailsSchema in packages/contracts). */
+    readonly fields?: readonly string[],
   ) {
     super(detail ?? STATUS_CODES[status] ?? "Error", status);
   }
@@ -50,11 +52,13 @@ export function toProblem(error: unknown): ProblemDetails {
   let status: number = HttpStatus.INTERNAL_SERVER_ERROR;
   let code: ErrorCode = "internal_error";
   let detail: string | undefined;
+  let fields: readonly string[] | undefined;
 
   if (error instanceof ProblemException) {
     status = error.getStatus();
     code = error.code;
     detail = error.detail;
+    fields = error.fields;
   } else if (error instanceof ZodValidationException) {
     status = HttpStatus.BAD_REQUEST;
     code = "validation_failed";
@@ -72,6 +76,7 @@ export function toProblem(error: unknown): ProblemDetails {
     status,
     code,
     ...(detail === undefined ? {} : { detail }),
+    ...(fields === undefined ? {} : { fields: [...fields] }),
   };
 }
 
