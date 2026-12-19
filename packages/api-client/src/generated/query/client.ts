@@ -668,7 +668,7 @@ export type PasskeyAssertionRequestDtoCredentialResponse = {
    */
   authenticatorData: string;
   /**
-   * @maxLength 1024
+   * @maxLength 8192
    * @pattern ^[A-Za-z0-9_-]*$
    */
   signature: string;

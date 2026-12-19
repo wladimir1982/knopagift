@@ -24,6 +24,8 @@ import { configureApiClient } from "@knopagift/api-client";
 configureApiClient({ baseUrl: "https://api.example.com" });
 ```
 
+An app that signs in with a cookie (the admin, ADR-0006) also passes `credentials: "include"`, so the browser stores and sends the API's session cookie. Without it requests are passed to `fetch` unchanged, as the storefront's server-side calls need.
+
 The package never reads environment variables. An unconfigured client throws instead of calling a default URL.
 
 Every function accepts a `RequestInit`, passed to `fetch` unchanged — for example Next.js cache tags in the storefront:

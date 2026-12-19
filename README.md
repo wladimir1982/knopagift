@@ -104,14 +104,27 @@ pnpm --filter api admin:enrol --email you@example.com   # a new link; the previo
 
 The link is a credential: share it only with the admin it is for. Opening it registers a passkey on that device and signs the admin in. Another admin can always issue a new link, which is how a lost device is recovered.
 
-On a new device an admin can also ask for a 6-digit code by e-mail (`POST /v1/admin/auth/device-code`, valid 10 minutes, 5 attempts). The code only lets her register a passkey on that device; she is signed in once the passkey is saved. If the passkey prompt is cancelled, a client can ask for new options with the same ticket (`POST /v1/admin/auth/device-code/options`, at most 5 times within the ticket's 10 minutes). After 15 wrong guesses within 24 hours, across all codes, no new code is e-mailed for 24 hours and she gets one warning; an enrolment link from the CLI still works. Every new passkey and every code used sends her a notification e-mail. There is no e-mail provider yet (it comes after #20): locally every e-mail, the code included, is printed to the API log under `Mail`; in production nothing is sent and no e-mail content is logged (only that a message was dropped), so codes do not work there until the provider is added.
+On a new device an admin can also ask for a 6-digit code by e-mail ("Новий пристрій?" on the sign-in page, `POST /v1/admin/auth/device-code`, valid 10 minutes, 5 attempts). The code only lets her register a passkey on that device; she is signed in once the passkey is saved. If the passkey prompt is cancelled, the admin app asks for new options with the same ticket (`POST /v1/admin/auth/device-code/options`, at most 5 times within the ticket's 10 minutes). After 15 wrong guesses within 24 hours, across all codes, no new code is e-mailed for 24 hours and she gets one warning; an enrolment link from the CLI still works. Every new passkey and every code used sends her a notification e-mail. There is no e-mail provider yet (it comes after #20): locally every e-mail, the code included, is printed to the API log under `Mail`; in production nothing is sent and no e-mail content is logged (only that a message was dropped), so codes do not work there until the provider is added.
 
 The session cookie `__Host-kg_admin` has the same flags everywhere (`Secure`, `HttpOnly`, `SameSite=Strict`, `Path=/`, no `Domain`); local development never weakens them. It works on plain HTTP locally because browsers treat `http://localhost` as a secure origin:
 
 - Use `localhost`, not `127.0.0.1`, for both the admin app and the API. Passkeys belong to the relying party id `localhost` (`ADMIN_RP_ID`), and `localhost:5173` and `localhost:4000` are the same site, so the `SameSite=Strict` cookie is sent.
 - Chrome, Edge and Firefox accept `Secure` cookies from `http://localhost`; Safari may not, so develop sign-in in one of them.
-- The admin app must send API requests with `credentials: "include"` (the API is another origin, `:4000`); without it the browser neither stores nor sends the cookie. `packages/api-client` does not set it yet: that comes with the admin sign-in screens.
+- The admin app sends API requests with `credentials: "include"` (configured in `apps/admin/src/api.ts`), because the API is another origin (`:4000`); without it the browser neither stores nor sends the cookie.
 - Every state-changing `/v1/admin` request must carry an `Origin` listed in `ADMIN_ORIGIN`; the browser sends it, a hand-written `curl` must add it.
+
+Passkeys, sign-out and "sign out on all devices" are managed at `/settings/security`. Every admin page lives in `apps/admin/src/routes/_authenticated/`, whose guard sends an admin without a session to sign-in and back; the API checks every request itself.
+
+To try sign-in on an Android phone, connect it over USB with USB debugging on and forward both ports. The phone then opens `http://localhost:5173`, which browsers treat as secure, so no HTTPS and no tunnel is needed:
+
+```bash
+pnpm --filter api dev
+pnpm --filter admin dev --host 127.0.0.1   # adb connects over IPv4; by default Vite may listen on ::1 only
+adb reverse tcp:5173 tcp:5173              # with two phones: adb -s <serial> reverse …
+adb reverse tcp:4000 tcp:4000
+```
+
+An iPhone has no such forwarding and needs an HTTPS deployment.
 
 In production, `NODE_ENV=production` must be set (without it the API keeps its local defaults and serves Swagger UI), `ADMIN_ORIGIN` must be HTTPS, `ADMIN_RP_ID` the shared registrable domain (`knopagift.com`), `ADMIN_CODE_SECRET` a random value of at least 32 bytes (`openssl rand -base64 32`; the admin CLI reads the same configuration, so it needs it too), and `TRUST_PROXY` set when the API runs behind a reverse proxy (`apps/api/.env.example`).
 

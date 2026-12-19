@@ -1,9 +1,10 @@
 import { Button } from "@knopagift/ui";
 import { createFileRoute } from "@tanstack/react-router";
-import { useHealthCheck } from "../api";
-import { messages } from "../i18n/messages";
+import { useHealthCheck } from "../../api";
+import { PageTitle } from "../../components/page-title";
+import { messages } from "../../i18n/messages";
 
-export const Route = createFileRoute("/")({
+export const Route = createFileRoute("/_authenticated/")({
   component: HomePage,
 });
 
@@ -18,7 +19,7 @@ function HomePage() {
 
   return (
     <>
-      <h1>{messages.home.title}</h1>
+      <PageTitle>{messages.home.title}</PageTitle>
       <p>{messages.home.intro}</p>
       <p role="status">{status}</p>
       {/* aria-disabled instead of disabled keeps keyboard focus on the button while checking. */}

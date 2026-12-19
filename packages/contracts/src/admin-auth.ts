@@ -187,7 +187,9 @@ export const PasskeyAuthenticationResponseSchema = z.object({
   response: z.object({
     clientDataJSON: base64Url(4096),
     authenticatorData: base64Url(16384),
-    signature: base64Url(1024),
+    // Post-quantum signatures are long: ML-DSA-44, which the server prefers, takes 3227 characters
+    // and ML-DSA-87, the longest of the family, 6170.
+    signature: base64Url(8192),
     userHandle: base64Url(88).optional(),
   }),
   authenticatorAttachment: z.enum(["platform", "cross-platform"]).optional(),

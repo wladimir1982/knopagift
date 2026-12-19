@@ -4,12 +4,19 @@
 export interface ApiClientOptions {
   /** Absolute base URL of the API, e.g. `https://api.example.com`; a trailing slash is ignored. */
   baseUrl: string;
+  /**
+   * Whether the browser stores and sends cookies (`fetch`'s `credentials`). The admin sets
+   * `include`: its session cookie belongs to the API, which is another origin (ADR-0006). Unset:
+   * requests are passed to `fetch` unchanged. A request's own `credentials` wins.
+   */
+  credentials?: RequestCredentials;
 }
 
 let baseUrl: string | undefined;
+let credentials: RequestCredentials | undefined;
 
 /**
- * Sets the API base URL. Each app calls this once, in the module that all its API callers import.
+ * Sets the API base URL and the cookie policy. Each app calls this once, in the module that all its API callers import.
  * The package never reads environment variables.
  */
 export function configureApiClient(options: ApiClientOptions): void {
@@ -18,11 +25,13 @@ export function configureApiClient(options: ApiClientOptions): void {
     throw new Error(`API base URL must not have a query string or fragment: ${options.baseUrl}`);
   }
   baseUrl = url.href.replace(/\/+$/, "");
+  credentials = options.credentials;
 }
 
 /** Test helper: forgets the configuration. Not exported from the package entry points. */
 export function resetApiClientForTests(): void {
   baseUrl = undefined;
+  credentials = undefined;
 }
 
 /** A non-2xx response. `body` is the parsed JSON body (RFC 9457 problem details), if any. */
@@ -59,8 +68,9 @@ async function parseBody(response: Response): Promise<unknown> {
 }
 
 /**
- * Performs a request for a generated operation. `init` is passed to `fetch` unchanged, so callers
- * can add Next.js cache options (`{ next: { tags } }`) or an AbortSignal.
+ * Performs a request for a generated operation. `init` is passed to `fetch` unchanged (plus
+ * the configured `credentials`, if any), so callers can add Next.js cache options
+ * (`{ next: { tags } }`) or an AbortSignal.
  */
 export async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
   if (baseUrl === undefined) {
@@ -69,7 +79,7 @@ export async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> 
     );
   }
   const url = `${baseUrl}${path}`;
-  const response = await fetch(url, init);
+  const response = await fetch(url, credentials === undefined ? init : { credentials, ...init });
   const body = await parseBody(response);
   if (!response.ok) throw new ApiError(response.status, body, url);
   return body as T;

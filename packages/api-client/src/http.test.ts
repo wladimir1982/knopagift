@@ -50,6 +50,26 @@ describe("apiFetch", () => {
     expect(fetchMock).toHaveBeenCalledWith(`${BASE_URL}/v1/public/health`, init);
   });
 
+  it("adds no credentials unless the app configures them", async () => {
+    const fetchMock = stubFetch(Response.json({}));
+    await apiFetch("/v1/public/health", { method: "GET" });
+    expect(fetchMock.mock.calls[0]?.[1]).toStrictEqual({ method: "GET" });
+  });
+
+  it("sends the configured credentials with every request", async () => {
+    configureApiClient({ baseUrl: BASE_URL, credentials: "include" });
+    const fetchMock = stubFetch(Response.json({}));
+    await apiFetch("/v1/admin/auth/me", { method: "GET" });
+    expect(fetchMock.mock.calls[0]?.[1]).toStrictEqual({ method: "GET", credentials: "include" });
+  });
+
+  it("lets a request override the configured credentials", async () => {
+    configureApiClient({ baseUrl: BASE_URL, credentials: "include" });
+    const fetchMock = stubFetch(Response.json({}));
+    await apiFetch("/v1/public/health", { credentials: "omit" });
+    expect(fetchMock.mock.calls[0]?.[1]).toStrictEqual({ credentials: "omit" });
+  });
+
   it("throws ApiError with status and parsed body on a non-2xx response", async () => {
     const problem = { type: "about:blank", title: "Unavailable", status: 503 };
     stubFetch(
