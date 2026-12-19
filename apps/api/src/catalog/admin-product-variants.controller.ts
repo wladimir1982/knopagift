@@ -86,6 +86,7 @@ export class AdminProductVariantsController {
   /** The only way to change stock by hand; every adjustment is logged. */
   @Post(":variantId/stock-adjustments")
   @ZodResponse({ status: 201, type: StockAdjustmentResponseDto, description: "The new stock." })
+  @ApiProblems(422)
   adjustStock(
     @CurrentAdminSession() session: AdminSession,
     @Param("productId", ParseUUIDPipe) productId: string,

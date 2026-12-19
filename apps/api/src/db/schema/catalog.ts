@@ -7,7 +7,8 @@
 //
 // Rules that span tables are enforced in the service layer, not here: every product has at least one
 // live (not archived) variant; categories are at most two levels deep; a variant has a stock count
-// exactly when its product's availability tracks stock (`tracksStock` in packages/contracts). Stock
+// exactly when its product's availability tracks stock (`tracksStock` in packages/contracts); a
+// `one_of_a_kind` product has one live variant with a stock of 0 or 1 (src/catalog/one-of-a-kind.ts). Stock
 // functions treat a NULL stock as "not enough stock", so a misconfigured product can never oversell.
 import { AVAILABILITIES, PRODUCT_STATUSES, STOCK_MOVEMENT_REASONS } from "@knopagift/contracts";
 import { sql } from "drizzle-orm";

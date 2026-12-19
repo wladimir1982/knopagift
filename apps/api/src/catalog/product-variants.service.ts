@@ -14,6 +14,7 @@ import { DATABASE, type Database, type Transaction } from "../db/database.tokens
 import { productVariants, products, stockMovements } from "../db/schema";
 import { ProblemException } from "../http/problem";
 import { reorder, requireFound } from "./edits";
+import { assertOneOfAKind, assertOneOfAKindAdjustment } from "./one-of-a-kind";
 import {
   assertNotArchived,
   insertVariant,
@@ -47,6 +48,7 @@ export class ProductVariantsService {
         input,
         skuPath: "sku",
       });
+      assertOneOfAKind(await loadProduct(tx, productId));
     });
   }
 
@@ -115,6 +117,7 @@ export class ProductVariantsService {
       if (variant.stock === null) {
         throw new ProblemException(HttpStatus.CONFLICT, "stock_not_tracked");
       }
+      assertOneOfAKindAdjustment(product, { id: variantId, stock: variant.stock }, input.delta);
       const result = await adjustStock(tx, {
         variantId,
         delta: input.delta,

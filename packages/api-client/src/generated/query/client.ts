@@ -83,6 +83,7 @@ export const ProblemDetailsDtoOutputCode = {
   last_variant: "last_variant",
   stock_not_tracked: "stock_not_tracked",
   not_enough_stock: "not_enough_stock",
+  one_of_a_kind_limit: "one_of_a_kind_limit",
 } as const;
 
 export interface ProblemDetailsDtoOutput {

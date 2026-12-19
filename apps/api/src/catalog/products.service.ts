@@ -15,6 +15,7 @@ import { categories, productCollections, productTranslations, products } from ".
 import { SqlState, onSqlState } from "../db/sql-state";
 import { ProblemException } from "../http/problem";
 import { requireVersion } from "./edits";
+import { assertOneOfAKind } from "./one-of-a-kind";
 import { productTranslationStore, savePageTranslations } from "./page-translations";
 import {
   hasTranslation,
@@ -74,7 +75,7 @@ export class ProductsService {
   async create(input: CreateProductRequest): Promise<AdminProduct> {
     return this.db.transaction(async (tx) => {
       const { availability } = input;
-      const [created] = await onSqlState(
+      const [row] = await onSqlState(
         tx
           .insert(products)
           .values({
@@ -86,8 +87,8 @@ export class ProductsService {
         SqlState.foreignKeyViolation,
         categoryNotFound,
       );
-      if (!created) throw new Error("No product was created");
-      const productId = created.id;
+      if (!row) throw new Error("No product was created");
+      const productId = row.id;
 
       await savePageTranslations(tx, productTranslationStore, productId, input.translations);
       await replaceCollections(tx, productId, input.collectionIds ?? []);
@@ -101,7 +102,9 @@ export class ProductsService {
           skuPath: `variants.${position}.sku`,
         });
       }
-      return loadProduct(tx, productId);
+      const created = await loadProduct(tx, productId);
+      assertOneOfAKind(created);
+      return created;
     });
   }
 
@@ -140,9 +143,9 @@ export class ProductsService {
       }
       // Before the product's own row: a missing category should be a listed gap, not the failure of
       // the database constraint behind it.
-      if (mustStayPublishable(current.status)) {
-        assertPublishable({ ...(await loadProduct(tx, id)), ...fields });
-      }
+      const changed = { ...(await loadProduct(tx, id)), ...fields };
+      assertOneOfAKind(changed);
+      if (mustStayPublishable(current.status)) assertPublishable(changed);
       await onSqlState(
         tx
           .update(products)

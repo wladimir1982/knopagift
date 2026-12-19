@@ -313,7 +313,10 @@ export type AdminProduct = z.infer<typeof AdminProductSchema>;
 
 const LeadTimeDaysSchema = z.number().int().min(1).max(MAX_LEAD_TIME_DAYS);
 
-/** Creates a draft, so almost everything can be filled in later; one name is enough to find it. */
+/**
+ * Creates a draft, so almost everything can be filled in later; one name is enough to find it. A
+ * `one_of_a_kind` product takes one variant at most.
+ */
 export const CreateProductRequestSchema = z.object({
   availability: AvailabilitySchema,
   /** Kept only when the availability is `made_to_order`. */
@@ -332,7 +335,8 @@ export type CreateProductRequest = z.infer<typeof CreateProductRequestSchema>;
 
 /**
  * Changing the availability to one that does not track stock writes the remaining units off;
- * changing it back starts from 0.
+ * changing it back starts from 0. Changing it to `one_of_a_kind` needs a single variant with at most
+ * one unit in stock.
  */
 export const UpdateProductRequestSchema = z.object({
   version: VersionSchema,
