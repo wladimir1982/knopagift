@@ -1,0 +1,515 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "e988899c-7886-42ac-a4a6-94c397c50f02",
+  "prevIds": [
+    "afc9c451-b714-46f9-b2f7-92cd53f3c157"
+  ],
+  "footprints": [
+    {
+      "statementType": "drop_unique",
+      "statementTarget": [
+        "table",
+        "public",
+        "product_variants"
+      ],
+      "writes": [
+        "s|uq|public.product_variants.product_variants_sku_key",
+        "n|uq|public.product_variants.product_variants_sku_key",
+        "e|uq|public.product_variants.product_variants_sku_key",
+        "n|con|public.product_variants.product_variants_sku_key",
+        "n|rel|public.product_variants_sku_key"
+      ],
+      "reads": [
+        "n|tbl|public.product_variants",
+        "n|sch|public",
+        "e|col|public.product_variants.sku"
+      ],
+      "sharedWrites": [
+        "e|uniqueness|public.product_variants.sku"
+      ]
+    },
+    {
+      "statementType": "drop_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "category_translations"
+      ],
+      "writes": [
+        "s|ck|public.category_translations.category_translations_slug_not_empty",
+        "n|ck|public.category_translations.category_translations_slug_not_empty",
+        "e|ck|public.category_translations.category_translations_slug_not_empty",
+        "n|con|public.category_translations.category_translations_slug_not_empty"
+      ],
+      "reads": [
+        "n|tbl|public.category_translations",
+        "n|sch|public",
+        "e|col|public.category_translations.slug"
+      ]
+    },
+    {
+      "statementType": "drop_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "collection_translations"
+      ],
+      "writes": [
+        "s|ck|public.collection_translations.collection_translations_slug_not_empty",
+        "n|ck|public.collection_translations.collection_translations_slug_not_empty",
+        "e|ck|public.collection_translations.collection_translations_slug_not_empty",
+        "n|con|public.collection_translations.collection_translations_slug_not_empty"
+      ],
+      "reads": [
+        "n|tbl|public.collection_translations",
+        "n|sch|public",
+        "e|col|public.collection_translations.slug"
+      ]
+    },
+    {
+      "statementType": "drop_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "product_translations"
+      ],
+      "writes": [
+        "s|ck|public.product_translations.product_translations_slug_not_empty",
+        "n|ck|public.product_translations.product_translations_slug_not_empty",
+        "e|ck|public.product_translations.product_translations_slug_not_empty",
+        "n|con|public.product_translations.product_translations_slug_not_empty"
+      ],
+      "reads": [
+        "n|tbl|public.product_translations",
+        "n|sch|public",
+        "e|col|public.product_translations.slug"
+      ]
+    },
+    {
+      "statementType": "drop_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "product_variants"
+      ],
+      "writes": [
+        "s|ck|public.product_variants.product_variants_price_not_negative",
+        "n|ck|public.product_variants.product_variants_price_not_negative",
+        "e|ck|public.product_variants.product_variants_price_not_negative",
+        "n|con|public.product_variants.product_variants_price_not_negative"
+      ],
+      "reads": [
+        "n|tbl|public.product_variants",
+        "n|sch|public",
+        "e|col|public.product_variants.price_amount"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "categories",
+        "version"
+      ],
+      "writes": [
+        "s|col|public.categories.version",
+        "n|col|public.categories.version",
+        "e|col|public.categories.version"
+      ],
+      "reads": [
+        "n|tbl|public.categories",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "collections",
+        "position"
+      ],
+      "writes": [
+        "s|col|public.collections.position",
+        "n|col|public.collections.position",
+        "e|col|public.collections.position"
+      ],
+      "reads": [
+        "n|tbl|public.collections",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "collections",
+        "version"
+      ],
+      "writes": [
+        "s|col|public.collections.version",
+        "n|col|public.collections.version",
+        "e|col|public.collections.version"
+      ],
+      "reads": [
+        "n|tbl|public.collections",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "product_variants",
+        "archived_at"
+      ],
+      "writes": [
+        "s|col|public.product_variants.archived_at",
+        "n|col|public.product_variants.archived_at",
+        "e|col|public.product_variants.archived_at"
+      ],
+      "reads": [
+        "n|tbl|public.product_variants",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "products",
+        "version"
+      ],
+      "writes": [
+        "s|col|public.products.version",
+        "n|col|public.products.version",
+        "e|col|public.products.version"
+      ],
+      "reads": [
+        "n|tbl|public.products",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "product_variants",
+        "price_amount"
+      ],
+      "writes": [
+        "s|colprop|public.product_variants.price_amount.notNull"
+      ],
+      "reads": [
+        "n|tbl|public.product_variants",
+        "n|sch|public",
+        "n|col|public.product_variants.price_amount"
+      ],
+      "sqlHash": "6d18a4da9b865d48"
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "product_variants",
+        "product_variants_live_sku_unique"
+      ],
+      "writes": [
+        "s|idx|public.product_variants_live_sku_unique",
+        "n|idx|public.product_variants_live_sku_unique",
+        "e|idx|public.product_variants_live_sku_unique",
+        "n|rel|public.product_variants_live_sku_unique"
+      ],
+      "reads": [
+        "n|tbl|public.product_variants",
+        "n|sch|public",
+        "n|col|public.product_variants.sku"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "category_translations"
+      ],
+      "writes": [
+        "s|ck|public.category_translations.category_translations_slug_format",
+        "n|ck|public.category_translations.category_translations_slug_format",
+        "e|ck|public.category_translations.category_translations_slug_format",
+        "n|con|public.category_translations.category_translations_slug_format"
+      ],
+      "reads": [
+        "n|tbl|public.category_translations",
+        "n|sch|public",
+        "n|col|public.category_translations.slug"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "collection_translations"
+      ],
+      "writes": [
+        "s|ck|public.collection_translations.collection_translations_slug_format",
+        "n|ck|public.collection_translations.collection_translations_slug_format",
+        "e|ck|public.collection_translations.collection_translations_slug_format",
+        "n|con|public.collection_translations.collection_translations_slug_format"
+      ],
+      "reads": [
+        "n|tbl|public.collection_translations",
+        "n|sch|public",
+        "n|col|public.collection_translations.slug"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "collections"
+      ],
+      "writes": [
+        "s|ck|public.collections.collections_position_not_negative",
+        "n|ck|public.collections.collections_position_not_negative",
+        "e|ck|public.collections.collections_position_not_negative",
+        "n|con|public.collections.collections_position_not_negative"
+      ],
+      "reads": [
+        "n|tbl|public.collections",
+        "n|sch|public",
+        "n|col|public.collections.position"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "product_translations"
+      ],
+      "writes": [
+        "s|ck|public.product_translations.product_translations_slug_format",
+        "n|ck|public.product_translations.product_translations_slug_format",
+        "e|ck|public.product_translations.product_translations_slug_format",
+        "n|con|public.product_translations.product_translations_slug_format"
+      ],
+      "reads": [
+        "n|tbl|public.product_translations",
+        "n|sch|public",
+        "n|col|public.product_translations.slug"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "product_variants"
+      ],
+      "writes": [
+        "s|ck|public.product_variants.product_variants_price_positive",
+        "n|ck|public.product_variants.product_variants_price_positive",
+        "e|ck|public.product_variants.product_variants_price_positive",
+        "n|con|public.product_variants.product_variants_price_positive"
+      ],
+      "reads": [
+        "n|tbl|public.product_variants",
+        "n|sch|public",
+        "n|col|public.product_variants.price_amount"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "categories",
+        "name": "version",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "1",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "collections",
+        "name": "position",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "collections",
+        "name": "version",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "1",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "product_variants",
+        "name": "archived_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "products",
+        "name": "version",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "1",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "product_variants",
+        "name": "product_variants_live_sku_unique",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "sku",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": "\"archived_at\" IS NULL",
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "category_translations",
+        "name": "category_translations_slug_format",
+        "value": "\"slug\" ~ '^[a-z0-9]+(-[a-z0-9]+)*$'",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "collection_translations",
+        "name": "collection_translations_slug_format",
+        "value": "\"slug\" ~ '^[a-z0-9]+(-[a-z0-9]+)*$'",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "collections",
+        "name": "collections_position_not_negative",
+        "value": "\"position\" >= 0",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "product_translations",
+        "name": "product_translations_slug_format",
+        "value": "\"slug\" ~ '^[a-z0-9]+(-[a-z0-9]+)*$'",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "product_variants",
+        "name": "product_variants_price_positive",
+        "value": "\"price_amount\" > 0",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "drop",
+      "key": "uniques\u0000[\"public\",\"product_variants\",\"product_variants_sku_key\"]"
+    },
+    {
+      "op": "drop",
+      "key": "checks\u0000[\"public\",\"category_translations\",\"category_translations_slug_not_empty\"]"
+    },
+    {
+      "op": "drop",
+      "key": "checks\u0000[\"public\",\"collection_translations\",\"collection_translations_slug_not_empty\"]"
+    },
+    {
+      "op": "drop",
+      "key": "checks\u0000[\"public\",\"product_translations\",\"product_translations_slug_not_empty\"]"
+    },
+    {
+      "op": "drop",
+      "key": "checks\u0000[\"public\",\"product_variants\",\"product_variants_price_not_negative\"]"
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"product_variants\",\"price_amount\"]",
+      "set": {
+        "notNull": false
+      }
+    }
+  ]
+}

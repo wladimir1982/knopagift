@@ -2,7 +2,12 @@
 import { eq, sum } from "drizzle-orm";
 import { Pool } from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { adjustStock, decrementStock } from "../src/catalog/stock.repository";
+import {
+  adjustStock,
+  decrementStock,
+  startTrackingStock,
+  stopTrackingStock,
+} from "../src/catalog/stock.repository";
 import { createDatabase } from "../src/db/database";
 import type { Database } from "../src/db/database.tokens";
 import { productVariants, stockMovements } from "../src/db/schema";
@@ -180,6 +185,47 @@ describe("stock (integration)", () => {
         decrementStock(db, { variantId, quantity: 3_000_000_000, reason: "order" }),
       ).rejects.toThrow(RangeError);
       expect(await stockOf(variantId)).toBe(1);
+    });
+  });
+
+  describe("stopTrackingStock and startTrackingStock", () => {
+    it("write off the units left, then start again at 0 without a movement", async () => {
+      const { productId, variantId } = await createProduct(db, { stock: 4 });
+
+      await db.transaction((tx) =>
+        stopTrackingStock(tx, productId, { note: "availability changed" }),
+      );
+      expect(await stockOf(variantId)).toBeNull();
+      expect(await movementTotal(variantId)).toBe(0);
+      const movements = await movementsOf(variantId);
+      expect(movements.at(-1)).toMatchObject({
+        delta: -4,
+        reason: "adjustment",
+        note: "availability changed",
+      });
+
+      await db.transaction((tx) => startTrackingStock(tx, productId));
+      expect(await stockOf(variantId)).toBe(0);
+      expect(await movementsOf(variantId)).toHaveLength(movements.length);
+    });
+
+    it("write no movement when nothing is left", async () => {
+      const { productId, variantId } = await createProduct(db, { stock: 0 });
+      await db.transaction((tx) => stopTrackingStock(tx, productId, {}));
+      expect(await stockOf(variantId)).toBeNull();
+      expect(await movementsOf(variantId)).toHaveLength(0);
+    });
+
+    it("keep the log adding up while orders take units at the same time", async () => {
+      const { productId, variantId } = await createProduct(db, { stock: 10 });
+      await Promise.all([
+        ...Array.from({ length: 5 }, () =>
+          decrementStock(db, { variantId, quantity: 1, reason: "order" }),
+        ),
+        db.transaction((tx) => stopTrackingStock(tx, productId, {})),
+      ]);
+      expect(await stockOf(variantId)).toBeNull();
+      expect(await movementTotal(variantId)).toBe(0);
     });
   });
 

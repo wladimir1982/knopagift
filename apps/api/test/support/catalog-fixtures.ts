@@ -31,7 +31,8 @@ export async function createProduct(
     status?: ProductStatus;
     categoryId?: string;
     stock?: number | null;
-    priceAmount?: number;
+    /** Null: "not set yet". */
+    priceAmount?: number | null;
   } = {},
 ): Promise<TestProduct> {
   const [product] = await db
@@ -49,7 +50,7 @@ export async function createProduct(
     .insert(productVariants)
     .values({
       productId: product.id,
-      priceAmount: options.priceAmount ?? 100,
+      priceAmount: options.priceAmount === undefined ? 100 : options.priceAmount,
       stock: stock === null ? null : 0,
     })
     .returning({ id: productVariants.id });

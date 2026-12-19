@@ -2,7 +2,7 @@
 // conditional UPDATE, so concurrent orders and fair sales can never take stock below zero, and the
 // movement is written in the same transaction, so the log always adds up to the stock.
 import type { StockMovementReason } from "@knopagift/contracts";
-import { and, eq, gte, sql } from "drizzle-orm";
+import { and, eq, gte, isNull, sql } from "drizzle-orm";
 import type { Database, Transaction } from "../db/database.tokens";
 import { productVariants, stockMovements } from "../db/schema";
 
@@ -70,6 +70,49 @@ export async function adjustStock(
     );
   }
   return changeStock(executor, input.variantId, input.delta, "adjustment", input);
+}
+
+/**
+ * Stops tracking stock on every variant of a product, archived ones included, when its availability
+ * changes to one without stock. Units left are written off with an `adjustment`, so the log still
+ * adds up, and then the stock becomes NULL.
+ */
+export async function stopTrackingStock(
+  tx: Transaction,
+  productId: string,
+  details: MovementDetails,
+): Promise<void> {
+  // Locked, so a sale cannot change the stock between the write-off and the NULL.
+  const variants = await tx
+    .select({ id: productVariants.id, stock: productVariants.stock })
+    .from(productVariants)
+    .where(eq(productVariants.productId, productId))
+    .orderBy(productVariants.id)
+    .for("update");
+  for (const variant of variants) {
+    if (!variant.stock) continue;
+    const result = await adjustStock(tx, {
+      ...details,
+      variantId: variant.id,
+      delta: -variant.stock,
+    });
+    if (!result.ok) throw new Error("The stock of a locked variant was not written off");
+  }
+  await tx
+    .update(productVariants)
+    .set({ stock: null })
+    .where(eq(productVariants.productId, productId));
+}
+
+/**
+ * Starts tracking stock on every variant of a product, when its availability changes to one with
+ * stock. It starts at 0 without a movement; the admin adjusts it as usual.
+ */
+export async function startTrackingStock(tx: Transaction, productId: string): Promise<void> {
+  await tx
+    .update(productVariants)
+    .set({ stock: 0 })
+    .where(and(eq(productVariants.productId, productId), isNull(productVariants.stock)));
 }
 
 async function changeStock(
