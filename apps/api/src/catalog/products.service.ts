@@ -15,6 +15,7 @@ import { categories, productCollections, productTranslations, products } from ".
 import { SqlState, onSqlState } from "../db/sql-state";
 import { ProblemException } from "../http/problem";
 import { requireVersion } from "./edits";
+import { assertOneOfAKind } from "./one-of-a-kind";
 import { productTranslationStore, savePageTranslations } from "./page-translations";
 import {
   hasTranslation,
@@ -24,7 +25,12 @@ import {
   lockProduct,
   lockProductForEdit,
 } from "./product.repository";
-import { assertPublishable, mustStayPublishable, publishingGaps } from "./publishing";
+import {
+  assertPublishable,
+  assertReadyForStorefront,
+  isReadyForStorefront,
+  mustStayPublishable,
+} from "./publishing";
 import { startTrackingStock, stopTrackingStock } from "./stock.repository";
 import { StorefrontCache } from "./storefront-revalidator";
 import { addTags, productTags } from "./storefront-tags";
@@ -74,7 +80,7 @@ export class ProductsService {
   async create(input: CreateProductRequest): Promise<AdminProduct> {
     return this.db.transaction(async (tx) => {
       const { availability } = input;
-      const [created] = await onSqlState(
+      const [row] = await onSqlState(
         tx
           .insert(products)
           .values({
@@ -86,8 +92,8 @@ export class ProductsService {
         SqlState.foreignKeyViolation,
         categoryNotFound,
       );
-      if (!created) throw new Error("No product was created");
-      const productId = created.id;
+      if (!row) throw new Error("No product was created");
+      const productId = row.id;
 
       await savePageTranslations(tx, productTranslationStore, productId, input.translations);
       await replaceCollections(tx, productId, input.collectionIds ?? []);
@@ -101,7 +107,9 @@ export class ProductsService {
           skuPath: `variants.${position}.sku`,
         });
       }
-      return loadProduct(tx, productId);
+      const created = await loadProduct(tx, productId);
+      assertOneOfAKind(created);
+      return created;
     });
   }
 
@@ -125,10 +133,7 @@ export class ProductsService {
       };
 
       if (tracksStock(current.availability) && !tracksStock(availability)) {
-        await stopTrackingStock(tx, id, {
-          note: "availability changed",
-          createdBy: session.adminId,
-        });
+        await stopTrackingStock(tx, id, { createdBy: session.adminId });
       } else if (!tracksStock(current.availability) && tracksStock(availability)) {
         await startTrackingStock(tx, id);
       }
@@ -143,9 +148,9 @@ export class ProductsService {
       }
       // Before the product's own row: a missing category should be a listed gap, not the failure of
       // the database constraint behind it.
-      if (mustStayPublishable(current.status)) {
-        assertPublishable({ ...(await loadProduct(tx, id)), ...fields });
-      }
+      const changed = { ...(await loadProduct(tx, id)), ...fields };
+      assertOneOfAKind(changed);
+      if (mustStayPublishable(current.status)) assertPublishable(changed);
       await onSqlState(
         tx
           .update(products)
@@ -255,19 +260,19 @@ export class ProductsService {
   }
 }
 
-/** The status an action leads to; refuses to publish an incomplete product. */
+/** The status an action leads to; refuses to publish a product that is not ready. */
 function statusAfter(action: LifecycleAction, product: AdminProduct): ProductStatus {
   switch (action) {
     case "publish":
-      assertPublishable(product);
+      assertReadyForStorefront(product);
       return "published";
     case "hide":
       return "hidden";
     case "archive":
       return "archived";
     case "restore":
-      // Never straight back to the storefront; an incomplete product is a draft again.
-      return publishingGaps(product).length === 0 ? "hidden" : "draft";
+      // Never straight back to the storefront; a product that is not ready is a draft again.
+      return isReadyForStorefront(product) ? "hidden" : "draft";
   }
 }
 

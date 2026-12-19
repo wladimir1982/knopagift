@@ -35,7 +35,7 @@ The schema is TypeScript in `apps/api/src/db/schema/`, one file per module re-ex
 - Data migrations and other SQL drizzle-kit cannot generate (extensions, for example) are custom migrations: `pnpm --filter api exec drizzle-kit generate --custom --name <name>`, then write the SQL.
 - Migrations only go forward. Never edit one that is already on `main`; add a new one.
 - `pnpm db:migrate` applies pending migrations to `DATABASE_URL`; `pnpm db:check` checks that the migrations are consistent (for example after merging two branches that each added one). The API never migrates on start-up.
-- Stock changes go only through `apps/api/src/catalog/stock.repository.ts` (`decrementStock`, `adjustStock`): one conditional `UPDATE` plus a `stock_movements` row in the same transaction. Never write `product_variants.stock` directly.
+- Stock changes go only through `apps/api/src/catalog/stock.repository.ts` (`decrementStock` for sales, `adjustStock` for corrections by a person, `writeOffStock` for units the system writes off): one conditional `UPDATE` plus a `stock_movements` row in the same transaction. The movement's `reason` says what happened; `note` is only for text a person wrote. Never write `product_variants.stock` directly.
 - `pnpm db:seed` fills an empty local catalog with placeholders; `pnpm db:seed -- --reset` replaces it (localhost only).
 - An integration run that is killed early can leave a `knopagift_test_<hex>` database behind; list them with `docker compose exec postgres psql -U knopagift -c "\l knopagift_test_*"` and drop them with `DROP DATABASE … WITH (FORCE)`.
 

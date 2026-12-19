@@ -32,6 +32,14 @@ async function rowOf(id: string) {
   return row;
 }
 
+async function movementsOf(id: string) {
+  return api.db
+    .select()
+    .from(stockMovements)
+    .where(eq(stockMovements.variantId, id))
+    .orderBy(stockMovements.createdAt, stockMovements.id);
+}
+
 describe("variants", () => {
   it("are added at the end and changed field by field", async () => {
     const product = await withVariants(1);
@@ -116,7 +124,7 @@ describe("removing a variant", () => {
     expect(await rowOf(variantId(product))).toBeUndefined();
   });
 
-  it("archives one with stock history, hides it and frees its SKU", async () => {
+  it("archives one with stock history, writes its stock off, hides it and frees its SKU", async () => {
     const product = await api.completeDraft({
       variants: [{ sku: "TEST-ARCHIVED", price: PRICE }, { price: PRICE }],
     });
@@ -128,8 +136,12 @@ describe("removing a variant", () => {
       200,
     );
     expect(changed.variants.map((variant) => variant.id)).toEqual([variantId(product, 1)]);
-    expect(await rowOf(archived)).toMatchObject({ stock: 2 });
+    expect(await rowOf(archived)).toMatchObject({ stock: 0 });
     expect((await rowOf(archived))?.archivedAt).toBeInstanceOf(Date);
+    expect(await movementsOf(archived)).toMatchObject([
+      { delta: 2, reason: "adjustment" },
+      { delta: -2, reason: "variant_archived", note: null, createdBy: api.admin.adminId },
+    ]);
 
     const list = await api.send<{ items: AdminProduct[] }>(
       "get",
@@ -144,6 +156,44 @@ describe("removing a variant", () => {
       delta: 1,
       note: "Test",
     });
+  });
+
+  it("archives one without units left without a movement", async () => {
+    const soldOut = await withVariants(2);
+    await api.adjust(soldOut, 1);
+    await api.adjust(soldOut, -1);
+    await api.send("delete", `${variantPath(soldOut)}?version=1`, 200);
+    expect(await rowOf(variantId(soldOut))).toMatchObject({ stock: 0 });
+    expect(await movementsOf(variantId(soldOut))).toHaveLength(2);
+
+    const untracked = await withVariants(2);
+    await api.adjust(untracked, 1);
+    await api.send("patch", `/products/${untracked.id}`, 200, {
+      version: 1,
+      availability: "on_request",
+    });
+    await api.send("delete", `${variantPath(untracked)}?version=2`, 200);
+    expect(await rowOf(variantId(untracked))).toMatchObject({ stock: null });
+    expect((await rowOf(variantId(untracked)))?.archivedAt).toBeInstanceOf(Date);
+    expect((await movementsOf(variantId(untracked))).map((row) => row.reason)).toEqual([
+      "adjustment",
+      "availability_changed",
+    ]);
+  });
+
+  it("writes off exactly what simultaneous orders leave", async () => {
+    const product = await withVariants(2);
+    const id = variantId(product);
+    await api.adjust(product, 10);
+    await Promise.all([
+      ...Array.from({ length: 5 }, () =>
+        decrementStock(api.db, { variantId: id, quantity: 1, reason: "order" }),
+      ),
+      api.send("delete", `${variantPath(product)}?version=1`, 200),
+    ]);
+    expect((await rowOf(id))?.stock).toBe(0);
+    const total = (await movementsOf(id)).reduce((sum, row) => sum + row.delta, 0);
+    expect(total).toBe(0);
   });
 
   it("never removes or archives the last live variant", async () => {
@@ -180,12 +230,7 @@ describe("stock adjustments", () => {
     const answer = await api.send<StockAdjustmentResponse>("post", path, 201, body);
     expect(answer).toEqual({ variantId: variantId(product), stock: 5 });
     await api.send("post", path, 201, { delta: -2, note: "Test recount" });
-    const movements = await api.db
-      .select()
-      .from(stockMovements)
-      .where(eq(stockMovements.variantId, variantId(product)))
-      .orderBy(stockMovements.createdAt);
-    expect(movements).toMatchObject([
+    expect(await movementsOf(variantId(product))).toMatchObject([
       { delta: 5, reason: "adjustment", note: "Test delivery", createdBy: api.admin.adminId },
       { delta: -2, reason: "adjustment", note: "Test recount", createdBy: api.admin.adminId },
     ]);

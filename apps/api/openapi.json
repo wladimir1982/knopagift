@@ -3197,6 +3197,16 @@
                 }
               }
             }
+          },
+          "422": {
+            "description": "Unprocessable Entity (problem details; see `code`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto_Output"
+                }
+              }
+            }
           }
         },
         "tags": [
@@ -3296,7 +3306,8 @@
               "product_has_stock_history",
               "last_variant",
               "stock_not_tracked",
-              "not_enough_stock"
+              "not_enough_stock",
+              "one_of_a_kind_limit"
             ]
           },
           "detail": {

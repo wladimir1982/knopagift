@@ -43,6 +43,7 @@ export const ERROR_CODES = [
   "last_variant",
   "stock_not_tracked",
   "not_enough_stock",
+  "one_of_a_kind_limit",
 ] as const;
 
 export const ErrorCodeSchema = z.enum(ERROR_CODES);
@@ -62,8 +63,9 @@ export const ProblemDetailsSchema = z.object({
   /**
    * The fields behind the error, as paths in the entity (an RFC 9457 extension member): with
    * `product_not_publishable` everything still missing, such as `translations.pl.name`,
-   * `categoryId` or `variants.<variant id>.price`; with `slug_taken` the slug, such as
-   * `translations.en.slug`.
+   * `categoryId` or `variants.<variant id>.price`; with `one_of_a_kind_limit` what to fix: `variants`
+   * (more than one) or `variants.<variant id>.stock` (more than one unit); with `slug_taken` the
+   * slug, such as `translations.en.slug`.
    */
   fields: z.array(z.string()).optional(),
 });

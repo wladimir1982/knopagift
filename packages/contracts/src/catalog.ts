@@ -32,7 +32,8 @@ export function tracksStock(availability: Availability): boolean {
 
 /**
  * Why a variant's stock changed (ADR-0005). One stock count is shared by online orders, B2B orders
- * and craft fairs (E8); `adjustment` is a manual correction in the admin app.
+ * and craft fairs (E8); `adjustment` is a manual correction in the admin app. The last two write off
+ * the units left when a variant is archived or its product stops tracking stock (#59).
  */
 export const STOCK_MOVEMENT_REASONS = [
   "order",
@@ -40,6 +41,8 @@ export const STOCK_MOVEMENT_REASONS = [
   "fair_returned",
   "fair_sold",
   "adjustment",
+  "variant_archived",
+  "availability_changed",
 ] as const;
 
 export const StockMovementReasonSchema = z.enum(STOCK_MOVEMENT_REASONS);
