@@ -1,7 +1,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { RenameAdminPasskeyRequestSchema } from "@knopagift/contracts";
 import { Button } from "@knopagift/ui";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useIsMutating, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import {
@@ -32,13 +32,18 @@ interface SignOutEverywhereProps {
 /** What is open in the passkey section: at most one thing, so a phone screen stays short. */
 type Open = { name: "add" } | { name: "rename" | "remove"; id: string } | null;
 
+/** Shared by rename, remove and add, so the whole section knows that one of them is running. */
+const CHANGE_KEY = ["passkey-change"];
+
 /**
- * The admin's passkeys: list, rename, remove and add (ADR-0006). A form cannot be closed while its
- * request runs: that would look cancelled although the API still carries it out.
+ * The admin's passkeys: list, rename, remove and add (ADR-0006). A form cannot be closed, nor
+ * another one opened, while its request runs: that would look cancelled although the API still
+ * carries it out.
  */
 export function PasskeySettings({ signingOut, onSignOutEverywhere }: SignOutEverywhereProps) {
   const queryClient = useQueryClient();
   const passkeys = useAdminPasskeysList();
+  const changing = useIsMutating({ mutationKey: CHANGE_KEY }) > 0;
   const [open, setOpen] = useState<Open>(null);
   const [status, setStatus] = useState<string>();
   const [removedLabel, setRemovedLabel] = useState<string>();
@@ -141,21 +146,23 @@ export function PasskeySettings({ signingOut, onSignOutEverywhere }: SignOutEver
                 />
               ) : (
                 <div className="actions">
-                  <Button
+                  <PendingButton
                     variant="secondary"
+                    pending={changing}
                     aria-label={format(messages.security.renameLabel, { label: passkey.label })}
                     onClick={() => show({ name: "rename", id: passkey.id })}
                   >
                     {messages.security.rename}
-                  </Button>
+                  </PendingButton>
                   {items.length > 1 && (
-                    <Button
+                    <PendingButton
                       variant="secondary"
+                      pending={changing}
                       aria-label={format(messages.security.removeLabel, { label: passkey.label })}
                       onClick={() => show({ name: "remove", id: passkey.id })}
                     >
                       {messages.security.remove}
-                    </Button>
+                    </PendingButton>
                   )}
                 </div>
               )}
@@ -174,7 +181,9 @@ export function PasskeySettings({ signingOut, onSignOutEverywhere }: SignOutEver
           }}
         />
       ) : (
-        <Button onClick={() => show({ name: "add" })}>{messages.security.add}</Button>
+        <PendingButton pending={changing} onClick={() => show({ name: "add" })}>
+          {messages.security.add}
+        </PendingButton>
       )}
     </section>
   );
@@ -194,6 +203,7 @@ function RenameForm({
     defaultValues: { label: passkey.label },
   });
   const rename = useMutation({
+    mutationKey: CHANGE_KEY,
     mutationFn: (label: string) => adminPasskeysRename(passkey.id, { label }),
     onSuccess: onRenamed,
   });
@@ -236,6 +246,7 @@ function RemoveConfirmation({
   const question = useRef<HTMLParagraphElement>(null);
   useEffect(() => question.current?.focus(), []);
   const remove = useMutation({
+    mutationKey: CHANGE_KEY,
     mutationFn: () => withStepUp(() => adminPasskeysRemove(passkey.id)),
     onSuccess: onRemoved,
   });
@@ -296,6 +307,7 @@ function AddPasskey({
   const title = useRef<HTMLHeadingElement>(null);
   useEffect(() => title.current?.focus(), []);
   const add = useMutation({
+    mutationKey: CHANGE_KEY,
     mutationFn: async (label: string) => {
       const options = await withStepUp(() => adminPasskeysRegistrationOptions());
       const credential = await createPasskey(options);

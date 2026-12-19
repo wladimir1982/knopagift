@@ -37,7 +37,7 @@ describe("redirectSearch", () => {
     expect(redirectSearch({ redirect: "/settings/security" })).toEqual({
       redirect: "/settings/security",
     });
-    expect(redirectSearch({ redirect: "//evil.com" })).toEqual({});
+    expect(redirectSearch({ redirect: "//evil.com" })).toStrictEqual({ redirect: undefined });
     expect(redirectSearch({ other: "x" })).toEqual({});
   });
 });

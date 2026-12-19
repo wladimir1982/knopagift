@@ -173,6 +173,10 @@ describe("removing a passkey", () => {
     const cancel = await button(messages.common.cancel);
     expect(cancel.getAttribute("aria-disabled")).toBe("true");
     await userEvent.click(cancel);
+    // Opening another form would close this one just the same.
+    await userEvent.click(await button(text.add));
+    await userEvent.click(await button(format(text.renameLabel, { label: laptop.label })));
+    expect(screen.queryByRole("textbox")).toBeNull();
     expect(screen.getByText(text.removing)).toBeTruthy();
     answer(noContent());
     expect(await screen.findByText(text.removedOffer)).toBeTruthy();

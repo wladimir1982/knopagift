@@ -148,6 +148,8 @@ function CodeStep({
   });
   const resend = useMutation({ mutationFn: () => adminAuthRequestDeviceCode({ email }) });
 
+  // One at a time: a new code makes the API drop the previous one, even if it was just accepted.
+  const pending = verify.isPending || resend.isPending;
   const codeError = form.formState.errors.code;
   // A refused code is shown at the field; anything else (no connection, too many attempts) below.
   const failure = [verify.error, resend.error].find(
@@ -183,12 +185,12 @@ function CodeStep({
         {failure && <ErrorMessage>{errorMessage(failure)}</ErrorMessage>}
         <StatusMessage>{resend.isSuccess ? messages.newDevice.resent : undefined}</StatusMessage>
         <div className="actions">
-          <PendingButton type="submit" pending={verify.isPending}>
+          <PendingButton type="submit" pending={pending}>
             {messages.newDevice.submitCode}
           </PendingButton>
           <PendingButton
             variant="secondary"
-            pending={resend.isPending}
+            pending={pending}
             onClick={() => {
               verify.reset();
               form.reset();
@@ -197,7 +199,7 @@ function CodeStep({
           >
             {messages.newDevice.resend}
           </PendingButton>
-          <PendingButton variant="secondary" pending={verify.isPending} onClick={onOtherEmail}>
+          <PendingButton variant="secondary" pending={pending} onClick={onOtherEmail}>
             {messages.newDevice.otherEmail}
           </PendingButton>
         </div>

@@ -225,6 +225,25 @@ describe("new device", () => {
     ]);
   });
 
+  it("does not ask for a new code while one is being checked", async () => {
+    let answer: (response: Response) => void = () => {};
+    const api = fakeApi({
+      [CODE]: accepted,
+      [VERIFY_CODE]: () =>
+        new Promise<Response>((resolve) => {
+          answer = resolve;
+        }),
+    });
+    renderApp("/new-device");
+    await enterEmail();
+    await enterCode("123456");
+    await userEvent.click(await button(messages.newDevice.resend));
+    answer(Response.json(verified));
+
+    await heading(messages.newDevice.passkeyTitle);
+    expect(api.to(CODE)).toHaveLength(1);
+  });
+
   it("needs no new code after a cancelled prompt: the ticket gets new options", async () => {
     const freshOptions = { ...creationOptions, challenge: "fresh-challenge" };
     webauthn.startRegistration.mockRejectedValueOnce(cancelled());
@@ -264,7 +283,8 @@ describe("new device", () => {
     const later = Date.now() + 4 * 60_000;
     vi.spyOn(Date, "now").mockImplementation(() => later);
     await userEvent.click(await button(messages.passkeyForm.submit));
-    await waitFor(() => expect(webauthn.startRegistration).toHaveBeenCalledTimes(1));
+    await heading(messages.home.title);
+    expect(webauthn.startRegistration).toHaveBeenCalledTimes(1);
     expect(webauthn.startRegistration).toHaveBeenCalledWith({ optionsJSON: freshOptions });
   });
 
