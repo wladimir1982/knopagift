@@ -8,6 +8,11 @@ import {
   type AdminAuthRateLimits,
   type AdminMailLimits,
 } from "./admin-auth/admin-auth.options";
+import { CatalogModule } from "./catalog/catalog.module";
+import {
+  LogStorefrontRevalidator,
+  type StorefrontRevalidator,
+} from "./catalog/storefront-revalidator";
 import type { ApiConfig } from "./config";
 import { DatabaseModule } from "./db/database.module";
 import { HealthModule } from "./health/health.module";
@@ -26,6 +31,8 @@ export interface AppModuleOptions {
   adminMailLimits?: AdminMailLimits;
   /** Tests record mail; by default it is written to the log (no provider until after #20). */
   mailSender?: MailSender;
+  /** Tests record cache tags; by default they are written to the log (until E3, ADR-0002). */
+  storefrontRevalidator?: StorefrontRevalidator;
 }
 
 @Module({})
@@ -35,6 +42,7 @@ export class AppModule {
     adminAuthRateLimits,
     adminMailLimits,
     mailSender,
+    storefrontRevalidator,
   }: AppModuleOptions): DynamicModule {
     return {
       module: AppModule,
@@ -51,6 +59,9 @@ export class AppModule {
           rateLimits: adminAuthRateLimits ?? DEFAULT_RATE_LIMITS,
           codeSecret: config.adminCodeSecret,
           mailLimits: adminMailLimits ?? DEFAULT_MAIL_LIMITS,
+        }),
+        CatalogModule.forRoot({
+          revalidator: storefrontRevalidator ?? new LogStorefrontRevalidator(),
         }),
       ],
       providers: [

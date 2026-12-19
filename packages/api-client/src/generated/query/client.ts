@@ -67,6 +67,22 @@ export const ProblemDetailsDtoOutputCode = {
   passkey_registration_failed: "passkey_registration_failed",
   passkey_not_found: "passkey_not_found",
   last_passkey: "last_passkey",
+  stale_version: "stale_version",
+  order_outdated: "order_outdated",
+  slug_taken: "slug_taken",
+  sku_taken: "sku_taken",
+  category_not_found: "category_not_found",
+  category_parent_invalid: "category_parent_invalid",
+  category_in_use: "category_in_use",
+  collection_not_found: "collection_not_found",
+  collection_in_use: "collection_in_use",
+  product_not_publishable: "product_not_publishable",
+  product_status_conflict: "product_status_conflict",
+  product_archived: "product_archived",
+  product_has_stock_history: "product_has_stock_history",
+  last_variant: "last_variant",
+  stock_not_tracked: "stock_not_tracked",
+  not_enough_stock: "not_enough_stock",
 } as const;
 
 export interface ProblemDetailsDtoOutput {
@@ -79,6 +95,7 @@ export interface ProblemDetailsDtoOutput {
   status: number;
   code: ProblemDetailsDtoOutputCode;
   detail?: string;
+  fields?: string[];
 }
 
 export interface EnrolmentOptionsRequestDto {
@@ -862,6 +879,1532 @@ export interface RenamePasskeyRequestDto {
    */
   label: string;
 }
+
+export type AdminCategoryListDtoOutputItemsItemTranslationsPl = {
+  name: string;
+  slug: string;
+  /** @nullable */
+  description: string | null;
+  /** @nullable */
+  seoTitle: string | null;
+  /** @nullable */
+  seoDescription: string | null;
+};
+
+export type AdminCategoryListDtoOutputItemsItemTranslationsEn = {
+  name: string;
+  slug: string;
+  /** @nullable */
+  description: string | null;
+  /** @nullable */
+  seoTitle: string | null;
+  /** @nullable */
+  seoDescription: string | null;
+};
+
+export type AdminCategoryListDtoOutputItemsItemTranslationsUk = {
+  name: string;
+  slug: string;
+  /** @nullable */
+  description: string | null;
+  /** @nullable */
+  seoTitle: string | null;
+  /** @nullable */
+  seoDescription: string | null;
+};
+
+export type AdminCategoryListDtoOutputItemsItemTranslations = {
+  pl?: AdminCategoryListDtoOutputItemsItemTranslationsPl;
+  en?: AdminCategoryListDtoOutputItemsItemTranslationsEn;
+  uk?: AdminCategoryListDtoOutputItemsItemTranslationsUk;
+};
+
+export type AdminCategoryListDtoOutputItemsItem = {
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$ */
+  id: string;
+  /**
+   * @nullable
+   * @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+   */
+  parentId: string | null;
+  /**
+   * @minimum -9007199254740991
+   * @maximum 9007199254740991
+   */
+  position: number;
+  translations: AdminCategoryListDtoOutputItemsItemTranslations;
+  /**
+   * @minimum 1
+   * @maximum 2147483647
+   */
+  version: number;
+  /** @pattern ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$ */
+  createdAt: string;
+  /** @pattern ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$ */
+  updatedAt: string;
+};
+
+export interface AdminCategoryListDtoOutput {
+  items: AdminCategoryListDtoOutputItemsItem[];
+}
+
+export type AdminCategoryDtoOutputTranslationsPl = {
+  name: string;
+  slug: string;
+  /** @nullable */
+  description: string | null;
+  /** @nullable */
+  seoTitle: string | null;
+  /** @nullable */
+  seoDescription: string | null;
+};
+
+export type AdminCategoryDtoOutputTranslationsEn = {
+  name: string;
+  slug: string;
+  /** @nullable */
+  description: string | null;
+  /** @nullable */
+  seoTitle: string | null;
+  /** @nullable */
+  seoDescription: string | null;
+};
+
+export type AdminCategoryDtoOutputTranslationsUk = {
+  name: string;
+  slug: string;
+  /** @nullable */
+  description: string | null;
+  /** @nullable */
+  seoTitle: string | null;
+  /** @nullable */
+  seoDescription: string | null;
+};
+
+export type AdminCategoryDtoOutputTranslations = {
+  pl?: AdminCategoryDtoOutputTranslationsPl;
+  en?: AdminCategoryDtoOutputTranslationsEn;
+  uk?: AdminCategoryDtoOutputTranslationsUk;
+};
+
+export interface AdminCategoryDtoOutput {
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$ */
+  id: string;
+  /**
+   * @nullable
+   * @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+   */
+  parentId: string | null;
+  /**
+   * @minimum -9007199254740991
+   * @maximum 9007199254740991
+   */
+  position: number;
+  translations: AdminCategoryDtoOutputTranslations;
+  /**
+   * @minimum 1
+   * @maximum 2147483647
+   */
+  version: number;
+  /** @pattern ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$ */
+  createdAt: string;
+  /** @pattern ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$ */
+  updatedAt: string;
+}
+
+export type CreateCategoryRequestDtoTranslationsPl = {
+  /**
+   * @minLength 1
+   * @maxLength 200
+   */
+  name: string;
+  /**
+   * @minLength 1
+   * @maxLength 100
+   * @pattern ^[a-z0-9]+(-[a-z0-9]+)*$
+   */
+  slug?: string;
+  /**
+   * @maxLength 10000
+   * @nullable
+   */
+  description?: string | null;
+  /**
+   * @maxLength 200
+   * @nullable
+   */
+  seoTitle?: string | null;
+  /**
+   * @maxLength 500
+   * @nullable
+   */
+  seoDescription?: string | null;
+};
+
+export type CreateCategoryRequestDtoTranslationsEn = {
+  /**
+   * @minLength 1
+   * @maxLength 200
+   */
+  name: string;
+  /**
+   * @minLength 1
+   * @maxLength 100
+   * @pattern ^[a-z0-9]+(-[a-z0-9]+)*$
+   */
+  slug?: string;
+  /**
+   * @maxLength 10000
+   * @nullable
+   */
+  description?: string | null;
+  /**
+   * @maxLength 200
+   * @nullable
+   */
+  seoTitle?: string | null;
+  /**
+   * @maxLength 500
+   * @nullable
+   */
+  seoDescription?: string | null;
+};
+
+export type CreateCategoryRequestDtoTranslationsUk = {
+  /**
+   * @minLength 1
+   * @maxLength 200
+   */
+  name: string;
+  /**
+   * @minLength 1
+   * @maxLength 100
+   * @pattern ^[a-z0-9]+(-[a-z0-9]+)*$
+   */
+  slug?: string;
+  /**
+   * @maxLength 10000
+   * @nullable
+   */
+  description?: string | null;
+  /**
+   * @maxLength 200
+   * @nullable
+   */
+  seoTitle?: string | null;
+  /**
+   * @maxLength 500
+   * @nullable
+   */
+  seoDescription?: string | null;
+};
+
+export type CreateCategoryRequestDtoTranslations = {
+  pl: CreateCategoryRequestDtoTranslationsPl;
+  en?: CreateCategoryRequestDtoTranslationsEn;
+  uk?: CreateCategoryRequestDtoTranslationsUk;
+};
+
+export interface CreateCategoryRequestDto {
+  /**
+   * @nullable
+   * @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+   */
+  parentId?: string | null;
+  translations: CreateCategoryRequestDtoTranslations;
+}
+
+export interface ReorderCategoriesRequestDto {
+  /**
+   * @nullable
+   * @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+   */
+  parentId: string | null;
+  /**
+   * @minItems 1
+   * @maxItems 500
+   * @items.pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+   */
+  ids: string[];
+}
+
+export type UpdateCategoryRequestDtoTranslationsPl = {
+  /**
+   * @minLength 1
+   * @maxLength 200
+   */
+  name: string;
+  /**
+   * @minLength 1
+   * @maxLength 100
+   * @pattern ^[a-z0-9]+(-[a-z0-9]+)*$
+   */
+  slug?: string;
+  /**
+   * @maxLength 10000
+   * @nullable
+   */
+  description?: string | null;
+  /**
+   * @maxLength 200
+   * @nullable
+   */
+  seoTitle?: string | null;
+  /**
+   * @maxLength 500
+   * @nullable
+   */
+  seoDescription?: string | null;
+};
+
+/**
+ * @nullable
+ */
+export type UpdateCategoryRequestDtoTranslationsEn = {
+  /**
+   * @minLength 1
+   * @maxLength 200
+   */
+  name: string;
+  /**
+   * @minLength 1
+   * @maxLength 100
+   * @pattern ^[a-z0-9]+(-[a-z0-9]+)*$
+   */
+  slug?: string;
+  /**
+   * @maxLength 10000
+   * @nullable
+   */
+  description?: string | null;
+  /**
+   * @maxLength 200
+   * @nullable
+   */
+  seoTitle?: string | null;
+  /**
+   * @maxLength 500
+   * @nullable
+   */
+  seoDescription?: string | null;
+} | null;
+
+/**
+ * @nullable
+ */
+export type UpdateCategoryRequestDtoTranslationsUk = {
+  /**
+   * @minLength 1
+   * @maxLength 200
+   */
+  name: string;
+  /**
+   * @minLength 1
+   * @maxLength 100
+   * @pattern ^[a-z0-9]+(-[a-z0-9]+)*$
+   */
+  slug?: string;
+  /**
+   * @maxLength 10000
+   * @nullable
+   */
+  description?: string | null;
+  /**
+   * @maxLength 200
+   * @nullable
+   */
+  seoTitle?: string | null;
+  /**
+   * @maxLength 500
+   * @nullable
+   */
+  seoDescription?: string | null;
+} | null;
+
+export type UpdateCategoryRequestDtoTranslations = {
+  pl?: UpdateCategoryRequestDtoTranslationsPl;
+  /** @nullable */
+  en?: UpdateCategoryRequestDtoTranslationsEn;
+  /** @nullable */
+  uk?: UpdateCategoryRequestDtoTranslationsUk;
+};
+
+export interface UpdateCategoryRequestDto {
+  /**
+   * @minimum 1
+   * @maximum 2147483647
+   */
+  version: number;
+  /**
+   * @nullable
+   * @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+   */
+  parentId?: string | null;
+  translations?: UpdateCategoryRequestDtoTranslations;
+}
+
+export type AdminCollectionListDtoOutputItemsItemTranslationsPl = {
+  name: string;
+  slug: string;
+  /** @nullable */
+  description: string | null;
+  /** @nullable */
+  seoTitle: string | null;
+  /** @nullable */
+  seoDescription: string | null;
+};
+
+export type AdminCollectionListDtoOutputItemsItemTranslationsEn = {
+  name: string;
+  slug: string;
+  /** @nullable */
+  description: string | null;
+  /** @nullable */
+  seoTitle: string | null;
+  /** @nullable */
+  seoDescription: string | null;
+};
+
+export type AdminCollectionListDtoOutputItemsItemTranslationsUk = {
+  name: string;
+  slug: string;
+  /** @nullable */
+  description: string | null;
+  /** @nullable */
+  seoTitle: string | null;
+  /** @nullable */
+  seoDescription: string | null;
+};
+
+export type AdminCollectionListDtoOutputItemsItemTranslations = {
+  pl?: AdminCollectionListDtoOutputItemsItemTranslationsPl;
+  en?: AdminCollectionListDtoOutputItemsItemTranslationsEn;
+  uk?: AdminCollectionListDtoOutputItemsItemTranslationsUk;
+};
+
+export type AdminCollectionListDtoOutputItemsItem = {
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$ */
+  id: string;
+  /** @nullable */
+  season: string | null;
+  /**
+   * @nullable
+   * @pattern ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$
+   */
+  activeFrom: string | null;
+  /**
+   * @nullable
+   * @pattern ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$
+   */
+  activeTo: string | null;
+  /**
+   * @minimum -9007199254740991
+   * @maximum 9007199254740991
+   */
+  position: number;
+  translations: AdminCollectionListDtoOutputItemsItemTranslations;
+  /**
+   * @minimum 1
+   * @maximum 2147483647
+   */
+  version: number;
+  /** @pattern ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$ */
+  createdAt: string;
+  /** @pattern ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$ */
+  updatedAt: string;
+};
+
+export interface AdminCollectionListDtoOutput {
+  items: AdminCollectionListDtoOutputItemsItem[];
+}
+
+export type AdminCollectionDtoOutputTranslationsPl = {
+  name: string;
+  slug: string;
+  /** @nullable */
+  description: string | null;
+  /** @nullable */
+  seoTitle: string | null;
+  /** @nullable */
+  seoDescription: string | null;
+};
+
+export type AdminCollectionDtoOutputTranslationsEn = {
+  name: string;
+  slug: string;
+  /** @nullable */
+  description: string | null;
+  /** @nullable */
+  seoTitle: string | null;
+  /** @nullable */
+  seoDescription: string | null;
+};
+
+export type AdminCollectionDtoOutputTranslationsUk = {
+  name: string;
+  slug: string;
+  /** @nullable */
+  description: string | null;
+  /** @nullable */
+  seoTitle: string | null;
+  /** @nullable */
+  seoDescription: string | null;
+};
+
+export type AdminCollectionDtoOutputTranslations = {
+  pl?: AdminCollectionDtoOutputTranslationsPl;
+  en?: AdminCollectionDtoOutputTranslationsEn;
+  uk?: AdminCollectionDtoOutputTranslationsUk;
+};
+
+export interface AdminCollectionDtoOutput {
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$ */
+  id: string;
+  /** @nullable */
+  season: string | null;
+  /**
+   * @nullable
+   * @pattern ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$
+   */
+  activeFrom: string | null;
+  /**
+   * @nullable
+   * @pattern ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$
+   */
+  activeTo: string | null;
+  /**
+   * @minimum -9007199254740991
+   * @maximum 9007199254740991
+   */
+  position: number;
+  translations: AdminCollectionDtoOutputTranslations;
+  /**
+   * @minimum 1
+   * @maximum 2147483647
+   */
+  version: number;
+  /** @pattern ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$ */
+  createdAt: string;
+  /** @pattern ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$ */
+  updatedAt: string;
+}
+
+export type CreateCollectionRequestDtoTranslationsPl = {
+  /**
+   * @minLength 1
+   * @maxLength 200
+   */
+  name: string;
+  /**
+   * @minLength 1
+   * @maxLength 100
+   * @pattern ^[a-z0-9]+(-[a-z0-9]+)*$
+   */
+  slug?: string;
+  /**
+   * @maxLength 10000
+   * @nullable
+   */
+  description?: string | null;
+  /**
+   * @maxLength 200
+   * @nullable
+   */
+  seoTitle?: string | null;
+  /**
+   * @maxLength 500
+   * @nullable
+   */
+  seoDescription?: string | null;
+};
+
+export type CreateCollectionRequestDtoTranslationsEn = {
+  /**
+   * @minLength 1
+   * @maxLength 200
+   */
+  name: string;
+  /**
+   * @minLength 1
+   * @maxLength 100
+   * @pattern ^[a-z0-9]+(-[a-z0-9]+)*$
+   */
+  slug?: string;
+  /**
+   * @maxLength 10000
+   * @nullable
+   */
+  description?: string | null;
+  /**
+   * @maxLength 200
+   * @nullable
+   */
+  seoTitle?: string | null;
+  /**
+   * @maxLength 500
+   * @nullable
+   */
+  seoDescription?: string | null;
+};
+
+export type CreateCollectionRequestDtoTranslationsUk = {
+  /**
+   * @minLength 1
+   * @maxLength 200
+   */
+  name: string;
+  /**
+   * @minLength 1
+   * @maxLength 100
+   * @pattern ^[a-z0-9]+(-[a-z0-9]+)*$
+   */
+  slug?: string;
+  /**
+   * @maxLength 10000
+   * @nullable
+   */
+  description?: string | null;
+  /**
+   * @maxLength 200
+   * @nullable
+   */
+  seoTitle?: string | null;
+  /**
+   * @maxLength 500
+   * @nullable
+   */
+  seoDescription?: string | null;
+};
+
+export type CreateCollectionRequestDtoTranslations = {
+  pl: CreateCollectionRequestDtoTranslationsPl;
+  en?: CreateCollectionRequestDtoTranslationsEn;
+  uk?: CreateCollectionRequestDtoTranslationsUk;
+};
+
+export interface CreateCollectionRequestDto {
+  /**
+   * @maxLength 100
+   * @nullable
+   */
+  season?: string | null;
+  /**
+   * @nullable
+   * @pattern ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$
+   */
+  activeFrom?: string | null;
+  /**
+   * @nullable
+   * @pattern ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$
+   */
+  activeTo?: string | null;
+  translations: CreateCollectionRequestDtoTranslations;
+}
+
+export interface ReorderCollectionsRequestDto {
+  /**
+   * @minItems 1
+   * @maxItems 500
+   * @items.pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+   */
+  ids: string[];
+}
+
+export type UpdateCollectionRequestDtoTranslationsPl = {
+  /**
+   * @minLength 1
+   * @maxLength 200
+   */
+  name: string;
+  /**
+   * @minLength 1
+   * @maxLength 100
+   * @pattern ^[a-z0-9]+(-[a-z0-9]+)*$
+   */
+  slug?: string;
+  /**
+   * @maxLength 10000
+   * @nullable
+   */
+  description?: string | null;
+  /**
+   * @maxLength 200
+   * @nullable
+   */
+  seoTitle?: string | null;
+  /**
+   * @maxLength 500
+   * @nullable
+   */
+  seoDescription?: string | null;
+};
+
+/**
+ * @nullable
+ */
+export type UpdateCollectionRequestDtoTranslationsEn = {
+  /**
+   * @minLength 1
+   * @maxLength 200
+   */
+  name: string;
+  /**
+   * @minLength 1
+   * @maxLength 100
+   * @pattern ^[a-z0-9]+(-[a-z0-9]+)*$
+   */
+  slug?: string;
+  /**
+   * @maxLength 10000
+   * @nullable
+   */
+  description?: string | null;
+  /**
+   * @maxLength 200
+   * @nullable
+   */
+  seoTitle?: string | null;
+  /**
+   * @maxLength 500
+   * @nullable
+   */
+  seoDescription?: string | null;
+} | null;
+
+/**
+ * @nullable
+ */
+export type UpdateCollectionRequestDtoTranslationsUk = {
+  /**
+   * @minLength 1
+   * @maxLength 200
+   */
+  name: string;
+  /**
+   * @minLength 1
+   * @maxLength 100
+   * @pattern ^[a-z0-9]+(-[a-z0-9]+)*$
+   */
+  slug?: string;
+  /**
+   * @maxLength 10000
+   * @nullable
+   */
+  description?: string | null;
+  /**
+   * @maxLength 200
+   * @nullable
+   */
+  seoTitle?: string | null;
+  /**
+   * @maxLength 500
+   * @nullable
+   */
+  seoDescription?: string | null;
+} | null;
+
+export type UpdateCollectionRequestDtoTranslations = {
+  pl?: UpdateCollectionRequestDtoTranslationsPl;
+  /** @nullable */
+  en?: UpdateCollectionRequestDtoTranslationsEn;
+  /** @nullable */
+  uk?: UpdateCollectionRequestDtoTranslationsUk;
+};
+
+export interface UpdateCollectionRequestDto {
+  /**
+   * @maxLength 100
+   * @nullable
+   */
+  season?: string | null;
+  /**
+   * @nullable
+   * @pattern ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$
+   */
+  activeFrom?: string | null;
+  /**
+   * @nullable
+   * @pattern ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$
+   */
+  activeTo?: string | null;
+  /**
+   * @minimum 1
+   * @maximum 2147483647
+   */
+  version: number;
+  translations?: UpdateCollectionRequestDtoTranslations;
+}
+
+export type AdminProductListDtoOutputItemsItemStatus =
+  (typeof AdminProductListDtoOutputItemsItemStatus)[keyof typeof AdminProductListDtoOutputItemsItemStatus];
+
+export const AdminProductListDtoOutputItemsItemStatus = {
+  draft: "draft",
+  published: "published",
+  hidden: "hidden",
+  archived: "archived",
+} as const;
+
+export type AdminProductListDtoOutputItemsItemAvailability =
+  (typeof AdminProductListDtoOutputItemsItemAvailability)[keyof typeof AdminProductListDtoOutputItemsItemAvailability];
+
+export const AdminProductListDtoOutputItemsItemAvailability = {
+  in_stock: "in_stock",
+  one_of_a_kind: "one_of_a_kind",
+  made_to_order: "made_to_order",
+  on_request: "on_request",
+} as const;
+
+export type AdminProductListDtoOutputItemsItemVariantsItemPriceCurrency =
+  (typeof AdminProductListDtoOutputItemsItemVariantsItemPriceCurrency)[keyof typeof AdminProductListDtoOutputItemsItemVariantsItemPriceCurrency];
+
+export const AdminProductListDtoOutputItemsItemVariantsItemPriceCurrency = {
+  PLN: "PLN",
+  EUR: "EUR",
+} as const;
+
+/**
+ * @nullable
+ */
+export type AdminProductListDtoOutputItemsItemVariantsItemPrice = {
+  /**
+   * @minimum 1
+   * @maximum 100000000
+   */
+  amount: number;
+  currency: AdminProductListDtoOutputItemsItemVariantsItemPriceCurrency;
+} | null;
+
+export type AdminProductListDtoOutputItemsItemVariantsItemLabels = {
+  pl?: string;
+  en?: string;
+  uk?: string;
+};
+
+export type AdminProductListDtoOutputItemsItemVariantsItem = {
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$ */
+  id: string;
+  /** @nullable */
+  sku: string | null;
+  /** @nullable */
+  price: AdminProductListDtoOutputItemsItemVariantsItemPrice;
+  /**
+   * @minimum -9007199254740991
+   * @maximum 9007199254740991
+   * @nullable
+   */
+  stock: number | null;
+  labels: AdminProductListDtoOutputItemsItemVariantsItemLabels;
+};
+
+export type AdminProductListDtoOutputItemsItemNames = {
+  pl?: string;
+  en?: string;
+  uk?: string;
+};
+
+export type AdminProductListDtoOutputItemsItem = {
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$ */
+  id: string;
+  status: AdminProductListDtoOutputItemsItemStatus;
+  availability: AdminProductListDtoOutputItemsItemAvailability;
+  /**
+   * @nullable
+   * @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+   */
+  categoryId: string | null;
+  variants: AdminProductListDtoOutputItemsItemVariantsItem[];
+  /**
+   * @minimum 1
+   * @maximum 2147483647
+   */
+  version: number;
+  /** @pattern ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$ */
+  updatedAt: string;
+  names: AdminProductListDtoOutputItemsItemNames;
+};
+
+export interface AdminProductListDtoOutput {
+  items: AdminProductListDtoOutputItemsItem[];
+  /**
+   * @minimum -9007199254740991
+   * @maximum 9007199254740991
+   */
+  page: number;
+  /**
+   * @minimum -9007199254740991
+   * @maximum 9007199254740991
+   */
+  limit: number;
+  /**
+   * @minimum -9007199254740991
+   * @maximum 9007199254740991
+   */
+  total: number;
+}
+
+export type AdminProductDtoOutputStatus =
+  (typeof AdminProductDtoOutputStatus)[keyof typeof AdminProductDtoOutputStatus];
+
+export const AdminProductDtoOutputStatus = {
+  draft: "draft",
+  published: "published",
+  hidden: "hidden",
+  archived: "archived",
+} as const;
+
+export type AdminProductDtoOutputAvailability =
+  (typeof AdminProductDtoOutputAvailability)[keyof typeof AdminProductDtoOutputAvailability];
+
+export const AdminProductDtoOutputAvailability = {
+  in_stock: "in_stock",
+  one_of_a_kind: "one_of_a_kind",
+  made_to_order: "made_to_order",
+  on_request: "on_request",
+} as const;
+
+export type AdminProductDtoOutputTranslationsPl = {
+  name: string;
+  slug: string;
+  /** @nullable */
+  description: string | null;
+  /** @nullable */
+  seoTitle: string | null;
+  /** @nullable */
+  seoDescription: string | null;
+};
+
+export type AdminProductDtoOutputTranslationsEn = {
+  name: string;
+  slug: string;
+  /** @nullable */
+  description: string | null;
+  /** @nullable */
+  seoTitle: string | null;
+  /** @nullable */
+  seoDescription: string | null;
+};
+
+export type AdminProductDtoOutputTranslationsUk = {
+  name: string;
+  slug: string;
+  /** @nullable */
+  description: string | null;
+  /** @nullable */
+  seoTitle: string | null;
+  /** @nullable */
+  seoDescription: string | null;
+};
+
+export type AdminProductDtoOutputTranslations = {
+  pl?: AdminProductDtoOutputTranslationsPl;
+  en?: AdminProductDtoOutputTranslationsEn;
+  uk?: AdminProductDtoOutputTranslationsUk;
+};
+
+export type AdminProductDtoOutputVariantsItemPriceCurrency =
+  (typeof AdminProductDtoOutputVariantsItemPriceCurrency)[keyof typeof AdminProductDtoOutputVariantsItemPriceCurrency];
+
+export const AdminProductDtoOutputVariantsItemPriceCurrency = {
+  PLN: "PLN",
+  EUR: "EUR",
+} as const;
+
+/**
+ * @nullable
+ */
+export type AdminProductDtoOutputVariantsItemPrice = {
+  /**
+   * @minimum 1
+   * @maximum 100000000
+   */
+  amount: number;
+  currency: AdminProductDtoOutputVariantsItemPriceCurrency;
+} | null;
+
+export type AdminProductDtoOutputVariantsItemLabels = {
+  pl?: string;
+  en?: string;
+  uk?: string;
+};
+
+export type AdminProductDtoOutputVariantsItem = {
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$ */
+  id: string;
+  /** @nullable */
+  sku: string | null;
+  /** @nullable */
+  price: AdminProductDtoOutputVariantsItemPrice;
+  /**
+   * @minimum -9007199254740991
+   * @maximum 9007199254740991
+   * @nullable
+   */
+  stock: number | null;
+  labels: AdminProductDtoOutputVariantsItemLabels;
+};
+
+export interface AdminProductDtoOutput {
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$ */
+  id: string;
+  status: AdminProductDtoOutputStatus;
+  availability: AdminProductDtoOutputAvailability;
+  /**
+   * @minimum -9007199254740991
+   * @maximum 9007199254740991
+   * @nullable
+   */
+  leadTimeDays: number | null;
+  /**
+   * @nullable
+   * @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+   */
+  categoryId: string | null;
+  /** @items.pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$ */
+  collectionIds: string[];
+  translations: AdminProductDtoOutputTranslations;
+  variants: AdminProductDtoOutputVariantsItem[];
+  /**
+   * @nullable
+   * @pattern ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$
+   */
+  archivedAt: string | null;
+  /**
+   * @minimum 1
+   * @maximum 2147483647
+   */
+  version: number;
+  /** @pattern ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$ */
+  createdAt: string;
+  /** @pattern ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$ */
+  updatedAt: string;
+}
+
+export type CreateProductRequestDtoAvailability =
+  (typeof CreateProductRequestDtoAvailability)[keyof typeof CreateProductRequestDtoAvailability];
+
+export const CreateProductRequestDtoAvailability = {
+  in_stock: "in_stock",
+  one_of_a_kind: "one_of_a_kind",
+  made_to_order: "made_to_order",
+  on_request: "on_request",
+} as const;
+
+export type CreateProductRequestDtoTranslationsPl = {
+  /**
+   * @minLength 1
+   * @maxLength 200
+   */
+  name: string;
+  /**
+   * @minLength 1
+   * @maxLength 100
+   * @pattern ^[a-z0-9]+(-[a-z0-9]+)*$
+   */
+  slug?: string;
+  /**
+   * @maxLength 10000
+   * @nullable
+   */
+  description?: string | null;
+  /**
+   * @maxLength 200
+   * @nullable
+   */
+  seoTitle?: string | null;
+  /**
+   * @maxLength 500
+   * @nullable
+   */
+  seoDescription?: string | null;
+};
+
+export type CreateProductRequestDtoTranslationsEn = {
+  /**
+   * @minLength 1
+   * @maxLength 200
+   */
+  name: string;
+  /**
+   * @minLength 1
+   * @maxLength 100
+   * @pattern ^[a-z0-9]+(-[a-z0-9]+)*$
+   */
+  slug?: string;
+  /**
+   * @maxLength 10000
+   * @nullable
+   */
+  description?: string | null;
+  /**
+   * @maxLength 200
+   * @nullable
+   */
+  seoTitle?: string | null;
+  /**
+   * @maxLength 500
+   * @nullable
+   */
+  seoDescription?: string | null;
+};
+
+export type CreateProductRequestDtoTranslationsUk = {
+  /**
+   * @minLength 1
+   * @maxLength 200
+   */
+  name: string;
+  /**
+   * @minLength 1
+   * @maxLength 100
+   * @pattern ^[a-z0-9]+(-[a-z0-9]+)*$
+   */
+  slug?: string;
+  /**
+   * @maxLength 10000
+   * @nullable
+   */
+  description?: string | null;
+  /**
+   * @maxLength 200
+   * @nullable
+   */
+  seoTitle?: string | null;
+  /**
+   * @maxLength 500
+   * @nullable
+   */
+  seoDescription?: string | null;
+};
+
+export type CreateProductRequestDtoTranslations = {
+  pl?: CreateProductRequestDtoTranslationsPl;
+  en?: CreateProductRequestDtoTranslationsEn;
+  uk?: CreateProductRequestDtoTranslationsUk;
+};
+
+export type CreateProductRequestDtoVariantsItemPriceCurrency =
+  (typeof CreateProductRequestDtoVariantsItemPriceCurrency)[keyof typeof CreateProductRequestDtoVariantsItemPriceCurrency];
+
+export const CreateProductRequestDtoVariantsItemPriceCurrency = {
+  PLN: "PLN",
+  EUR: "EUR",
+} as const;
+
+/**
+ * @nullable
+ */
+export type CreateProductRequestDtoVariantsItemPrice = {
+  /**
+   * @minimum 1
+   * @maximum 100000000
+   */
+  amount: number;
+  currency: CreateProductRequestDtoVariantsItemPriceCurrency;
+} | null;
+
+export type CreateProductRequestDtoVariantsItemLabels = {
+  /**
+   * @minLength 1
+   * @maxLength 100
+   * @nullable
+   */
+  pl?: string | null;
+  /**
+   * @minLength 1
+   * @maxLength 100
+   * @nullable
+   */
+  en?: string | null;
+  /**
+   * @minLength 1
+   * @maxLength 100
+   * @nullable
+   */
+  uk?: string | null;
+};
+
+export type CreateProductRequestDtoVariantsItem = {
+  /**
+   * @maxLength 64
+   * @nullable
+   */
+  sku?: string | null;
+  /** @nullable */
+  price?: CreateProductRequestDtoVariantsItemPrice;
+  labels?: CreateProductRequestDtoVariantsItemLabels;
+};
+
+export interface CreateProductRequestDto {
+  availability: CreateProductRequestDtoAvailability;
+  /**
+   * @minimum 1
+   * @maximum 365
+   * @nullable
+   */
+  leadTimeDays?: number | null;
+  /**
+   * @nullable
+   * @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+   */
+  categoryId?: string | null;
+  /**
+   * @maxItems 500
+   * @items.pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+   */
+  collectionIds?: string[];
+  translations: CreateProductRequestDtoTranslations;
+  /**
+   * @minItems 1
+   * @maxItems 100
+   */
+  variants?: CreateProductRequestDtoVariantsItem[];
+}
+
+export type UpdateProductRequestDtoAvailability =
+  (typeof UpdateProductRequestDtoAvailability)[keyof typeof UpdateProductRequestDtoAvailability];
+
+export const UpdateProductRequestDtoAvailability = {
+  in_stock: "in_stock",
+  one_of_a_kind: "one_of_a_kind",
+  made_to_order: "made_to_order",
+  on_request: "on_request",
+} as const;
+
+/**
+ * @nullable
+ */
+export type UpdateProductRequestDtoTranslationsPl = {
+  /**
+   * @minLength 1
+   * @maxLength 200
+   */
+  name: string;
+  /**
+   * @minLength 1
+   * @maxLength 100
+   * @pattern ^[a-z0-9]+(-[a-z0-9]+)*$
+   */
+  slug?: string;
+  /**
+   * @maxLength 10000
+   * @nullable
+   */
+  description?: string | null;
+  /**
+   * @maxLength 200
+   * @nullable
+   */
+  seoTitle?: string | null;
+  /**
+   * @maxLength 500
+   * @nullable
+   */
+  seoDescription?: string | null;
+} | null;
+
+/**
+ * @nullable
+ */
+export type UpdateProductRequestDtoTranslationsEn = {
+  /**
+   * @minLength 1
+   * @maxLength 200
+   */
+  name: string;
+  /**
+   * @minLength 1
+   * @maxLength 100
+   * @pattern ^[a-z0-9]+(-[a-z0-9]+)*$
+   */
+  slug?: string;
+  /**
+   * @maxLength 10000
+   * @nullable
+   */
+  description?: string | null;
+  /**
+   * @maxLength 200
+   * @nullable
+   */
+  seoTitle?: string | null;
+  /**
+   * @maxLength 500
+   * @nullable
+   */
+  seoDescription?: string | null;
+} | null;
+
+/**
+ * @nullable
+ */
+export type UpdateProductRequestDtoTranslationsUk = {
+  /**
+   * @minLength 1
+   * @maxLength 200
+   */
+  name: string;
+  /**
+   * @minLength 1
+   * @maxLength 100
+   * @pattern ^[a-z0-9]+(-[a-z0-9]+)*$
+   */
+  slug?: string;
+  /**
+   * @maxLength 10000
+   * @nullable
+   */
+  description?: string | null;
+  /**
+   * @maxLength 200
+   * @nullable
+   */
+  seoTitle?: string | null;
+  /**
+   * @maxLength 500
+   * @nullable
+   */
+  seoDescription?: string | null;
+} | null;
+
+export type UpdateProductRequestDtoTranslations = {
+  /** @nullable */
+  pl?: UpdateProductRequestDtoTranslationsPl;
+  /** @nullable */
+  en?: UpdateProductRequestDtoTranslationsEn;
+  /** @nullable */
+  uk?: UpdateProductRequestDtoTranslationsUk;
+};
+
+export interface UpdateProductRequestDto {
+  /**
+   * @minimum 1
+   * @maximum 2147483647
+   */
+  version: number;
+  availability?: UpdateProductRequestDtoAvailability;
+  /**
+   * @minimum 1
+   * @maximum 365
+   * @nullable
+   */
+  leadTimeDays?: number | null;
+  /**
+   * @nullable
+   * @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+   */
+  categoryId?: string | null;
+  /**
+   * @maxItems 500
+   * @items.pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+   */
+  collectionIds?: string[];
+  translations?: UpdateProductRequestDtoTranslations;
+}
+
+export interface ProductLifecycleRequestDto {
+  /**
+   * @minimum 1
+   * @maximum 2147483647
+   */
+  version: number;
+}
+
+export type CreateProductVariantRequestDtoPriceCurrency =
+  (typeof CreateProductVariantRequestDtoPriceCurrency)[keyof typeof CreateProductVariantRequestDtoPriceCurrency];
+
+export const CreateProductVariantRequestDtoPriceCurrency = {
+  PLN: "PLN",
+  EUR: "EUR",
+} as const;
+
+/**
+ * @nullable
+ */
+export type CreateProductVariantRequestDtoPrice = {
+  /**
+   * @minimum 1
+   * @maximum 100000000
+   */
+  amount: number;
+  currency: CreateProductVariantRequestDtoPriceCurrency;
+} | null;
+
+export type CreateProductVariantRequestDtoLabels = {
+  /**
+   * @minLength 1
+   * @maxLength 100
+   * @nullable
+   */
+  pl?: string | null;
+  /**
+   * @minLength 1
+   * @maxLength 100
+   * @nullable
+   */
+  en?: string | null;
+  /**
+   * @minLength 1
+   * @maxLength 100
+   * @nullable
+   */
+  uk?: string | null;
+};
+
+export interface CreateProductVariantRequestDto {
+  /**
+   * @maxLength 64
+   * @nullable
+   */
+  sku?: string | null;
+  /** @nullable */
+  price?: CreateProductVariantRequestDtoPrice;
+  labels?: CreateProductVariantRequestDtoLabels;
+  /**
+   * @minimum 1
+   * @maximum 2147483647
+   */
+  version: number;
+}
+
+export interface ReorderProductVariantsRequestDto {
+  /**
+   * @minimum 1
+   * @maximum 2147483647
+   */
+  version: number;
+  /**
+   * @minItems 1
+   * @maxItems 500
+   * @items.pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+   */
+  ids: string[];
+}
+
+export type UpdateProductVariantRequestDtoPriceCurrency =
+  (typeof UpdateProductVariantRequestDtoPriceCurrency)[keyof typeof UpdateProductVariantRequestDtoPriceCurrency];
+
+export const UpdateProductVariantRequestDtoPriceCurrency = {
+  PLN: "PLN",
+  EUR: "EUR",
+} as const;
+
+/**
+ * @nullable
+ */
+export type UpdateProductVariantRequestDtoPrice = {
+  /**
+   * @minimum 1
+   * @maximum 100000000
+   */
+  amount: number;
+  currency: UpdateProductVariantRequestDtoPriceCurrency;
+} | null;
+
+export type UpdateProductVariantRequestDtoLabels = {
+  /**
+   * @minLength 1
+   * @maxLength 100
+   * @nullable
+   */
+  pl?: string | null;
+  /**
+   * @minLength 1
+   * @maxLength 100
+   * @nullable
+   */
+  en?: string | null;
+  /**
+   * @minLength 1
+   * @maxLength 100
+   * @nullable
+   */
+  uk?: string | null;
+};
+
+export interface UpdateProductVariantRequestDto {
+  /**
+   * @maxLength 64
+   * @nullable
+   */
+  sku?: string | null;
+  /** @nullable */
+  price?: UpdateProductVariantRequestDtoPrice;
+  labels?: UpdateProductVariantRequestDtoLabels;
+  /**
+   * @minimum 1
+   * @maximum 2147483647
+   */
+  version: number;
+}
+
+export interface StockAdjustmentRequestDto {
+  /**
+   * @minimum -100000
+   * @maximum 100000
+   */
+  delta: number;
+  /**
+   * @minLength 1
+   * @maxLength 500
+   */
+  note: string;
+}
+
+export interface StockAdjustmentResponseDtoOutput {
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$ */
+  variantId: string;
+  /**
+   * @minimum -9007199254740991
+   * @maximum 9007199254740991
+   */
+  stock: number;
+}
+
+export type AdminProductsListParams = {
+  /**
+   * @minimum 1
+   * @maximum 100000
+   */
+  page?: number;
+  /**
+   * @minimum 1
+   * @maximum 100
+   */
+  limit?: number;
+  status?: AdminProductsListStatus;
+  availability?: AdminProductsListAvailability;
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$ */
+  categoryId?: string;
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$ */
+  collectionId?: string;
+  /** @maxLength 100 */
+  search?: string;
+};
+
+export type AdminProductsListStatus =
+  (typeof AdminProductsListStatus)[keyof typeof AdminProductsListStatus];
+
+export const AdminProductsListStatus = {
+  draft: "draft",
+  published: "published",
+  hidden: "hidden",
+  archived: "archived",
+} as const;
+
+export type AdminProductsListAvailability =
+  (typeof AdminProductsListAvailability)[keyof typeof AdminProductsListAvailability];
+
+export const AdminProductsListAvailability = {
+  in_stock: "in_stock",
+  one_of_a_kind: "one_of_a_kind",
+  made_to_order: "made_to_order",
+  on_request: "on_request",
+} as const;
+
+export type AdminProductVariantsRemoveParams = {
+  version: number;
+};
 
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
@@ -2631,4 +4174,2474 @@ export const useAdminPasskeysRemove = <
   TContext
 > => {
   return useMutation(getAdminPasskeysRemoveMutationOptions(options), queryClient);
+};
+
+export const getAdminCategoriesListUrl = () => {
+  return `/v1/admin/categories`;
+};
+
+export const adminCategoriesList = async (
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<AdminCategoryListDtoOutput> => {
+  return apiFetch<AdminCategoryListDtoOutput>(getAdminCategoriesListUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getAdminCategoriesListQueryKey = () => {
+  return [`/v1/admin/categories`] as const;
+};
+
+export const getAdminCategoriesListQueryOptions = <
+  TData = Awaited<ReturnType<typeof adminCategoriesList>>,
+  TError = ErrorType<ProblemDetailsDtoOutput>,
+>(options?: {
+  query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof adminCategoriesList>>, TError, TData>>;
+  request?: SecondParameter<typeof apiFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getAdminCategoriesListQueryKey();
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof adminCategoriesList>>> = ({ signal }) =>
+    adminCategoriesList({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof adminCategoriesList>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type AdminCategoriesListQueryResult = NonNullable<
+  Awaited<ReturnType<typeof adminCategoriesList>>
+>;
+export type AdminCategoriesListQueryError = ErrorType<ProblemDetailsDtoOutput>;
+
+export function useAdminCategoriesList<
+  TData = Awaited<ReturnType<typeof adminCategoriesList>>,
+  TError = ErrorType<ProblemDetailsDtoOutput>,
+>(
+  options: {
+    query: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof adminCategoriesList>>, TError, TData>
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof adminCategoriesList>>,
+          TError,
+          Awaited<ReturnType<typeof adminCategoriesList>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useAdminCategoriesList<
+  TData = Awaited<ReturnType<typeof adminCategoriesList>>,
+  TError = ErrorType<ProblemDetailsDtoOutput>,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof adminCategoriesList>>, TError, TData>
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof adminCategoriesList>>,
+          TError,
+          Awaited<ReturnType<typeof adminCategoriesList>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useAdminCategoriesList<
+  TData = Awaited<ReturnType<typeof adminCategoriesList>>,
+  TError = ErrorType<ProblemDetailsDtoOutput>,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof adminCategoriesList>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useAdminCategoriesList<
+  TData = Awaited<ReturnType<typeof adminCategoriesList>>,
+  TError = ErrorType<ProblemDetailsDtoOutput>,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof adminCategoriesList>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getAdminCategoriesListQueryOptions(options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getAdminCategoriesCreateUrl = () => {
+  return `/v1/admin/categories`;
+};
+
+export const adminCategoriesCreate = async (
+  createCategoryRequestDto: CreateCategoryRequestDto,
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<AdminCategoryDtoOutput> => {
+  return apiFetch<AdminCategoryDtoOutput>(getAdminCategoriesCreateUrl(), {
+    ...options,
+    method: "POST",
+    headers: getHeaders({ "Content-Type": "application/json" }, options?.headers),
+    body: JSON.stringify(createCategoryRequestDto),
+  });
+};
+
+export const getAdminCategoriesCreateMutationKey = () => ["adminCategoriesCreate"] as const;
+
+export const getAdminCategoriesCreateMutationOptions = <
+  TError = ErrorType<ProblemDetailsDtoOutput>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof adminCategoriesCreate>>,
+    TError,
+    AdminCategoriesCreateMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof adminCategoriesCreate>>,
+  TError,
+  AdminCategoriesCreateMutationVariables,
+  TContext
+> => {
+  const mutationKey = getAdminCategoriesCreateMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof adminCategoriesCreate>>,
+    AdminCategoriesCreateMutationVariables
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return adminCategoriesCreate(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type AdminCategoriesCreateMutationResult = NonNullable<
+  Awaited<ReturnType<typeof adminCategoriesCreate>>
+>;
+export type AdminCategoriesCreateMutationBody = CreateCategoryRequestDto;
+export type AdminCategoriesCreateMutationError = ErrorType<ProblemDetailsDtoOutput>;
+export type AdminCategoriesCreateMutationVariables = { data: CreateCategoryRequestDto };
+
+export const useAdminCategoriesCreate = <
+  TError = ErrorType<ProblemDetailsDtoOutput>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof adminCategoriesCreate>>,
+      TError,
+      AdminCategoriesCreateMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof adminCategoriesCreate>>,
+  TError,
+  AdminCategoriesCreateMutationVariables,
+  TContext
+> => {
+  return useMutation(getAdminCategoriesCreateMutationOptions(options), queryClient);
+};
+
+export const getAdminCategoriesGetUrl = (id: string) => {
+  return `/v1/admin/categories/${id}`;
+};
+
+export const adminCategoriesGet = async (
+  id: string,
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<AdminCategoryDtoOutput> => {
+  return apiFetch<AdminCategoryDtoOutput>(getAdminCategoriesGetUrl(id), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getAdminCategoriesGetQueryKey = (id: string) => {
+  return [`/v1/admin/categories/${id}`] as const;
+};
+
+export const getAdminCategoriesGetQueryOptions = <
+  TData = Awaited<ReturnType<typeof adminCategoriesGet>>,
+  TError = ErrorType<ProblemDetailsDtoOutput>,
+>(
+  id: string,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof adminCategoriesGet>>, TError, TData>>;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getAdminCategoriesGetQueryKey(id);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof adminCategoriesGet>>> = ({ signal }) =>
+    adminCategoriesGet(id, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: id !== null && id !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<Awaited<ReturnType<typeof adminCategoriesGet>>, TError, TData> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+};
+
+export type AdminCategoriesGetQueryResult = NonNullable<
+  Awaited<ReturnType<typeof adminCategoriesGet>>
+>;
+export type AdminCategoriesGetQueryError = ErrorType<ProblemDetailsDtoOutput>;
+
+export function useAdminCategoriesGet<
+  TData = Awaited<ReturnType<typeof adminCategoriesGet>>,
+  TError = ErrorType<ProblemDetailsDtoOutput>,
+>(
+  id: string,
+  options: {
+    query: Partial<UseQueryOptions<Awaited<ReturnType<typeof adminCategoriesGet>>, TError, TData>> &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof adminCategoriesGet>>,
+          TError,
+          Awaited<ReturnType<typeof adminCategoriesGet>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useAdminCategoriesGet<
+  TData = Awaited<ReturnType<typeof adminCategoriesGet>>,
+  TError = ErrorType<ProblemDetailsDtoOutput>,
+>(
+  id: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof adminCategoriesGet>>, TError, TData>
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof adminCategoriesGet>>,
+          TError,
+          Awaited<ReturnType<typeof adminCategoriesGet>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useAdminCategoriesGet<
+  TData = Awaited<ReturnType<typeof adminCategoriesGet>>,
+  TError = ErrorType<ProblemDetailsDtoOutput>,
+>(
+  id: string,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof adminCategoriesGet>>, TError, TData>>;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useAdminCategoriesGet<
+  TData = Awaited<ReturnType<typeof adminCategoriesGet>>,
+  TError = ErrorType<ProblemDetailsDtoOutput>,
+>(
+  id: string,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof adminCategoriesGet>>, TError, TData>>;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getAdminCategoriesGetQueryOptions(id, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getAdminCategoriesUpdateUrl = (id: string) => {
+  return `/v1/admin/categories/${id}`;
+};
+
+export const adminCategoriesUpdate = async (
+  id: string,
+  updateCategoryRequestDto: UpdateCategoryRequestDto,
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<AdminCategoryDtoOutput> => {
+  return apiFetch<AdminCategoryDtoOutput>(getAdminCategoriesUpdateUrl(id), {
+    ...options,
+    method: "PATCH",
+    headers: getHeaders({ "Content-Type": "application/json" }, options?.headers),
+    body: JSON.stringify(updateCategoryRequestDto),
+  });
+};
+
+export const getAdminCategoriesUpdateMutationKey = () => ["adminCategoriesUpdate"] as const;
+
+export const getAdminCategoriesUpdateMutationOptions = <
+  TError = ErrorType<ProblemDetailsDtoOutput>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof adminCategoriesUpdate>>,
+    TError,
+    AdminCategoriesUpdateMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof adminCategoriesUpdate>>,
+  TError,
+  AdminCategoriesUpdateMutationVariables,
+  TContext
+> => {
+  const mutationKey = getAdminCategoriesUpdateMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof adminCategoriesUpdate>>,
+    AdminCategoriesUpdateMutationVariables
+  > = (props) => {
+    const { id, data } = props ?? {};
+
+    return adminCategoriesUpdate(id, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type AdminCategoriesUpdateMutationResult = NonNullable<
+  Awaited<ReturnType<typeof adminCategoriesUpdate>>
+>;
+export type AdminCategoriesUpdateMutationBody = UpdateCategoryRequestDto;
+export type AdminCategoriesUpdateMutationError = ErrorType<ProblemDetailsDtoOutput>;
+export type AdminCategoriesUpdateMutationVariables = { id: string; data: UpdateCategoryRequestDto };
+
+export const useAdminCategoriesUpdate = <
+  TError = ErrorType<ProblemDetailsDtoOutput>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof adminCategoriesUpdate>>,
+      TError,
+      AdminCategoriesUpdateMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof adminCategoriesUpdate>>,
+  TError,
+  AdminCategoriesUpdateMutationVariables,
+  TContext
+> => {
+  return useMutation(getAdminCategoriesUpdateMutationOptions(options), queryClient);
+};
+
+export const getAdminCategoriesRemoveUrl = (id: string) => {
+  return `/v1/admin/categories/${id}`;
+};
+
+export const adminCategoriesRemove = async (
+  id: string,
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<void> => {
+  return apiFetch<void>(getAdminCategoriesRemoveUrl(id), {
+    ...options,
+    method: "DELETE",
+  });
+};
+
+export const getAdminCategoriesRemoveMutationKey = () => ["adminCategoriesRemove"] as const;
+
+export const getAdminCategoriesRemoveMutationOptions = <
+  TError = ErrorType<ProblemDetailsDtoOutput>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof adminCategoriesRemove>>,
+    TError,
+    AdminCategoriesRemoveMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof adminCategoriesRemove>>,
+  TError,
+  AdminCategoriesRemoveMutationVariables,
+  TContext
+> => {
+  const mutationKey = getAdminCategoriesRemoveMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof adminCategoriesRemove>>,
+    AdminCategoriesRemoveMutationVariables
+  > = (props) => {
+    const { id } = props ?? {};
+
+    return adminCategoriesRemove(id, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type AdminCategoriesRemoveMutationResult = NonNullable<
+  Awaited<ReturnType<typeof adminCategoriesRemove>>
+>;
+
+export type AdminCategoriesRemoveMutationError = ErrorType<ProblemDetailsDtoOutput>;
+export type AdminCategoriesRemoveMutationVariables = { id: string };
+
+export const useAdminCategoriesRemove = <
+  TError = ErrorType<ProblemDetailsDtoOutput>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof adminCategoriesRemove>>,
+      TError,
+      AdminCategoriesRemoveMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof adminCategoriesRemove>>,
+  TError,
+  AdminCategoriesRemoveMutationVariables,
+  TContext
+> => {
+  return useMutation(getAdminCategoriesRemoveMutationOptions(options), queryClient);
+};
+
+export const getAdminCategoriesReorderUrl = () => {
+  return `/v1/admin/categories/order`;
+};
+
+export const adminCategoriesReorder = async (
+  reorderCategoriesRequestDto: ReorderCategoriesRequestDto,
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<void> => {
+  return apiFetch<void>(getAdminCategoriesReorderUrl(), {
+    ...options,
+    method: "PUT",
+    headers: getHeaders({ "Content-Type": "application/json" }, options?.headers),
+    body: JSON.stringify(reorderCategoriesRequestDto),
+  });
+};
+
+export const getAdminCategoriesReorderMutationKey = () => ["adminCategoriesReorder"] as const;
+
+export const getAdminCategoriesReorderMutationOptions = <
+  TError = ErrorType<ProblemDetailsDtoOutput>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof adminCategoriesReorder>>,
+    TError,
+    AdminCategoriesReorderMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof adminCategoriesReorder>>,
+  TError,
+  AdminCategoriesReorderMutationVariables,
+  TContext
+> => {
+  const mutationKey = getAdminCategoriesReorderMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof adminCategoriesReorder>>,
+    AdminCategoriesReorderMutationVariables
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return adminCategoriesReorder(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type AdminCategoriesReorderMutationResult = NonNullable<
+  Awaited<ReturnType<typeof adminCategoriesReorder>>
+>;
+export type AdminCategoriesReorderMutationBody = ReorderCategoriesRequestDto;
+export type AdminCategoriesReorderMutationError = ErrorType<ProblemDetailsDtoOutput>;
+export type AdminCategoriesReorderMutationVariables = { data: ReorderCategoriesRequestDto };
+
+export const useAdminCategoriesReorder = <
+  TError = ErrorType<ProblemDetailsDtoOutput>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof adminCategoriesReorder>>,
+      TError,
+      AdminCategoriesReorderMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof adminCategoriesReorder>>,
+  TError,
+  AdminCategoriesReorderMutationVariables,
+  TContext
+> => {
+  return useMutation(getAdminCategoriesReorderMutationOptions(options), queryClient);
+};
+
+export const getAdminCollectionsListUrl = () => {
+  return `/v1/admin/collections`;
+};
+
+export const adminCollectionsList = async (
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<AdminCollectionListDtoOutput> => {
+  return apiFetch<AdminCollectionListDtoOutput>(getAdminCollectionsListUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getAdminCollectionsListQueryKey = () => {
+  return [`/v1/admin/collections`] as const;
+};
+
+export const getAdminCollectionsListQueryOptions = <
+  TData = Awaited<ReturnType<typeof adminCollectionsList>>,
+  TError = ErrorType<ProblemDetailsDtoOutput>,
+>(options?: {
+  query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof adminCollectionsList>>, TError, TData>>;
+  request?: SecondParameter<typeof apiFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getAdminCollectionsListQueryKey();
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof adminCollectionsList>>> = ({ signal }) =>
+    adminCollectionsList({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof adminCollectionsList>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type AdminCollectionsListQueryResult = NonNullable<
+  Awaited<ReturnType<typeof adminCollectionsList>>
+>;
+export type AdminCollectionsListQueryError = ErrorType<ProblemDetailsDtoOutput>;
+
+export function useAdminCollectionsList<
+  TData = Awaited<ReturnType<typeof adminCollectionsList>>,
+  TError = ErrorType<ProblemDetailsDtoOutput>,
+>(
+  options: {
+    query: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof adminCollectionsList>>, TError, TData>
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof adminCollectionsList>>,
+          TError,
+          Awaited<ReturnType<typeof adminCollectionsList>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useAdminCollectionsList<
+  TData = Awaited<ReturnType<typeof adminCollectionsList>>,
+  TError = ErrorType<ProblemDetailsDtoOutput>,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof adminCollectionsList>>, TError, TData>
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof adminCollectionsList>>,
+          TError,
+          Awaited<ReturnType<typeof adminCollectionsList>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useAdminCollectionsList<
+  TData = Awaited<ReturnType<typeof adminCollectionsList>>,
+  TError = ErrorType<ProblemDetailsDtoOutput>,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof adminCollectionsList>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useAdminCollectionsList<
+  TData = Awaited<ReturnType<typeof adminCollectionsList>>,
+  TError = ErrorType<ProblemDetailsDtoOutput>,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof adminCollectionsList>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getAdminCollectionsListQueryOptions(options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getAdminCollectionsCreateUrl = () => {
+  return `/v1/admin/collections`;
+};
+
+export const adminCollectionsCreate = async (
+  createCollectionRequestDto: CreateCollectionRequestDto,
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<AdminCollectionDtoOutput> => {
+  return apiFetch<AdminCollectionDtoOutput>(getAdminCollectionsCreateUrl(), {
+    ...options,
+    method: "POST",
+    headers: getHeaders({ "Content-Type": "application/json" }, options?.headers),
+    body: JSON.stringify(createCollectionRequestDto),
+  });
+};
+
+export const getAdminCollectionsCreateMutationKey = () => ["adminCollectionsCreate"] as const;
+
+export const getAdminCollectionsCreateMutationOptions = <
+  TError = ErrorType<ProblemDetailsDtoOutput>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof adminCollectionsCreate>>,
+    TError,
+    AdminCollectionsCreateMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof adminCollectionsCreate>>,
+  TError,
+  AdminCollectionsCreateMutationVariables,
+  TContext
+> => {
+  const mutationKey = getAdminCollectionsCreateMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof adminCollectionsCreate>>,
+    AdminCollectionsCreateMutationVariables
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return adminCollectionsCreate(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type AdminCollectionsCreateMutationResult = NonNullable<
+  Awaited<ReturnType<typeof adminCollectionsCreate>>
+>;
+export type AdminCollectionsCreateMutationBody = CreateCollectionRequestDto;
+export type AdminCollectionsCreateMutationError = ErrorType<ProblemDetailsDtoOutput>;
+export type AdminCollectionsCreateMutationVariables = { data: CreateCollectionRequestDto };
+
+export const useAdminCollectionsCreate = <
+  TError = ErrorType<ProblemDetailsDtoOutput>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof adminCollectionsCreate>>,
+      TError,
+      AdminCollectionsCreateMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof adminCollectionsCreate>>,
+  TError,
+  AdminCollectionsCreateMutationVariables,
+  TContext
+> => {
+  return useMutation(getAdminCollectionsCreateMutationOptions(options), queryClient);
+};
+
+export const getAdminCollectionsGetUrl = (id: string) => {
+  return `/v1/admin/collections/${id}`;
+};
+
+export const adminCollectionsGet = async (
+  id: string,
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<AdminCollectionDtoOutput> => {
+  return apiFetch<AdminCollectionDtoOutput>(getAdminCollectionsGetUrl(id), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getAdminCollectionsGetQueryKey = (id: string) => {
+  return [`/v1/admin/collections/${id}`] as const;
+};
+
+export const getAdminCollectionsGetQueryOptions = <
+  TData = Awaited<ReturnType<typeof adminCollectionsGet>>,
+  TError = ErrorType<ProblemDetailsDtoOutput>,
+>(
+  id: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof adminCollectionsGet>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getAdminCollectionsGetQueryKey(id);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof adminCollectionsGet>>> = ({ signal }) =>
+    adminCollectionsGet(id, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: id !== null && id !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<Awaited<ReturnType<typeof adminCollectionsGet>>, TError, TData> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+};
+
+export type AdminCollectionsGetQueryResult = NonNullable<
+  Awaited<ReturnType<typeof adminCollectionsGet>>
+>;
+export type AdminCollectionsGetQueryError = ErrorType<ProblemDetailsDtoOutput>;
+
+export function useAdminCollectionsGet<
+  TData = Awaited<ReturnType<typeof adminCollectionsGet>>,
+  TError = ErrorType<ProblemDetailsDtoOutput>,
+>(
+  id: string,
+  options: {
+    query: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof adminCollectionsGet>>, TError, TData>
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof adminCollectionsGet>>,
+          TError,
+          Awaited<ReturnType<typeof adminCollectionsGet>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useAdminCollectionsGet<
+  TData = Awaited<ReturnType<typeof adminCollectionsGet>>,
+  TError = ErrorType<ProblemDetailsDtoOutput>,
+>(
+  id: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof adminCollectionsGet>>, TError, TData>
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof adminCollectionsGet>>,
+          TError,
+          Awaited<ReturnType<typeof adminCollectionsGet>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useAdminCollectionsGet<
+  TData = Awaited<ReturnType<typeof adminCollectionsGet>>,
+  TError = ErrorType<ProblemDetailsDtoOutput>,
+>(
+  id: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof adminCollectionsGet>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useAdminCollectionsGet<
+  TData = Awaited<ReturnType<typeof adminCollectionsGet>>,
+  TError = ErrorType<ProblemDetailsDtoOutput>,
+>(
+  id: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof adminCollectionsGet>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getAdminCollectionsGetQueryOptions(id, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getAdminCollectionsUpdateUrl = (id: string) => {
+  return `/v1/admin/collections/${id}`;
+};
+
+export const adminCollectionsUpdate = async (
+  id: string,
+  updateCollectionRequestDto: UpdateCollectionRequestDto,
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<AdminCollectionDtoOutput> => {
+  return apiFetch<AdminCollectionDtoOutput>(getAdminCollectionsUpdateUrl(id), {
+    ...options,
+    method: "PATCH",
+    headers: getHeaders({ "Content-Type": "application/json" }, options?.headers),
+    body: JSON.stringify(updateCollectionRequestDto),
+  });
+};
+
+export const getAdminCollectionsUpdateMutationKey = () => ["adminCollectionsUpdate"] as const;
+
+export const getAdminCollectionsUpdateMutationOptions = <
+  TError = ErrorType<ProblemDetailsDtoOutput>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof adminCollectionsUpdate>>,
+    TError,
+    AdminCollectionsUpdateMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof adminCollectionsUpdate>>,
+  TError,
+  AdminCollectionsUpdateMutationVariables,
+  TContext
+> => {
+  const mutationKey = getAdminCollectionsUpdateMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof adminCollectionsUpdate>>,
+    AdminCollectionsUpdateMutationVariables
+  > = (props) => {
+    const { id, data } = props ?? {};
+
+    return adminCollectionsUpdate(id, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type AdminCollectionsUpdateMutationResult = NonNullable<
+  Awaited<ReturnType<typeof adminCollectionsUpdate>>
+>;
+export type AdminCollectionsUpdateMutationBody = UpdateCollectionRequestDto;
+export type AdminCollectionsUpdateMutationError = ErrorType<ProblemDetailsDtoOutput>;
+export type AdminCollectionsUpdateMutationVariables = {
+  id: string;
+  data: UpdateCollectionRequestDto;
+};
+
+export const useAdminCollectionsUpdate = <
+  TError = ErrorType<ProblemDetailsDtoOutput>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof adminCollectionsUpdate>>,
+      TError,
+      AdminCollectionsUpdateMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof adminCollectionsUpdate>>,
+  TError,
+  AdminCollectionsUpdateMutationVariables,
+  TContext
+> => {
+  return useMutation(getAdminCollectionsUpdateMutationOptions(options), queryClient);
+};
+
+export const getAdminCollectionsRemoveUrl = (id: string) => {
+  return `/v1/admin/collections/${id}`;
+};
+
+export const adminCollectionsRemove = async (
+  id: string,
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<void> => {
+  return apiFetch<void>(getAdminCollectionsRemoveUrl(id), {
+    ...options,
+    method: "DELETE",
+  });
+};
+
+export const getAdminCollectionsRemoveMutationKey = () => ["adminCollectionsRemove"] as const;
+
+export const getAdminCollectionsRemoveMutationOptions = <
+  TError = ErrorType<ProblemDetailsDtoOutput>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof adminCollectionsRemove>>,
+    TError,
+    AdminCollectionsRemoveMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof adminCollectionsRemove>>,
+  TError,
+  AdminCollectionsRemoveMutationVariables,
+  TContext
+> => {
+  const mutationKey = getAdminCollectionsRemoveMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof adminCollectionsRemove>>,
+    AdminCollectionsRemoveMutationVariables
+  > = (props) => {
+    const { id } = props ?? {};
+
+    return adminCollectionsRemove(id, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type AdminCollectionsRemoveMutationResult = NonNullable<
+  Awaited<ReturnType<typeof adminCollectionsRemove>>
+>;
+
+export type AdminCollectionsRemoveMutationError = ErrorType<ProblemDetailsDtoOutput>;
+export type AdminCollectionsRemoveMutationVariables = { id: string };
+
+export const useAdminCollectionsRemove = <
+  TError = ErrorType<ProblemDetailsDtoOutput>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof adminCollectionsRemove>>,
+      TError,
+      AdminCollectionsRemoveMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof adminCollectionsRemove>>,
+  TError,
+  AdminCollectionsRemoveMutationVariables,
+  TContext
+> => {
+  return useMutation(getAdminCollectionsRemoveMutationOptions(options), queryClient);
+};
+
+export const getAdminCollectionsReorderUrl = () => {
+  return `/v1/admin/collections/order`;
+};
+
+export const adminCollectionsReorder = async (
+  reorderCollectionsRequestDto: ReorderCollectionsRequestDto,
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<void> => {
+  return apiFetch<void>(getAdminCollectionsReorderUrl(), {
+    ...options,
+    method: "PUT",
+    headers: getHeaders({ "Content-Type": "application/json" }, options?.headers),
+    body: JSON.stringify(reorderCollectionsRequestDto),
+  });
+};
+
+export const getAdminCollectionsReorderMutationKey = () => ["adminCollectionsReorder"] as const;
+
+export const getAdminCollectionsReorderMutationOptions = <
+  TError = ErrorType<ProblemDetailsDtoOutput>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof adminCollectionsReorder>>,
+    TError,
+    AdminCollectionsReorderMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof adminCollectionsReorder>>,
+  TError,
+  AdminCollectionsReorderMutationVariables,
+  TContext
+> => {
+  const mutationKey = getAdminCollectionsReorderMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof adminCollectionsReorder>>,
+    AdminCollectionsReorderMutationVariables
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return adminCollectionsReorder(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type AdminCollectionsReorderMutationResult = NonNullable<
+  Awaited<ReturnType<typeof adminCollectionsReorder>>
+>;
+export type AdminCollectionsReorderMutationBody = ReorderCollectionsRequestDto;
+export type AdminCollectionsReorderMutationError = ErrorType<ProblemDetailsDtoOutput>;
+export type AdminCollectionsReorderMutationVariables = { data: ReorderCollectionsRequestDto };
+
+export const useAdminCollectionsReorder = <
+  TError = ErrorType<ProblemDetailsDtoOutput>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof adminCollectionsReorder>>,
+      TError,
+      AdminCollectionsReorderMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof adminCollectionsReorder>>,
+  TError,
+  AdminCollectionsReorderMutationVariables,
+  TContext
+> => {
+  return useMutation(getAdminCollectionsReorderMutationOptions(options), queryClient);
+};
+
+export const getAdminProductsListUrl = (params?: AdminProductsListParams) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : String(value));
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/v1/admin/products?${stringifiedParams}`
+    : `/v1/admin/products`;
+};
+
+export const adminProductsList = async (
+  params?: AdminProductsListParams,
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<AdminProductListDtoOutput> => {
+  return apiFetch<AdminProductListDtoOutput>(getAdminProductsListUrl(params), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getAdminProductsListQueryKey = (params?: AdminProductsListParams) => {
+  return [`/v1/admin/products`, ...(params ? [params] : [])] as const;
+};
+
+export const getAdminProductsListQueryOptions = <
+  TData = Awaited<ReturnType<typeof adminProductsList>>,
+  TError = ErrorType<ProblemDetailsDtoOutput>,
+>(
+  params?: AdminProductsListParams,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof adminProductsList>>, TError, TData>>;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getAdminProductsListQueryKey(params);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof adminProductsList>>> = ({ signal }) =>
+    adminProductsList(params, { signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof adminProductsList>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type AdminProductsListQueryResult = NonNullable<
+  Awaited<ReturnType<typeof adminProductsList>>
+>;
+export type AdminProductsListQueryError = ErrorType<ProblemDetailsDtoOutput>;
+
+export function useAdminProductsList<
+  TData = Awaited<ReturnType<typeof adminProductsList>>,
+  TError = ErrorType<ProblemDetailsDtoOutput>,
+>(
+  params: undefined | AdminProductsListParams,
+  options: {
+    query: Partial<UseQueryOptions<Awaited<ReturnType<typeof adminProductsList>>, TError, TData>> &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof adminProductsList>>,
+          TError,
+          Awaited<ReturnType<typeof adminProductsList>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useAdminProductsList<
+  TData = Awaited<ReturnType<typeof adminProductsList>>,
+  TError = ErrorType<ProblemDetailsDtoOutput>,
+>(
+  params?: AdminProductsListParams,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof adminProductsList>>, TError, TData>> &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof adminProductsList>>,
+          TError,
+          Awaited<ReturnType<typeof adminProductsList>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useAdminProductsList<
+  TData = Awaited<ReturnType<typeof adminProductsList>>,
+  TError = ErrorType<ProblemDetailsDtoOutput>,
+>(
+  params?: AdminProductsListParams,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof adminProductsList>>, TError, TData>>;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useAdminProductsList<
+  TData = Awaited<ReturnType<typeof adminProductsList>>,
+  TError = ErrorType<ProblemDetailsDtoOutput>,
+>(
+  params?: AdminProductsListParams,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof adminProductsList>>, TError, TData>>;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getAdminProductsListQueryOptions(params, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getAdminProductsCreateUrl = () => {
+  return `/v1/admin/products`;
+};
+
+export const adminProductsCreate = async (
+  createProductRequestDto: CreateProductRequestDto,
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<AdminProductDtoOutput> => {
+  return apiFetch<AdminProductDtoOutput>(getAdminProductsCreateUrl(), {
+    ...options,
+    method: "POST",
+    headers: getHeaders({ "Content-Type": "application/json" }, options?.headers),
+    body: JSON.stringify(createProductRequestDto),
+  });
+};
+
+export const getAdminProductsCreateMutationKey = () => ["adminProductsCreate"] as const;
+
+export const getAdminProductsCreateMutationOptions = <
+  TError = ErrorType<ProblemDetailsDtoOutput>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof adminProductsCreate>>,
+    TError,
+    AdminProductsCreateMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof adminProductsCreate>>,
+  TError,
+  AdminProductsCreateMutationVariables,
+  TContext
+> => {
+  const mutationKey = getAdminProductsCreateMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof adminProductsCreate>>,
+    AdminProductsCreateMutationVariables
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return adminProductsCreate(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type AdminProductsCreateMutationResult = NonNullable<
+  Awaited<ReturnType<typeof adminProductsCreate>>
+>;
+export type AdminProductsCreateMutationBody = CreateProductRequestDto;
+export type AdminProductsCreateMutationError = ErrorType<ProblemDetailsDtoOutput>;
+export type AdminProductsCreateMutationVariables = { data: CreateProductRequestDto };
+
+export const useAdminProductsCreate = <
+  TError = ErrorType<ProblemDetailsDtoOutput>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof adminProductsCreate>>,
+      TError,
+      AdminProductsCreateMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof adminProductsCreate>>,
+  TError,
+  AdminProductsCreateMutationVariables,
+  TContext
+> => {
+  return useMutation(getAdminProductsCreateMutationOptions(options), queryClient);
+};
+
+export const getAdminProductsGetUrl = (id: string) => {
+  return `/v1/admin/products/${id}`;
+};
+
+export const adminProductsGet = async (
+  id: string,
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<AdminProductDtoOutput> => {
+  return apiFetch<AdminProductDtoOutput>(getAdminProductsGetUrl(id), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getAdminProductsGetQueryKey = (id: string) => {
+  return [`/v1/admin/products/${id}`] as const;
+};
+
+export const getAdminProductsGetQueryOptions = <
+  TData = Awaited<ReturnType<typeof adminProductsGet>>,
+  TError = ErrorType<ProblemDetailsDtoOutput>,
+>(
+  id: string,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof adminProductsGet>>, TError, TData>>;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getAdminProductsGetQueryKey(id);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof adminProductsGet>>> = ({ signal }) =>
+    adminProductsGet(id, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: id !== null && id !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<Awaited<ReturnType<typeof adminProductsGet>>, TError, TData> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+};
+
+export type AdminProductsGetQueryResult = NonNullable<Awaited<ReturnType<typeof adminProductsGet>>>;
+export type AdminProductsGetQueryError = ErrorType<ProblemDetailsDtoOutput>;
+
+export function useAdminProductsGet<
+  TData = Awaited<ReturnType<typeof adminProductsGet>>,
+  TError = ErrorType<ProblemDetailsDtoOutput>,
+>(
+  id: string,
+  options: {
+    query: Partial<UseQueryOptions<Awaited<ReturnType<typeof adminProductsGet>>, TError, TData>> &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof adminProductsGet>>,
+          TError,
+          Awaited<ReturnType<typeof adminProductsGet>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useAdminProductsGet<
+  TData = Awaited<ReturnType<typeof adminProductsGet>>,
+  TError = ErrorType<ProblemDetailsDtoOutput>,
+>(
+  id: string,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof adminProductsGet>>, TError, TData>> &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof adminProductsGet>>,
+          TError,
+          Awaited<ReturnType<typeof adminProductsGet>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useAdminProductsGet<
+  TData = Awaited<ReturnType<typeof adminProductsGet>>,
+  TError = ErrorType<ProblemDetailsDtoOutput>,
+>(
+  id: string,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof adminProductsGet>>, TError, TData>>;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useAdminProductsGet<
+  TData = Awaited<ReturnType<typeof adminProductsGet>>,
+  TError = ErrorType<ProblemDetailsDtoOutput>,
+>(
+  id: string,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof adminProductsGet>>, TError, TData>>;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getAdminProductsGetQueryOptions(id, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getAdminProductsUpdateUrl = (id: string) => {
+  return `/v1/admin/products/${id}`;
+};
+
+export const adminProductsUpdate = async (
+  id: string,
+  updateProductRequestDto: UpdateProductRequestDto,
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<AdminProductDtoOutput> => {
+  return apiFetch<AdminProductDtoOutput>(getAdminProductsUpdateUrl(id), {
+    ...options,
+    method: "PATCH",
+    headers: getHeaders({ "Content-Type": "application/json" }, options?.headers),
+    body: JSON.stringify(updateProductRequestDto),
+  });
+};
+
+export const getAdminProductsUpdateMutationKey = () => ["adminProductsUpdate"] as const;
+
+export const getAdminProductsUpdateMutationOptions = <
+  TError = ErrorType<ProblemDetailsDtoOutput>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof adminProductsUpdate>>,
+    TError,
+    AdminProductsUpdateMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof adminProductsUpdate>>,
+  TError,
+  AdminProductsUpdateMutationVariables,
+  TContext
+> => {
+  const mutationKey = getAdminProductsUpdateMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof adminProductsUpdate>>,
+    AdminProductsUpdateMutationVariables
+  > = (props) => {
+    const { id, data } = props ?? {};
+
+    return adminProductsUpdate(id, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type AdminProductsUpdateMutationResult = NonNullable<
+  Awaited<ReturnType<typeof adminProductsUpdate>>
+>;
+export type AdminProductsUpdateMutationBody = UpdateProductRequestDto;
+export type AdminProductsUpdateMutationError = ErrorType<ProblemDetailsDtoOutput>;
+export type AdminProductsUpdateMutationVariables = { id: string; data: UpdateProductRequestDto };
+
+export const useAdminProductsUpdate = <
+  TError = ErrorType<ProblemDetailsDtoOutput>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof adminProductsUpdate>>,
+      TError,
+      AdminProductsUpdateMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof adminProductsUpdate>>,
+  TError,
+  AdminProductsUpdateMutationVariables,
+  TContext
+> => {
+  return useMutation(getAdminProductsUpdateMutationOptions(options), queryClient);
+};
+
+export const getAdminProductsRemoveUrl = (id: string) => {
+  return `/v1/admin/products/${id}`;
+};
+
+export const adminProductsRemove = async (
+  id: string,
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<void> => {
+  return apiFetch<void>(getAdminProductsRemoveUrl(id), {
+    ...options,
+    method: "DELETE",
+  });
+};
+
+export const getAdminProductsRemoveMutationKey = () => ["adminProductsRemove"] as const;
+
+export const getAdminProductsRemoveMutationOptions = <
+  TError = ErrorType<ProblemDetailsDtoOutput>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof adminProductsRemove>>,
+    TError,
+    AdminProductsRemoveMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof adminProductsRemove>>,
+  TError,
+  AdminProductsRemoveMutationVariables,
+  TContext
+> => {
+  const mutationKey = getAdminProductsRemoveMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof adminProductsRemove>>,
+    AdminProductsRemoveMutationVariables
+  > = (props) => {
+    const { id } = props ?? {};
+
+    return adminProductsRemove(id, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type AdminProductsRemoveMutationResult = NonNullable<
+  Awaited<ReturnType<typeof adminProductsRemove>>
+>;
+
+export type AdminProductsRemoveMutationError = ErrorType<ProblemDetailsDtoOutput>;
+export type AdminProductsRemoveMutationVariables = { id: string };
+
+export const useAdminProductsRemove = <
+  TError = ErrorType<ProblemDetailsDtoOutput>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof adminProductsRemove>>,
+      TError,
+      AdminProductsRemoveMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof adminProductsRemove>>,
+  TError,
+  AdminProductsRemoveMutationVariables,
+  TContext
+> => {
+  return useMutation(getAdminProductsRemoveMutationOptions(options), queryClient);
+};
+
+export const getAdminProductsPublishUrl = (id: string) => {
+  return `/v1/admin/products/${id}/publish`;
+};
+
+export const adminProductsPublish = async (
+  id: string,
+  productLifecycleRequestDto: ProductLifecycleRequestDto,
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<AdminProductDtoOutput> => {
+  return apiFetch<AdminProductDtoOutput>(getAdminProductsPublishUrl(id), {
+    ...options,
+    method: "POST",
+    headers: getHeaders({ "Content-Type": "application/json" }, options?.headers),
+    body: JSON.stringify(productLifecycleRequestDto),
+  });
+};
+
+export const getAdminProductsPublishMutationKey = () => ["adminProductsPublish"] as const;
+
+export const getAdminProductsPublishMutationOptions = <
+  TError = ErrorType<ProblemDetailsDtoOutput>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof adminProductsPublish>>,
+    TError,
+    AdminProductsPublishMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof adminProductsPublish>>,
+  TError,
+  AdminProductsPublishMutationVariables,
+  TContext
+> => {
+  const mutationKey = getAdminProductsPublishMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof adminProductsPublish>>,
+    AdminProductsPublishMutationVariables
+  > = (props) => {
+    const { id, data } = props ?? {};
+
+    return adminProductsPublish(id, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type AdminProductsPublishMutationResult = NonNullable<
+  Awaited<ReturnType<typeof adminProductsPublish>>
+>;
+export type AdminProductsPublishMutationBody = ProductLifecycleRequestDto;
+export type AdminProductsPublishMutationError = ErrorType<ProblemDetailsDtoOutput>;
+export type AdminProductsPublishMutationVariables = {
+  id: string;
+  data: ProductLifecycleRequestDto;
+};
+
+export const useAdminProductsPublish = <
+  TError = ErrorType<ProblemDetailsDtoOutput>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof adminProductsPublish>>,
+      TError,
+      AdminProductsPublishMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof adminProductsPublish>>,
+  TError,
+  AdminProductsPublishMutationVariables,
+  TContext
+> => {
+  return useMutation(getAdminProductsPublishMutationOptions(options), queryClient);
+};
+
+export const getAdminProductsHideUrl = (id: string) => {
+  return `/v1/admin/products/${id}/hide`;
+};
+
+export const adminProductsHide = async (
+  id: string,
+  productLifecycleRequestDto: ProductLifecycleRequestDto,
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<AdminProductDtoOutput> => {
+  return apiFetch<AdminProductDtoOutput>(getAdminProductsHideUrl(id), {
+    ...options,
+    method: "POST",
+    headers: getHeaders({ "Content-Type": "application/json" }, options?.headers),
+    body: JSON.stringify(productLifecycleRequestDto),
+  });
+};
+
+export const getAdminProductsHideMutationKey = () => ["adminProductsHide"] as const;
+
+export const getAdminProductsHideMutationOptions = <
+  TError = ErrorType<ProblemDetailsDtoOutput>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof adminProductsHide>>,
+    TError,
+    AdminProductsHideMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof adminProductsHide>>,
+  TError,
+  AdminProductsHideMutationVariables,
+  TContext
+> => {
+  const mutationKey = getAdminProductsHideMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof adminProductsHide>>,
+    AdminProductsHideMutationVariables
+  > = (props) => {
+    const { id, data } = props ?? {};
+
+    return adminProductsHide(id, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type AdminProductsHideMutationResult = NonNullable<
+  Awaited<ReturnType<typeof adminProductsHide>>
+>;
+export type AdminProductsHideMutationBody = ProductLifecycleRequestDto;
+export type AdminProductsHideMutationError = ErrorType<ProblemDetailsDtoOutput>;
+export type AdminProductsHideMutationVariables = { id: string; data: ProductLifecycleRequestDto };
+
+export const useAdminProductsHide = <
+  TError = ErrorType<ProblemDetailsDtoOutput>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof adminProductsHide>>,
+      TError,
+      AdminProductsHideMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof adminProductsHide>>,
+  TError,
+  AdminProductsHideMutationVariables,
+  TContext
+> => {
+  return useMutation(getAdminProductsHideMutationOptions(options), queryClient);
+};
+
+export const getAdminProductsArchiveUrl = (id: string) => {
+  return `/v1/admin/products/${id}/archive`;
+};
+
+export const adminProductsArchive = async (
+  id: string,
+  productLifecycleRequestDto: ProductLifecycleRequestDto,
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<AdminProductDtoOutput> => {
+  return apiFetch<AdminProductDtoOutput>(getAdminProductsArchiveUrl(id), {
+    ...options,
+    method: "POST",
+    headers: getHeaders({ "Content-Type": "application/json" }, options?.headers),
+    body: JSON.stringify(productLifecycleRequestDto),
+  });
+};
+
+export const getAdminProductsArchiveMutationKey = () => ["adminProductsArchive"] as const;
+
+export const getAdminProductsArchiveMutationOptions = <
+  TError = ErrorType<ProblemDetailsDtoOutput>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof adminProductsArchive>>,
+    TError,
+    AdminProductsArchiveMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof adminProductsArchive>>,
+  TError,
+  AdminProductsArchiveMutationVariables,
+  TContext
+> => {
+  const mutationKey = getAdminProductsArchiveMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof adminProductsArchive>>,
+    AdminProductsArchiveMutationVariables
+  > = (props) => {
+    const { id, data } = props ?? {};
+
+    return adminProductsArchive(id, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type AdminProductsArchiveMutationResult = NonNullable<
+  Awaited<ReturnType<typeof adminProductsArchive>>
+>;
+export type AdminProductsArchiveMutationBody = ProductLifecycleRequestDto;
+export type AdminProductsArchiveMutationError = ErrorType<ProblemDetailsDtoOutput>;
+export type AdminProductsArchiveMutationVariables = {
+  id: string;
+  data: ProductLifecycleRequestDto;
+};
+
+export const useAdminProductsArchive = <
+  TError = ErrorType<ProblemDetailsDtoOutput>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof adminProductsArchive>>,
+      TError,
+      AdminProductsArchiveMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof adminProductsArchive>>,
+  TError,
+  AdminProductsArchiveMutationVariables,
+  TContext
+> => {
+  return useMutation(getAdminProductsArchiveMutationOptions(options), queryClient);
+};
+
+export const getAdminProductsRestoreUrl = (id: string) => {
+  return `/v1/admin/products/${id}/restore`;
+};
+
+export const adminProductsRestore = async (
+  id: string,
+  productLifecycleRequestDto: ProductLifecycleRequestDto,
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<AdminProductDtoOutput> => {
+  return apiFetch<AdminProductDtoOutput>(getAdminProductsRestoreUrl(id), {
+    ...options,
+    method: "POST",
+    headers: getHeaders({ "Content-Type": "application/json" }, options?.headers),
+    body: JSON.stringify(productLifecycleRequestDto),
+  });
+};
+
+export const getAdminProductsRestoreMutationKey = () => ["adminProductsRestore"] as const;
+
+export const getAdminProductsRestoreMutationOptions = <
+  TError = ErrorType<ProblemDetailsDtoOutput>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof adminProductsRestore>>,
+    TError,
+    AdminProductsRestoreMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof adminProductsRestore>>,
+  TError,
+  AdminProductsRestoreMutationVariables,
+  TContext
+> => {
+  const mutationKey = getAdminProductsRestoreMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof adminProductsRestore>>,
+    AdminProductsRestoreMutationVariables
+  > = (props) => {
+    const { id, data } = props ?? {};
+
+    return adminProductsRestore(id, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type AdminProductsRestoreMutationResult = NonNullable<
+  Awaited<ReturnType<typeof adminProductsRestore>>
+>;
+export type AdminProductsRestoreMutationBody = ProductLifecycleRequestDto;
+export type AdminProductsRestoreMutationError = ErrorType<ProblemDetailsDtoOutput>;
+export type AdminProductsRestoreMutationVariables = {
+  id: string;
+  data: ProductLifecycleRequestDto;
+};
+
+export const useAdminProductsRestore = <
+  TError = ErrorType<ProblemDetailsDtoOutput>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof adminProductsRestore>>,
+      TError,
+      AdminProductsRestoreMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof adminProductsRestore>>,
+  TError,
+  AdminProductsRestoreMutationVariables,
+  TContext
+> => {
+  return useMutation(getAdminProductsRestoreMutationOptions(options), queryClient);
+};
+
+export const getAdminProductVariantsAddUrl = (productId: string) => {
+  return `/v1/admin/products/${productId}/variants`;
+};
+
+export const adminProductVariantsAdd = async (
+  productId: string,
+  createProductVariantRequestDto: CreateProductVariantRequestDto,
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<AdminProductDtoOutput> => {
+  return apiFetch<AdminProductDtoOutput>(getAdminProductVariantsAddUrl(productId), {
+    ...options,
+    method: "POST",
+    headers: getHeaders({ "Content-Type": "application/json" }, options?.headers),
+    body: JSON.stringify(createProductVariantRequestDto),
+  });
+};
+
+export const getAdminProductVariantsAddMutationKey = () => ["adminProductVariantsAdd"] as const;
+
+export const getAdminProductVariantsAddMutationOptions = <
+  TError = ErrorType<ProblemDetailsDtoOutput>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof adminProductVariantsAdd>>,
+    TError,
+    AdminProductVariantsAddMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof adminProductVariantsAdd>>,
+  TError,
+  AdminProductVariantsAddMutationVariables,
+  TContext
+> => {
+  const mutationKey = getAdminProductVariantsAddMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof adminProductVariantsAdd>>,
+    AdminProductVariantsAddMutationVariables
+  > = (props) => {
+    const { productId, data } = props ?? {};
+
+    return adminProductVariantsAdd(productId, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type AdminProductVariantsAddMutationResult = NonNullable<
+  Awaited<ReturnType<typeof adminProductVariantsAdd>>
+>;
+export type AdminProductVariantsAddMutationBody = CreateProductVariantRequestDto;
+export type AdminProductVariantsAddMutationError = ErrorType<ProblemDetailsDtoOutput>;
+export type AdminProductVariantsAddMutationVariables = {
+  productId: string;
+  data: CreateProductVariantRequestDto;
+};
+
+export const useAdminProductVariantsAdd = <
+  TError = ErrorType<ProblemDetailsDtoOutput>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof adminProductVariantsAdd>>,
+      TError,
+      AdminProductVariantsAddMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof adminProductVariantsAdd>>,
+  TError,
+  AdminProductVariantsAddMutationVariables,
+  TContext
+> => {
+  return useMutation(getAdminProductVariantsAddMutationOptions(options), queryClient);
+};
+
+export const getAdminProductVariantsReorderUrl = (productId: string) => {
+  return `/v1/admin/products/${productId}/variants/order`;
+};
+
+export const adminProductVariantsReorder = async (
+  productId: string,
+  reorderProductVariantsRequestDto: ReorderProductVariantsRequestDto,
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<AdminProductDtoOutput> => {
+  return apiFetch<AdminProductDtoOutput>(getAdminProductVariantsReorderUrl(productId), {
+    ...options,
+    method: "PUT",
+    headers: getHeaders({ "Content-Type": "application/json" }, options?.headers),
+    body: JSON.stringify(reorderProductVariantsRequestDto),
+  });
+};
+
+export const getAdminProductVariantsReorderMutationKey = () =>
+  ["adminProductVariantsReorder"] as const;
+
+export const getAdminProductVariantsReorderMutationOptions = <
+  TError = ErrorType<ProblemDetailsDtoOutput>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof adminProductVariantsReorder>>,
+    TError,
+    AdminProductVariantsReorderMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof adminProductVariantsReorder>>,
+  TError,
+  AdminProductVariantsReorderMutationVariables,
+  TContext
+> => {
+  const mutationKey = getAdminProductVariantsReorderMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof adminProductVariantsReorder>>,
+    AdminProductVariantsReorderMutationVariables
+  > = (props) => {
+    const { productId, data } = props ?? {};
+
+    return adminProductVariantsReorder(productId, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type AdminProductVariantsReorderMutationResult = NonNullable<
+  Awaited<ReturnType<typeof adminProductVariantsReorder>>
+>;
+export type AdminProductVariantsReorderMutationBody = ReorderProductVariantsRequestDto;
+export type AdminProductVariantsReorderMutationError = ErrorType<ProblemDetailsDtoOutput>;
+export type AdminProductVariantsReorderMutationVariables = {
+  productId: string;
+  data: ReorderProductVariantsRequestDto;
+};
+
+export const useAdminProductVariantsReorder = <
+  TError = ErrorType<ProblemDetailsDtoOutput>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof adminProductVariantsReorder>>,
+      TError,
+      AdminProductVariantsReorderMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof adminProductVariantsReorder>>,
+  TError,
+  AdminProductVariantsReorderMutationVariables,
+  TContext
+> => {
+  return useMutation(getAdminProductVariantsReorderMutationOptions(options), queryClient);
+};
+
+export const getAdminProductVariantsUpdateUrl = (productId: string, variantId: string) => {
+  return `/v1/admin/products/${productId}/variants/${variantId}`;
+};
+
+export const adminProductVariantsUpdate = async (
+  productId: string,
+  variantId: string,
+  updateProductVariantRequestDto: UpdateProductVariantRequestDto,
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<AdminProductDtoOutput> => {
+  return apiFetch<AdminProductDtoOutput>(getAdminProductVariantsUpdateUrl(productId, variantId), {
+    ...options,
+    method: "PATCH",
+    headers: getHeaders({ "Content-Type": "application/json" }, options?.headers),
+    body: JSON.stringify(updateProductVariantRequestDto),
+  });
+};
+
+export const getAdminProductVariantsUpdateMutationKey = () =>
+  ["adminProductVariantsUpdate"] as const;
+
+export const getAdminProductVariantsUpdateMutationOptions = <
+  TError = ErrorType<ProblemDetailsDtoOutput>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof adminProductVariantsUpdate>>,
+    TError,
+    AdminProductVariantsUpdateMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof adminProductVariantsUpdate>>,
+  TError,
+  AdminProductVariantsUpdateMutationVariables,
+  TContext
+> => {
+  const mutationKey = getAdminProductVariantsUpdateMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof adminProductVariantsUpdate>>,
+    AdminProductVariantsUpdateMutationVariables
+  > = (props) => {
+    const { productId, variantId, data } = props ?? {};
+
+    return adminProductVariantsUpdate(productId, variantId, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type AdminProductVariantsUpdateMutationResult = NonNullable<
+  Awaited<ReturnType<typeof adminProductVariantsUpdate>>
+>;
+export type AdminProductVariantsUpdateMutationBody = UpdateProductVariantRequestDto;
+export type AdminProductVariantsUpdateMutationError = ErrorType<ProblemDetailsDtoOutput>;
+export type AdminProductVariantsUpdateMutationVariables = {
+  productId: string;
+  variantId: string;
+  data: UpdateProductVariantRequestDto;
+};
+
+export const useAdminProductVariantsUpdate = <
+  TError = ErrorType<ProblemDetailsDtoOutput>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof adminProductVariantsUpdate>>,
+      TError,
+      AdminProductVariantsUpdateMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof adminProductVariantsUpdate>>,
+  TError,
+  AdminProductVariantsUpdateMutationVariables,
+  TContext
+> => {
+  return useMutation(getAdminProductVariantsUpdateMutationOptions(options), queryClient);
+};
+
+export const getAdminProductVariantsRemoveUrl = (
+  productId: string,
+  variantId: string,
+  params: AdminProductVariantsRemoveParams,
+) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : String(value));
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/v1/admin/products/${productId}/variants/${variantId}?${stringifiedParams}`
+    : `/v1/admin/products/${productId}/variants/${variantId}`;
+};
+
+export const adminProductVariantsRemove = async (
+  productId: string,
+  variantId: string,
+  params: AdminProductVariantsRemoveParams,
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<AdminProductDtoOutput> => {
+  return apiFetch<AdminProductDtoOutput>(
+    getAdminProductVariantsRemoveUrl(productId, variantId, params),
+    {
+      ...options,
+      method: "DELETE",
+    },
+  );
+};
+
+export const getAdminProductVariantsRemoveMutationKey = () =>
+  ["adminProductVariantsRemove"] as const;
+
+export const getAdminProductVariantsRemoveMutationOptions = <
+  TError = ErrorType<ProblemDetailsDtoOutput>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof adminProductVariantsRemove>>,
+    TError,
+    AdminProductVariantsRemoveMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof adminProductVariantsRemove>>,
+  TError,
+  AdminProductVariantsRemoveMutationVariables,
+  TContext
+> => {
+  const mutationKey = getAdminProductVariantsRemoveMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof adminProductVariantsRemove>>,
+    AdminProductVariantsRemoveMutationVariables
+  > = (props) => {
+    const { productId, variantId, params } = props ?? {};
+
+    return adminProductVariantsRemove(productId, variantId, params, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type AdminProductVariantsRemoveMutationResult = NonNullable<
+  Awaited<ReturnType<typeof adminProductVariantsRemove>>
+>;
+
+export type AdminProductVariantsRemoveMutationError = ErrorType<ProblemDetailsDtoOutput>;
+export type AdminProductVariantsRemoveMutationVariables = {
+  productId: string;
+  variantId: string;
+  params: AdminProductVariantsRemoveParams;
+};
+
+export const useAdminProductVariantsRemove = <
+  TError = ErrorType<ProblemDetailsDtoOutput>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof adminProductVariantsRemove>>,
+      TError,
+      AdminProductVariantsRemoveMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof adminProductVariantsRemove>>,
+  TError,
+  AdminProductVariantsRemoveMutationVariables,
+  TContext
+> => {
+  return useMutation(getAdminProductVariantsRemoveMutationOptions(options), queryClient);
+};
+
+export const getAdminProductVariantsAdjustStockUrl = (productId: string, variantId: string) => {
+  return `/v1/admin/products/${productId}/variants/${variantId}/stock-adjustments`;
+};
+
+export const adminProductVariantsAdjustStock = async (
+  productId: string,
+  variantId: string,
+  stockAdjustmentRequestDto: StockAdjustmentRequestDto,
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<StockAdjustmentResponseDtoOutput> => {
+  return apiFetch<StockAdjustmentResponseDtoOutput>(
+    getAdminProductVariantsAdjustStockUrl(productId, variantId),
+    {
+      ...options,
+      method: "POST",
+      headers: getHeaders({ "Content-Type": "application/json" }, options?.headers),
+      body: JSON.stringify(stockAdjustmentRequestDto),
+    },
+  );
+};
+
+export const getAdminProductVariantsAdjustStockMutationKey = () =>
+  ["adminProductVariantsAdjustStock"] as const;
+
+export const getAdminProductVariantsAdjustStockMutationOptions = <
+  TError = ErrorType<ProblemDetailsDtoOutput>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof adminProductVariantsAdjustStock>>,
+    TError,
+    AdminProductVariantsAdjustStockMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof adminProductVariantsAdjustStock>>,
+  TError,
+  AdminProductVariantsAdjustStockMutationVariables,
+  TContext
+> => {
+  const mutationKey = getAdminProductVariantsAdjustStockMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof adminProductVariantsAdjustStock>>,
+    AdminProductVariantsAdjustStockMutationVariables
+  > = (props) => {
+    const { productId, variantId, data } = props ?? {};
+
+    return adminProductVariantsAdjustStock(productId, variantId, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type AdminProductVariantsAdjustStockMutationResult = NonNullable<
+  Awaited<ReturnType<typeof adminProductVariantsAdjustStock>>
+>;
+export type AdminProductVariantsAdjustStockMutationBody = StockAdjustmentRequestDto;
+export type AdminProductVariantsAdjustStockMutationError = ErrorType<ProblemDetailsDtoOutput>;
+export type AdminProductVariantsAdjustStockMutationVariables = {
+  productId: string;
+  variantId: string;
+  data: StockAdjustmentRequestDto;
+};
+
+export const useAdminProductVariantsAdjustStock = <
+  TError = ErrorType<ProblemDetailsDtoOutput>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof adminProductVariantsAdjustStock>>,
+      TError,
+      AdminProductVariantsAdjustStockMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof adminProductVariantsAdjustStock>>,
+  TError,
+  AdminProductVariantsAdjustStockMutationVariables,
+  TContext
+> => {
+  return useMutation(getAdminProductVariantsAdjustStockMutationOptions(options), queryClient);
 };

@@ -43,7 +43,9 @@ The schema is TypeScript in `apps/api/src/db/schema/`, one file per module re-ex
 
 - Every route under `/v1/admin` is behind an admin session by default: the global `AdminAuthGuard` (`apps/api/src/admin-auth/`) decides by the matched route, so a new admin controller needs nothing to be protected. Never add `@PublicAdminRoute()`; only sign-in, enrolment and the device code use it, and `test/admin-auth-guard.e2e.test.ts` fails when the list of public admin routes changes.
 - A sensitive admin action (irreversible delete, managing admins or passkeys) also needs a recent passkey confirmation (step-up, ADR-0006): call `assertRecentStepUp(session, now)` from `admin-session.ts` first; it answers `step_up_required`.
-- Errors are `ProblemException(status, code)` with a code from `ERROR_CODES` in `packages/contracts` (RFC 9457, ADR-0004).
+- Errors are `ProblemException(status, code)` with a code from `ERROR_CODES` in `packages/contracts` (RFC 9457, ADR-0004). A new code also needs a Ukrainian message in `apps/admin/src/i18n/uk.json`.
+- An update of a catalog entity checks the `version` it was based on and raises it, in the transaction that locked the row (`apps/api/src/catalog/edits.ts`).
+- A write that changes what the storefront shows collects cache tags (`storefront-tags.ts`) before and after the change, and passes them to `StorefrontCache.changed()` after the commit (ADR-0002).
 
 ## Workflow (GitHub Flow)
 

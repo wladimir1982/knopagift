@@ -6,9 +6,9 @@
 // stock movements, cannot be deleted.
 //
 // Rules that span tables are enforced in the service layer, not here: every product has at least one
-// variant; categories are at most two levels deep; a variant has a stock count exactly when its
-// product's availability tracks stock (`tracksStock` in packages/contracts). Stock functions treat a
-// NULL stock as "not enough stock", so a misconfigured product can never oversell.
+// live (not archived) variant; categories are at most two levels deep; a variant has a stock count
+// exactly when its product's availability tracks stock (`tracksStock` in packages/contracts). Stock
+// functions treat a NULL stock as "not enough stock", so a misconfigured product can never oversell.
 import { AVAILABILITIES, PRODUCT_STATUSES, STOCK_MOVEMENT_REASONS } from "@knopagift/contracts";
 import { sql } from "drizzle-orm";
 import {
@@ -21,6 +21,7 @@ import {
   snakeCase,
   text,
   unique,
+  uniqueIndex,
   uuid,
   type AnyPgColumn,
 } from "drizzle-orm/pg-core";
@@ -30,6 +31,20 @@ import { currencyEnum, localeEnum } from "./common";
 export const productStatusEnum = pgEnum("product_status", PRODUCT_STATUSES);
 export const availabilityEnum = pgEnum("availability", AVAILABILITIES);
 export const stockMovementReasonEnum = pgEnum("stock_movement_reason", STOCK_MOVEMENT_REASONS);
+
+/**
+ * Optimistic lock (#54): every admin update sends the version it was based on and adds one, so a
+ * stale form is refused instead of overwriting newer data. A number, not `updated_at`: JavaScript
+ * dates drop PostgreSQL's microseconds, and a product's version must not change with its stock.
+ */
+function version() {
+  return integer().notNull().default(1);
+}
+
+/** The slug format of packages/contracts (SlugSchema): Latin only, in every locale. */
+function slugFormat(slug: AnyPgColumn) {
+  return sql`${slug} ~ '^[a-z0-9]+(-[a-z0-9]+)*$'`;
+}
 
 /** Name, slug, description and SEO fields of a category, collection or product in one locale. */
 function pageTranslationColumns() {
@@ -55,6 +70,7 @@ export const categories = snakeCase.table(
     parentId: uuid().references((): AnyPgColumn => categories.id, { onDelete: "restrict" }),
     /** Display order among siblings. */
     position: integer().notNull().default(0),
+    version: version(),
     ...timestamps(),
   },
   (table) => [
@@ -76,7 +92,7 @@ export const categoryTranslations = snakeCase.table(
     primaryKey({ columns: [table.categoryId, table.locale] }),
     unique().on(table.locale, table.slug),
     check("category_translations_name_not_empty", sql`${table.name} <> ''`),
-    check("category_translations_slug_not_empty", sql`${table.slug} <> ''`),
+    check("category_translations_slug_format", slugFormat(table.slug)),
   ],
 );
 
@@ -93,10 +109,14 @@ export const collections = snakeCase.table(
     activeFrom: timestamptz(),
     /** … until this moment; NULL means "no end". */
     activeTo: timestamptz(),
+    /** Display order among all collections. */
+    position: integer().notNull().default(0),
+    version: version(),
     ...timestamps(),
   },
   (table) => [
     check("collections_season_not_empty", sql`${table.season} <> ''`),
+    check("collections_position_not_negative", sql`${table.position} >= 0`),
     check(
       "collections_active_range",
       sql`${table.activeFrom} IS NULL OR ${table.activeTo} IS NULL OR ${table.activeFrom} < ${table.activeTo}`,
@@ -116,7 +136,7 @@ export const collectionTranslations = snakeCase.table(
     primaryKey({ columns: [table.collectionId, table.locale] }),
     unique().on(table.locale, table.slug),
     check("collection_translations_name_not_empty", sql`${table.name} <> ''`),
-    check("collection_translations_slug_not_empty", sql`${table.slug} <> ''`),
+    check("collection_translations_slug_format", slugFormat(table.slug)),
   ],
 );
 
@@ -138,6 +158,8 @@ export const products = snakeCase.table(
     categoryId: uuid().references(() => categories.id, { onDelete: "restrict" }),
     /** Set exactly when the status is `archived`. */
     archivedAt: timestamptz(),
+    /** Covers the product's translations, collections and variants too, but not their stock. */
+    version: version(),
     ...timestamps(),
   },
   (table) => [
@@ -169,7 +191,7 @@ export const productTranslations = snakeCase.table(
     primaryKey({ columns: [table.productId, table.locale] }),
     unique().on(table.locale, table.slug),
     check("product_translations_name_not_empty", sql`${table.name} <> ''`),
-    check("product_translations_slug_not_empty", sql`${table.slug} <> ''`),
+    check("product_translations_slug_format", slugFormat(table.slug)),
   ],
 );
 
@@ -195,7 +217,7 @@ export const productCollections = snakeCase.table(
 // Variants and stock
 
 /**
- * Every product has at least one variant (service layer); a product without options has one
+ * Every product has at least one live variant (service layer); a product without options has one
  * default variant, without a label, that carries its price and stock.
  */
 export const productVariants = snakeCase.table(
@@ -205,9 +227,13 @@ export const productVariants = snakeCase.table(
     productId: uuid()
       .notNull()
       .references(() => products.id, { onDelete: "cascade" }),
-    sku: text().unique(),
-    /** Price in minor units of `currency` (ADR-0004: { amount, currency }). */
-    priceAmount: integer().notNull(),
+    /** Unique among live variants, so an archived variant does not block its SKU. */
+    sku: text(),
+    /**
+     * Price in minor units of `currency` (ADR-0004: { amount, currency }). NULL means "not set yet":
+     * allowed in a draft, never in a published or hidden product (service layer). Zero is not a price.
+     */
+    priceAmount: integer(),
     currency: currencyEnum().notNull().default("PLN"),
     /**
      * Units in stock, or NULL when the product's availability does not track stock. Change it only
@@ -216,14 +242,22 @@ export const productVariants = snakeCase.table(
     stock: integer(),
     /** Display order among the product's variants. */
     position: integer().notNull().default(0),
+    /**
+     * Set when a variant with stock movements is removed: the append-only log still references it.
+     * Archived variants are hidden from every list and never count as one of the product's variants.
+     */
+    archivedAt: timestamptz(),
     ...timestamps(),
   },
   (table) => [
-    check("product_variants_price_not_negative", sql`${table.priceAmount} >= 0`),
+    check("product_variants_price_positive", sql`${table.priceAmount} > 0`),
     check("product_variants_stock_not_negative", sql`${table.stock} >= 0`),
     check("product_variants_sku_not_empty", sql`${table.sku} <> ''`),
     check("product_variants_position_not_negative", sql`${table.position} >= 0`),
     index().on(table.productId),
+    uniqueIndex("product_variants_live_sku_unique")
+      .on(table.sku)
+      .where(sql`${table.archivedAt} IS NULL`),
   ],
 );
 

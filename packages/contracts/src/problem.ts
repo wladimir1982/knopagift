@@ -26,6 +26,23 @@ export const ERROR_CODES = [
   "passkey_registration_failed",
   "passkey_not_found",
   "last_passkey",
+  // Admin catalog (#54)
+  "stale_version",
+  "order_outdated",
+  "slug_taken",
+  "sku_taken",
+  "category_not_found",
+  "category_parent_invalid",
+  "category_in_use",
+  "collection_not_found",
+  "collection_in_use",
+  "product_not_publishable",
+  "product_status_conflict",
+  "product_archived",
+  "product_has_stock_history",
+  "last_variant",
+  "stock_not_tracked",
+  "not_enough_stock",
 ] as const;
 
 export const ErrorCodeSchema = z.enum(ERROR_CODES);
@@ -42,6 +59,13 @@ export const ProblemDetailsSchema = z.object({
   status: z.number().int().min(400).max(599),
   code: ErrorCodeSchema,
   detail: z.string().optional(),
+  /**
+   * The fields behind the error, as paths in the entity (an RFC 9457 extension member): with
+   * `product_not_publishable` everything still missing, such as `translations.pl.name`,
+   * `categoryId` or `variants.<variant id>.price`; with `slug_taken` the slug, such as
+   * `translations.en.slug`.
+   */
+  fields: z.array(z.string()).optional(),
 });
 
 export type ProblemDetails = z.infer<typeof ProblemDetailsSchema>;

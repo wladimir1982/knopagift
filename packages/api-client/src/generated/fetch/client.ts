@@ -50,6 +50,22 @@ export const ProblemDetailsDtoOutputCode = {
   passkey_registration_failed: "passkey_registration_failed",
   passkey_not_found: "passkey_not_found",
   last_passkey: "last_passkey",
+  stale_version: "stale_version",
+  order_outdated: "order_outdated",
+  slug_taken: "slug_taken",
+  sku_taken: "sku_taken",
+  category_not_found: "category_not_found",
+  category_parent_invalid: "category_parent_invalid",
+  category_in_use: "category_in_use",
+  collection_not_found: "collection_not_found",
+  collection_in_use: "collection_in_use",
+  product_not_publishable: "product_not_publishable",
+  product_status_conflict: "product_status_conflict",
+  product_archived: "product_archived",
+  product_has_stock_history: "product_has_stock_history",
+  last_variant: "last_variant",
+  stock_not_tracked: "stock_not_tracked",
+  not_enough_stock: "not_enough_stock",
 } as const;
 
 export interface ProblemDetailsDtoOutput {
@@ -62,6 +78,7 @@ export interface ProblemDetailsDtoOutput {
   status: number;
   code: ProblemDetailsDtoOutputCode;
   detail?: string;
+  fields?: string[];
 }
 
 export interface EnrolmentOptionsRequestDto {
@@ -846,6 +863,1532 @@ export interface RenamePasskeyRequestDto {
   label: string;
 }
 
+export type AdminCategoryListDtoOutputItemsItemTranslationsPl = {
+  name: string;
+  slug: string;
+  /** @nullable */
+  description: string | null;
+  /** @nullable */
+  seoTitle: string | null;
+  /** @nullable */
+  seoDescription: string | null;
+};
+
+export type AdminCategoryListDtoOutputItemsItemTranslationsEn = {
+  name: string;
+  slug: string;
+  /** @nullable */
+  description: string | null;
+  /** @nullable */
+  seoTitle: string | null;
+  /** @nullable */
+  seoDescription: string | null;
+};
+
+export type AdminCategoryListDtoOutputItemsItemTranslationsUk = {
+  name: string;
+  slug: string;
+  /** @nullable */
+  description: string | null;
+  /** @nullable */
+  seoTitle: string | null;
+  /** @nullable */
+  seoDescription: string | null;
+};
+
+export type AdminCategoryListDtoOutputItemsItemTranslations = {
+  pl?: AdminCategoryListDtoOutputItemsItemTranslationsPl;
+  en?: AdminCategoryListDtoOutputItemsItemTranslationsEn;
+  uk?: AdminCategoryListDtoOutputItemsItemTranslationsUk;
+};
+
+export type AdminCategoryListDtoOutputItemsItem = {
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$ */
+  id: string;
+  /**
+   * @nullable
+   * @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+   */
+  parentId: string | null;
+  /**
+   * @minimum -9007199254740991
+   * @maximum 9007199254740991
+   */
+  position: number;
+  translations: AdminCategoryListDtoOutputItemsItemTranslations;
+  /**
+   * @minimum 1
+   * @maximum 2147483647
+   */
+  version: number;
+  /** @pattern ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$ */
+  createdAt: string;
+  /** @pattern ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$ */
+  updatedAt: string;
+};
+
+export interface AdminCategoryListDtoOutput {
+  items: AdminCategoryListDtoOutputItemsItem[];
+}
+
+export type AdminCategoryDtoOutputTranslationsPl = {
+  name: string;
+  slug: string;
+  /** @nullable */
+  description: string | null;
+  /** @nullable */
+  seoTitle: string | null;
+  /** @nullable */
+  seoDescription: string | null;
+};
+
+export type AdminCategoryDtoOutputTranslationsEn = {
+  name: string;
+  slug: string;
+  /** @nullable */
+  description: string | null;
+  /** @nullable */
+  seoTitle: string | null;
+  /** @nullable */
+  seoDescription: string | null;
+};
+
+export type AdminCategoryDtoOutputTranslationsUk = {
+  name: string;
+  slug: string;
+  /** @nullable */
+  description: string | null;
+  /** @nullable */
+  seoTitle: string | null;
+  /** @nullable */
+  seoDescription: string | null;
+};
+
+export type AdminCategoryDtoOutputTranslations = {
+  pl?: AdminCategoryDtoOutputTranslationsPl;
+  en?: AdminCategoryDtoOutputTranslationsEn;
+  uk?: AdminCategoryDtoOutputTranslationsUk;
+};
+
+export interface AdminCategoryDtoOutput {
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$ */
+  id: string;
+  /**
+   * @nullable
+   * @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+   */
+  parentId: string | null;
+  /**
+   * @minimum -9007199254740991
+   * @maximum 9007199254740991
+   */
+  position: number;
+  translations: AdminCategoryDtoOutputTranslations;
+  /**
+   * @minimum 1
+   * @maximum 2147483647
+   */
+  version: number;
+  /** @pattern ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$ */
+  createdAt: string;
+  /** @pattern ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$ */
+  updatedAt: string;
+}
+
+export type CreateCategoryRequestDtoTranslationsPl = {
+  /**
+   * @minLength 1
+   * @maxLength 200
+   */
+  name: string;
+  /**
+   * @minLength 1
+   * @maxLength 100
+   * @pattern ^[a-z0-9]+(-[a-z0-9]+)*$
+   */
+  slug?: string;
+  /**
+   * @maxLength 10000
+   * @nullable
+   */
+  description?: string | null;
+  /**
+   * @maxLength 200
+   * @nullable
+   */
+  seoTitle?: string | null;
+  /**
+   * @maxLength 500
+   * @nullable
+   */
+  seoDescription?: string | null;
+};
+
+export type CreateCategoryRequestDtoTranslationsEn = {
+  /**
+   * @minLength 1
+   * @maxLength 200
+   */
+  name: string;
+  /**
+   * @minLength 1
+   * @maxLength 100
+   * @pattern ^[a-z0-9]+(-[a-z0-9]+)*$
+   */
+  slug?: string;
+  /**
+   * @maxLength 10000
+   * @nullable
+   */
+  description?: string | null;
+  /**
+   * @maxLength 200
+   * @nullable
+   */
+  seoTitle?: string | null;
+  /**
+   * @maxLength 500
+   * @nullable
+   */
+  seoDescription?: string | null;
+};
+
+export type CreateCategoryRequestDtoTranslationsUk = {
+  /**
+   * @minLength 1
+   * @maxLength 200
+   */
+  name: string;
+  /**
+   * @minLength 1
+   * @maxLength 100
+   * @pattern ^[a-z0-9]+(-[a-z0-9]+)*$
+   */
+  slug?: string;
+  /**
+   * @maxLength 10000
+   * @nullable
+   */
+  description?: string | null;
+  /**
+   * @maxLength 200
+   * @nullable
+   */
+  seoTitle?: string | null;
+  /**
+   * @maxLength 500
+   * @nullable
+   */
+  seoDescription?: string | null;
+};
+
+export type CreateCategoryRequestDtoTranslations = {
+  pl: CreateCategoryRequestDtoTranslationsPl;
+  en?: CreateCategoryRequestDtoTranslationsEn;
+  uk?: CreateCategoryRequestDtoTranslationsUk;
+};
+
+export interface CreateCategoryRequestDto {
+  /**
+   * @nullable
+   * @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+   */
+  parentId?: string | null;
+  translations: CreateCategoryRequestDtoTranslations;
+}
+
+export interface ReorderCategoriesRequestDto {
+  /**
+   * @nullable
+   * @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+   */
+  parentId: string | null;
+  /**
+   * @minItems 1
+   * @maxItems 500
+   * @items.pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+   */
+  ids: string[];
+}
+
+export type UpdateCategoryRequestDtoTranslationsPl = {
+  /**
+   * @minLength 1
+   * @maxLength 200
+   */
+  name: string;
+  /**
+   * @minLength 1
+   * @maxLength 100
+   * @pattern ^[a-z0-9]+(-[a-z0-9]+)*$
+   */
+  slug?: string;
+  /**
+   * @maxLength 10000
+   * @nullable
+   */
+  description?: string | null;
+  /**
+   * @maxLength 200
+   * @nullable
+   */
+  seoTitle?: string | null;
+  /**
+   * @maxLength 500
+   * @nullable
+   */
+  seoDescription?: string | null;
+};
+
+/**
+ * @nullable
+ */
+export type UpdateCategoryRequestDtoTranslationsEn = {
+  /**
+   * @minLength 1
+   * @maxLength 200
+   */
+  name: string;
+  /**
+   * @minLength 1
+   * @maxLength 100
+   * @pattern ^[a-z0-9]+(-[a-z0-9]+)*$
+   */
+  slug?: string;
+  /**
+   * @maxLength 10000
+   * @nullable
+   */
+  description?: string | null;
+  /**
+   * @maxLength 200
+   * @nullable
+   */
+  seoTitle?: string | null;
+  /**
+   * @maxLength 500
+   * @nullable
+   */
+  seoDescription?: string | null;
+} | null;
+
+/**
+ * @nullable
+ */
+export type UpdateCategoryRequestDtoTranslationsUk = {
+  /**
+   * @minLength 1
+   * @maxLength 200
+   */
+  name: string;
+  /**
+   * @minLength 1
+   * @maxLength 100
+   * @pattern ^[a-z0-9]+(-[a-z0-9]+)*$
+   */
+  slug?: string;
+  /**
+   * @maxLength 10000
+   * @nullable
+   */
+  description?: string | null;
+  /**
+   * @maxLength 200
+   * @nullable
+   */
+  seoTitle?: string | null;
+  /**
+   * @maxLength 500
+   * @nullable
+   */
+  seoDescription?: string | null;
+} | null;
+
+export type UpdateCategoryRequestDtoTranslations = {
+  pl?: UpdateCategoryRequestDtoTranslationsPl;
+  /** @nullable */
+  en?: UpdateCategoryRequestDtoTranslationsEn;
+  /** @nullable */
+  uk?: UpdateCategoryRequestDtoTranslationsUk;
+};
+
+export interface UpdateCategoryRequestDto {
+  /**
+   * @minimum 1
+   * @maximum 2147483647
+   */
+  version: number;
+  /**
+   * @nullable
+   * @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+   */
+  parentId?: string | null;
+  translations?: UpdateCategoryRequestDtoTranslations;
+}
+
+export type AdminCollectionListDtoOutputItemsItemTranslationsPl = {
+  name: string;
+  slug: string;
+  /** @nullable */
+  description: string | null;
+  /** @nullable */
+  seoTitle: string | null;
+  /** @nullable */
+  seoDescription: string | null;
+};
+
+export type AdminCollectionListDtoOutputItemsItemTranslationsEn = {
+  name: string;
+  slug: string;
+  /** @nullable */
+  description: string | null;
+  /** @nullable */
+  seoTitle: string | null;
+  /** @nullable */
+  seoDescription: string | null;
+};
+
+export type AdminCollectionListDtoOutputItemsItemTranslationsUk = {
+  name: string;
+  slug: string;
+  /** @nullable */
+  description: string | null;
+  /** @nullable */
+  seoTitle: string | null;
+  /** @nullable */
+  seoDescription: string | null;
+};
+
+export type AdminCollectionListDtoOutputItemsItemTranslations = {
+  pl?: AdminCollectionListDtoOutputItemsItemTranslationsPl;
+  en?: AdminCollectionListDtoOutputItemsItemTranslationsEn;
+  uk?: AdminCollectionListDtoOutputItemsItemTranslationsUk;
+};
+
+export type AdminCollectionListDtoOutputItemsItem = {
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$ */
+  id: string;
+  /** @nullable */
+  season: string | null;
+  /**
+   * @nullable
+   * @pattern ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$
+   */
+  activeFrom: string | null;
+  /**
+   * @nullable
+   * @pattern ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$
+   */
+  activeTo: string | null;
+  /**
+   * @minimum -9007199254740991
+   * @maximum 9007199254740991
+   */
+  position: number;
+  translations: AdminCollectionListDtoOutputItemsItemTranslations;
+  /**
+   * @minimum 1
+   * @maximum 2147483647
+   */
+  version: number;
+  /** @pattern ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$ */
+  createdAt: string;
+  /** @pattern ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$ */
+  updatedAt: string;
+};
+
+export interface AdminCollectionListDtoOutput {
+  items: AdminCollectionListDtoOutputItemsItem[];
+}
+
+export type AdminCollectionDtoOutputTranslationsPl = {
+  name: string;
+  slug: string;
+  /** @nullable */
+  description: string | null;
+  /** @nullable */
+  seoTitle: string | null;
+  /** @nullable */
+  seoDescription: string | null;
+};
+
+export type AdminCollectionDtoOutputTranslationsEn = {
+  name: string;
+  slug: string;
+  /** @nullable */
+  description: string | null;
+  /** @nullable */
+  seoTitle: string | null;
+  /** @nullable */
+  seoDescription: string | null;
+};
+
+export type AdminCollectionDtoOutputTranslationsUk = {
+  name: string;
+  slug: string;
+  /** @nullable */
+  description: string | null;
+  /** @nullable */
+  seoTitle: string | null;
+  /** @nullable */
+  seoDescription: string | null;
+};
+
+export type AdminCollectionDtoOutputTranslations = {
+  pl?: AdminCollectionDtoOutputTranslationsPl;
+  en?: AdminCollectionDtoOutputTranslationsEn;
+  uk?: AdminCollectionDtoOutputTranslationsUk;
+};
+
+export interface AdminCollectionDtoOutput {
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$ */
+  id: string;
+  /** @nullable */
+  season: string | null;
+  /**
+   * @nullable
+   * @pattern ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$
+   */
+  activeFrom: string | null;
+  /**
+   * @nullable
+   * @pattern ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$
+   */
+  activeTo: string | null;
+  /**
+   * @minimum -9007199254740991
+   * @maximum 9007199254740991
+   */
+  position: number;
+  translations: AdminCollectionDtoOutputTranslations;
+  /**
+   * @minimum 1
+   * @maximum 2147483647
+   */
+  version: number;
+  /** @pattern ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$ */
+  createdAt: string;
+  /** @pattern ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$ */
+  updatedAt: string;
+}
+
+export type CreateCollectionRequestDtoTranslationsPl = {
+  /**
+   * @minLength 1
+   * @maxLength 200
+   */
+  name: string;
+  /**
+   * @minLength 1
+   * @maxLength 100
+   * @pattern ^[a-z0-9]+(-[a-z0-9]+)*$
+   */
+  slug?: string;
+  /**
+   * @maxLength 10000
+   * @nullable
+   */
+  description?: string | null;
+  /**
+   * @maxLength 200
+   * @nullable
+   */
+  seoTitle?: string | null;
+  /**
+   * @maxLength 500
+   * @nullable
+   */
+  seoDescription?: string | null;
+};
+
+export type CreateCollectionRequestDtoTranslationsEn = {
+  /**
+   * @minLength 1
+   * @maxLength 200
+   */
+  name: string;
+  /**
+   * @minLength 1
+   * @maxLength 100
+   * @pattern ^[a-z0-9]+(-[a-z0-9]+)*$
+   */
+  slug?: string;
+  /**
+   * @maxLength 10000
+   * @nullable
+   */
+  description?: string | null;
+  /**
+   * @maxLength 200
+   * @nullable
+   */
+  seoTitle?: string | null;
+  /**
+   * @maxLength 500
+   * @nullable
+   */
+  seoDescription?: string | null;
+};
+
+export type CreateCollectionRequestDtoTranslationsUk = {
+  /**
+   * @minLength 1
+   * @maxLength 200
+   */
+  name: string;
+  /**
+   * @minLength 1
+   * @maxLength 100
+   * @pattern ^[a-z0-9]+(-[a-z0-9]+)*$
+   */
+  slug?: string;
+  /**
+   * @maxLength 10000
+   * @nullable
+   */
+  description?: string | null;
+  /**
+   * @maxLength 200
+   * @nullable
+   */
+  seoTitle?: string | null;
+  /**
+   * @maxLength 500
+   * @nullable
+   */
+  seoDescription?: string | null;
+};
+
+export type CreateCollectionRequestDtoTranslations = {
+  pl: CreateCollectionRequestDtoTranslationsPl;
+  en?: CreateCollectionRequestDtoTranslationsEn;
+  uk?: CreateCollectionRequestDtoTranslationsUk;
+};
+
+export interface CreateCollectionRequestDto {
+  /**
+   * @maxLength 100
+   * @nullable
+   */
+  season?: string | null;
+  /**
+   * @nullable
+   * @pattern ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$
+   */
+  activeFrom?: string | null;
+  /**
+   * @nullable
+   * @pattern ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$
+   */
+  activeTo?: string | null;
+  translations: CreateCollectionRequestDtoTranslations;
+}
+
+export interface ReorderCollectionsRequestDto {
+  /**
+   * @minItems 1
+   * @maxItems 500
+   * @items.pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+   */
+  ids: string[];
+}
+
+export type UpdateCollectionRequestDtoTranslationsPl = {
+  /**
+   * @minLength 1
+   * @maxLength 200
+   */
+  name: string;
+  /**
+   * @minLength 1
+   * @maxLength 100
+   * @pattern ^[a-z0-9]+(-[a-z0-9]+)*$
+   */
+  slug?: string;
+  /**
+   * @maxLength 10000
+   * @nullable
+   */
+  description?: string | null;
+  /**
+   * @maxLength 200
+   * @nullable
+   */
+  seoTitle?: string | null;
+  /**
+   * @maxLength 500
+   * @nullable
+   */
+  seoDescription?: string | null;
+};
+
+/**
+ * @nullable
+ */
+export type UpdateCollectionRequestDtoTranslationsEn = {
+  /**
+   * @minLength 1
+   * @maxLength 200
+   */
+  name: string;
+  /**
+   * @minLength 1
+   * @maxLength 100
+   * @pattern ^[a-z0-9]+(-[a-z0-9]+)*$
+   */
+  slug?: string;
+  /**
+   * @maxLength 10000
+   * @nullable
+   */
+  description?: string | null;
+  /**
+   * @maxLength 200
+   * @nullable
+   */
+  seoTitle?: string | null;
+  /**
+   * @maxLength 500
+   * @nullable
+   */
+  seoDescription?: string | null;
+} | null;
+
+/**
+ * @nullable
+ */
+export type UpdateCollectionRequestDtoTranslationsUk = {
+  /**
+   * @minLength 1
+   * @maxLength 200
+   */
+  name: string;
+  /**
+   * @minLength 1
+   * @maxLength 100
+   * @pattern ^[a-z0-9]+(-[a-z0-9]+)*$
+   */
+  slug?: string;
+  /**
+   * @maxLength 10000
+   * @nullable
+   */
+  description?: string | null;
+  /**
+   * @maxLength 200
+   * @nullable
+   */
+  seoTitle?: string | null;
+  /**
+   * @maxLength 500
+   * @nullable
+   */
+  seoDescription?: string | null;
+} | null;
+
+export type UpdateCollectionRequestDtoTranslations = {
+  pl?: UpdateCollectionRequestDtoTranslationsPl;
+  /** @nullable */
+  en?: UpdateCollectionRequestDtoTranslationsEn;
+  /** @nullable */
+  uk?: UpdateCollectionRequestDtoTranslationsUk;
+};
+
+export interface UpdateCollectionRequestDto {
+  /**
+   * @maxLength 100
+   * @nullable
+   */
+  season?: string | null;
+  /**
+   * @nullable
+   * @pattern ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$
+   */
+  activeFrom?: string | null;
+  /**
+   * @nullable
+   * @pattern ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$
+   */
+  activeTo?: string | null;
+  /**
+   * @minimum 1
+   * @maximum 2147483647
+   */
+  version: number;
+  translations?: UpdateCollectionRequestDtoTranslations;
+}
+
+export type AdminProductListDtoOutputItemsItemStatus =
+  (typeof AdminProductListDtoOutputItemsItemStatus)[keyof typeof AdminProductListDtoOutputItemsItemStatus];
+
+export const AdminProductListDtoOutputItemsItemStatus = {
+  draft: "draft",
+  published: "published",
+  hidden: "hidden",
+  archived: "archived",
+} as const;
+
+export type AdminProductListDtoOutputItemsItemAvailability =
+  (typeof AdminProductListDtoOutputItemsItemAvailability)[keyof typeof AdminProductListDtoOutputItemsItemAvailability];
+
+export const AdminProductListDtoOutputItemsItemAvailability = {
+  in_stock: "in_stock",
+  one_of_a_kind: "one_of_a_kind",
+  made_to_order: "made_to_order",
+  on_request: "on_request",
+} as const;
+
+export type AdminProductListDtoOutputItemsItemVariantsItemPriceCurrency =
+  (typeof AdminProductListDtoOutputItemsItemVariantsItemPriceCurrency)[keyof typeof AdminProductListDtoOutputItemsItemVariantsItemPriceCurrency];
+
+export const AdminProductListDtoOutputItemsItemVariantsItemPriceCurrency = {
+  PLN: "PLN",
+  EUR: "EUR",
+} as const;
+
+/**
+ * @nullable
+ */
+export type AdminProductListDtoOutputItemsItemVariantsItemPrice = {
+  /**
+   * @minimum 1
+   * @maximum 100000000
+   */
+  amount: number;
+  currency: AdminProductListDtoOutputItemsItemVariantsItemPriceCurrency;
+} | null;
+
+export type AdminProductListDtoOutputItemsItemVariantsItemLabels = {
+  pl?: string;
+  en?: string;
+  uk?: string;
+};
+
+export type AdminProductListDtoOutputItemsItemVariantsItem = {
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$ */
+  id: string;
+  /** @nullable */
+  sku: string | null;
+  /** @nullable */
+  price: AdminProductListDtoOutputItemsItemVariantsItemPrice;
+  /**
+   * @minimum -9007199254740991
+   * @maximum 9007199254740991
+   * @nullable
+   */
+  stock: number | null;
+  labels: AdminProductListDtoOutputItemsItemVariantsItemLabels;
+};
+
+export type AdminProductListDtoOutputItemsItemNames = {
+  pl?: string;
+  en?: string;
+  uk?: string;
+};
+
+export type AdminProductListDtoOutputItemsItem = {
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$ */
+  id: string;
+  status: AdminProductListDtoOutputItemsItemStatus;
+  availability: AdminProductListDtoOutputItemsItemAvailability;
+  /**
+   * @nullable
+   * @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+   */
+  categoryId: string | null;
+  variants: AdminProductListDtoOutputItemsItemVariantsItem[];
+  /**
+   * @minimum 1
+   * @maximum 2147483647
+   */
+  version: number;
+  /** @pattern ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$ */
+  updatedAt: string;
+  names: AdminProductListDtoOutputItemsItemNames;
+};
+
+export interface AdminProductListDtoOutput {
+  items: AdminProductListDtoOutputItemsItem[];
+  /**
+   * @minimum -9007199254740991
+   * @maximum 9007199254740991
+   */
+  page: number;
+  /**
+   * @minimum -9007199254740991
+   * @maximum 9007199254740991
+   */
+  limit: number;
+  /**
+   * @minimum -9007199254740991
+   * @maximum 9007199254740991
+   */
+  total: number;
+}
+
+export type AdminProductDtoOutputStatus =
+  (typeof AdminProductDtoOutputStatus)[keyof typeof AdminProductDtoOutputStatus];
+
+export const AdminProductDtoOutputStatus = {
+  draft: "draft",
+  published: "published",
+  hidden: "hidden",
+  archived: "archived",
+} as const;
+
+export type AdminProductDtoOutputAvailability =
+  (typeof AdminProductDtoOutputAvailability)[keyof typeof AdminProductDtoOutputAvailability];
+
+export const AdminProductDtoOutputAvailability = {
+  in_stock: "in_stock",
+  one_of_a_kind: "one_of_a_kind",
+  made_to_order: "made_to_order",
+  on_request: "on_request",
+} as const;
+
+export type AdminProductDtoOutputTranslationsPl = {
+  name: string;
+  slug: string;
+  /** @nullable */
+  description: string | null;
+  /** @nullable */
+  seoTitle: string | null;
+  /** @nullable */
+  seoDescription: string | null;
+};
+
+export type AdminProductDtoOutputTranslationsEn = {
+  name: string;
+  slug: string;
+  /** @nullable */
+  description: string | null;
+  /** @nullable */
+  seoTitle: string | null;
+  /** @nullable */
+  seoDescription: string | null;
+};
+
+export type AdminProductDtoOutputTranslationsUk = {
+  name: string;
+  slug: string;
+  /** @nullable */
+  description: string | null;
+  /** @nullable */
+  seoTitle: string | null;
+  /** @nullable */
+  seoDescription: string | null;
+};
+
+export type AdminProductDtoOutputTranslations = {
+  pl?: AdminProductDtoOutputTranslationsPl;
+  en?: AdminProductDtoOutputTranslationsEn;
+  uk?: AdminProductDtoOutputTranslationsUk;
+};
+
+export type AdminProductDtoOutputVariantsItemPriceCurrency =
+  (typeof AdminProductDtoOutputVariantsItemPriceCurrency)[keyof typeof AdminProductDtoOutputVariantsItemPriceCurrency];
+
+export const AdminProductDtoOutputVariantsItemPriceCurrency = {
+  PLN: "PLN",
+  EUR: "EUR",
+} as const;
+
+/**
+ * @nullable
+ */
+export type AdminProductDtoOutputVariantsItemPrice = {
+  /**
+   * @minimum 1
+   * @maximum 100000000
+   */
+  amount: number;
+  currency: AdminProductDtoOutputVariantsItemPriceCurrency;
+} | null;
+
+export type AdminProductDtoOutputVariantsItemLabels = {
+  pl?: string;
+  en?: string;
+  uk?: string;
+};
+
+export type AdminProductDtoOutputVariantsItem = {
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$ */
+  id: string;
+  /** @nullable */
+  sku: string | null;
+  /** @nullable */
+  price: AdminProductDtoOutputVariantsItemPrice;
+  /**
+   * @minimum -9007199254740991
+   * @maximum 9007199254740991
+   * @nullable
+   */
+  stock: number | null;
+  labels: AdminProductDtoOutputVariantsItemLabels;
+};
+
+export interface AdminProductDtoOutput {
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$ */
+  id: string;
+  status: AdminProductDtoOutputStatus;
+  availability: AdminProductDtoOutputAvailability;
+  /**
+   * @minimum -9007199254740991
+   * @maximum 9007199254740991
+   * @nullable
+   */
+  leadTimeDays: number | null;
+  /**
+   * @nullable
+   * @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+   */
+  categoryId: string | null;
+  /** @items.pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$ */
+  collectionIds: string[];
+  translations: AdminProductDtoOutputTranslations;
+  variants: AdminProductDtoOutputVariantsItem[];
+  /**
+   * @nullable
+   * @pattern ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$
+   */
+  archivedAt: string | null;
+  /**
+   * @minimum 1
+   * @maximum 2147483647
+   */
+  version: number;
+  /** @pattern ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$ */
+  createdAt: string;
+  /** @pattern ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$ */
+  updatedAt: string;
+}
+
+export type CreateProductRequestDtoAvailability =
+  (typeof CreateProductRequestDtoAvailability)[keyof typeof CreateProductRequestDtoAvailability];
+
+export const CreateProductRequestDtoAvailability = {
+  in_stock: "in_stock",
+  one_of_a_kind: "one_of_a_kind",
+  made_to_order: "made_to_order",
+  on_request: "on_request",
+} as const;
+
+export type CreateProductRequestDtoTranslationsPl = {
+  /**
+   * @minLength 1
+   * @maxLength 200
+   */
+  name: string;
+  /**
+   * @minLength 1
+   * @maxLength 100
+   * @pattern ^[a-z0-9]+(-[a-z0-9]+)*$
+   */
+  slug?: string;
+  /**
+   * @maxLength 10000
+   * @nullable
+   */
+  description?: string | null;
+  /**
+   * @maxLength 200
+   * @nullable
+   */
+  seoTitle?: string | null;
+  /**
+   * @maxLength 500
+   * @nullable
+   */
+  seoDescription?: string | null;
+};
+
+export type CreateProductRequestDtoTranslationsEn = {
+  /**
+   * @minLength 1
+   * @maxLength 200
+   */
+  name: string;
+  /**
+   * @minLength 1
+   * @maxLength 100
+   * @pattern ^[a-z0-9]+(-[a-z0-9]+)*$
+   */
+  slug?: string;
+  /**
+   * @maxLength 10000
+   * @nullable
+   */
+  description?: string | null;
+  /**
+   * @maxLength 200
+   * @nullable
+   */
+  seoTitle?: string | null;
+  /**
+   * @maxLength 500
+   * @nullable
+   */
+  seoDescription?: string | null;
+};
+
+export type CreateProductRequestDtoTranslationsUk = {
+  /**
+   * @minLength 1
+   * @maxLength 200
+   */
+  name: string;
+  /**
+   * @minLength 1
+   * @maxLength 100
+   * @pattern ^[a-z0-9]+(-[a-z0-9]+)*$
+   */
+  slug?: string;
+  /**
+   * @maxLength 10000
+   * @nullable
+   */
+  description?: string | null;
+  /**
+   * @maxLength 200
+   * @nullable
+   */
+  seoTitle?: string | null;
+  /**
+   * @maxLength 500
+   * @nullable
+   */
+  seoDescription?: string | null;
+};
+
+export type CreateProductRequestDtoTranslations = {
+  pl?: CreateProductRequestDtoTranslationsPl;
+  en?: CreateProductRequestDtoTranslationsEn;
+  uk?: CreateProductRequestDtoTranslationsUk;
+};
+
+export type CreateProductRequestDtoVariantsItemPriceCurrency =
+  (typeof CreateProductRequestDtoVariantsItemPriceCurrency)[keyof typeof CreateProductRequestDtoVariantsItemPriceCurrency];
+
+export const CreateProductRequestDtoVariantsItemPriceCurrency = {
+  PLN: "PLN",
+  EUR: "EUR",
+} as const;
+
+/**
+ * @nullable
+ */
+export type CreateProductRequestDtoVariantsItemPrice = {
+  /**
+   * @minimum 1
+   * @maximum 100000000
+   */
+  amount: number;
+  currency: CreateProductRequestDtoVariantsItemPriceCurrency;
+} | null;
+
+export type CreateProductRequestDtoVariantsItemLabels = {
+  /**
+   * @minLength 1
+   * @maxLength 100
+   * @nullable
+   */
+  pl?: string | null;
+  /**
+   * @minLength 1
+   * @maxLength 100
+   * @nullable
+   */
+  en?: string | null;
+  /**
+   * @minLength 1
+   * @maxLength 100
+   * @nullable
+   */
+  uk?: string | null;
+};
+
+export type CreateProductRequestDtoVariantsItem = {
+  /**
+   * @maxLength 64
+   * @nullable
+   */
+  sku?: string | null;
+  /** @nullable */
+  price?: CreateProductRequestDtoVariantsItemPrice;
+  labels?: CreateProductRequestDtoVariantsItemLabels;
+};
+
+export interface CreateProductRequestDto {
+  availability: CreateProductRequestDtoAvailability;
+  /**
+   * @minimum 1
+   * @maximum 365
+   * @nullable
+   */
+  leadTimeDays?: number | null;
+  /**
+   * @nullable
+   * @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+   */
+  categoryId?: string | null;
+  /**
+   * @maxItems 500
+   * @items.pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+   */
+  collectionIds?: string[];
+  translations: CreateProductRequestDtoTranslations;
+  /**
+   * @minItems 1
+   * @maxItems 100
+   */
+  variants?: CreateProductRequestDtoVariantsItem[];
+}
+
+export type UpdateProductRequestDtoAvailability =
+  (typeof UpdateProductRequestDtoAvailability)[keyof typeof UpdateProductRequestDtoAvailability];
+
+export const UpdateProductRequestDtoAvailability = {
+  in_stock: "in_stock",
+  one_of_a_kind: "one_of_a_kind",
+  made_to_order: "made_to_order",
+  on_request: "on_request",
+} as const;
+
+/**
+ * @nullable
+ */
+export type UpdateProductRequestDtoTranslationsPl = {
+  /**
+   * @minLength 1
+   * @maxLength 200
+   */
+  name: string;
+  /**
+   * @minLength 1
+   * @maxLength 100
+   * @pattern ^[a-z0-9]+(-[a-z0-9]+)*$
+   */
+  slug?: string;
+  /**
+   * @maxLength 10000
+   * @nullable
+   */
+  description?: string | null;
+  /**
+   * @maxLength 200
+   * @nullable
+   */
+  seoTitle?: string | null;
+  /**
+   * @maxLength 500
+   * @nullable
+   */
+  seoDescription?: string | null;
+} | null;
+
+/**
+ * @nullable
+ */
+export type UpdateProductRequestDtoTranslationsEn = {
+  /**
+   * @minLength 1
+   * @maxLength 200
+   */
+  name: string;
+  /**
+   * @minLength 1
+   * @maxLength 100
+   * @pattern ^[a-z0-9]+(-[a-z0-9]+)*$
+   */
+  slug?: string;
+  /**
+   * @maxLength 10000
+   * @nullable
+   */
+  description?: string | null;
+  /**
+   * @maxLength 200
+   * @nullable
+   */
+  seoTitle?: string | null;
+  /**
+   * @maxLength 500
+   * @nullable
+   */
+  seoDescription?: string | null;
+} | null;
+
+/**
+ * @nullable
+ */
+export type UpdateProductRequestDtoTranslationsUk = {
+  /**
+   * @minLength 1
+   * @maxLength 200
+   */
+  name: string;
+  /**
+   * @minLength 1
+   * @maxLength 100
+   * @pattern ^[a-z0-9]+(-[a-z0-9]+)*$
+   */
+  slug?: string;
+  /**
+   * @maxLength 10000
+   * @nullable
+   */
+  description?: string | null;
+  /**
+   * @maxLength 200
+   * @nullable
+   */
+  seoTitle?: string | null;
+  /**
+   * @maxLength 500
+   * @nullable
+   */
+  seoDescription?: string | null;
+} | null;
+
+export type UpdateProductRequestDtoTranslations = {
+  /** @nullable */
+  pl?: UpdateProductRequestDtoTranslationsPl;
+  /** @nullable */
+  en?: UpdateProductRequestDtoTranslationsEn;
+  /** @nullable */
+  uk?: UpdateProductRequestDtoTranslationsUk;
+};
+
+export interface UpdateProductRequestDto {
+  /**
+   * @minimum 1
+   * @maximum 2147483647
+   */
+  version: number;
+  availability?: UpdateProductRequestDtoAvailability;
+  /**
+   * @minimum 1
+   * @maximum 365
+   * @nullable
+   */
+  leadTimeDays?: number | null;
+  /**
+   * @nullable
+   * @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+   */
+  categoryId?: string | null;
+  /**
+   * @maxItems 500
+   * @items.pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+   */
+  collectionIds?: string[];
+  translations?: UpdateProductRequestDtoTranslations;
+}
+
+export interface ProductLifecycleRequestDto {
+  /**
+   * @minimum 1
+   * @maximum 2147483647
+   */
+  version: number;
+}
+
+export type CreateProductVariantRequestDtoPriceCurrency =
+  (typeof CreateProductVariantRequestDtoPriceCurrency)[keyof typeof CreateProductVariantRequestDtoPriceCurrency];
+
+export const CreateProductVariantRequestDtoPriceCurrency = {
+  PLN: "PLN",
+  EUR: "EUR",
+} as const;
+
+/**
+ * @nullable
+ */
+export type CreateProductVariantRequestDtoPrice = {
+  /**
+   * @minimum 1
+   * @maximum 100000000
+   */
+  amount: number;
+  currency: CreateProductVariantRequestDtoPriceCurrency;
+} | null;
+
+export type CreateProductVariantRequestDtoLabels = {
+  /**
+   * @minLength 1
+   * @maxLength 100
+   * @nullable
+   */
+  pl?: string | null;
+  /**
+   * @minLength 1
+   * @maxLength 100
+   * @nullable
+   */
+  en?: string | null;
+  /**
+   * @minLength 1
+   * @maxLength 100
+   * @nullable
+   */
+  uk?: string | null;
+};
+
+export interface CreateProductVariantRequestDto {
+  /**
+   * @maxLength 64
+   * @nullable
+   */
+  sku?: string | null;
+  /** @nullable */
+  price?: CreateProductVariantRequestDtoPrice;
+  labels?: CreateProductVariantRequestDtoLabels;
+  /**
+   * @minimum 1
+   * @maximum 2147483647
+   */
+  version: number;
+}
+
+export interface ReorderProductVariantsRequestDto {
+  /**
+   * @minimum 1
+   * @maximum 2147483647
+   */
+  version: number;
+  /**
+   * @minItems 1
+   * @maxItems 500
+   * @items.pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+   */
+  ids: string[];
+}
+
+export type UpdateProductVariantRequestDtoPriceCurrency =
+  (typeof UpdateProductVariantRequestDtoPriceCurrency)[keyof typeof UpdateProductVariantRequestDtoPriceCurrency];
+
+export const UpdateProductVariantRequestDtoPriceCurrency = {
+  PLN: "PLN",
+  EUR: "EUR",
+} as const;
+
+/**
+ * @nullable
+ */
+export type UpdateProductVariantRequestDtoPrice = {
+  /**
+   * @minimum 1
+   * @maximum 100000000
+   */
+  amount: number;
+  currency: UpdateProductVariantRequestDtoPriceCurrency;
+} | null;
+
+export type UpdateProductVariantRequestDtoLabels = {
+  /**
+   * @minLength 1
+   * @maxLength 100
+   * @nullable
+   */
+  pl?: string | null;
+  /**
+   * @minLength 1
+   * @maxLength 100
+   * @nullable
+   */
+  en?: string | null;
+  /**
+   * @minLength 1
+   * @maxLength 100
+   * @nullable
+   */
+  uk?: string | null;
+};
+
+export interface UpdateProductVariantRequestDto {
+  /**
+   * @maxLength 64
+   * @nullable
+   */
+  sku?: string | null;
+  /** @nullable */
+  price?: UpdateProductVariantRequestDtoPrice;
+  labels?: UpdateProductVariantRequestDtoLabels;
+  /**
+   * @minimum 1
+   * @maximum 2147483647
+   */
+  version: number;
+}
+
+export interface StockAdjustmentRequestDto {
+  /**
+   * @minimum -100000
+   * @maximum 100000
+   */
+  delta: number;
+  /**
+   * @minLength 1
+   * @maxLength 500
+   */
+  note: string;
+}
+
+export interface StockAdjustmentResponseDtoOutput {
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$ */
+  variantId: string;
+  /**
+   * @minimum -9007199254740991
+   * @maximum 9007199254740991
+   */
+  stock: number;
+}
+
+export type AdminProductsListParams = {
+  /**
+   * @minimum 1
+   * @maximum 100000
+   */
+  page?: number;
+  /**
+   * @minimum 1
+   * @maximum 100
+   */
+  limit?: number;
+  status?: AdminProductsListStatus;
+  availability?: AdminProductsListAvailability;
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$ */
+  categoryId?: string;
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$ */
+  collectionId?: string;
+  /** @maxLength 100 */
+  search?: string;
+};
+
+export type AdminProductsListStatus =
+  (typeof AdminProductsListStatus)[keyof typeof AdminProductsListStatus];
+
+export const AdminProductsListStatus = {
+  draft: "draft",
+  published: "published",
+  hidden: "hidden",
+  archived: "archived",
+} as const;
+
+export type AdminProductsListAvailability =
+  (typeof AdminProductsListAvailability)[keyof typeof AdminProductsListAvailability];
+
+export const AdminProductsListAvailability = {
+  in_stock: "in_stock",
+  one_of_a_kind: "one_of_a_kind",
+  made_to_order: "made_to_order",
+  on_request: "on_request",
+} as const;
+
+export type AdminProductVariantsRemoveParams = {
+  version: number;
+};
+
 const getHeaders = (
   ...sources: (
     | RequestInit["headers"]
@@ -1159,4 +2702,415 @@ export const adminPasskeysRemove = async (
     ...options,
     method: "DELETE",
   });
+};
+
+export const getAdminCategoriesListUrl = () => {
+  return `/v1/admin/categories`;
+};
+
+export const adminCategoriesList = async (
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<AdminCategoryListDtoOutput> => {
+  return apiFetch<AdminCategoryListDtoOutput>(getAdminCategoriesListUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getAdminCategoriesCreateUrl = () => {
+  return `/v1/admin/categories`;
+};
+
+export const adminCategoriesCreate = async (
+  createCategoryRequestDto: CreateCategoryRequestDto,
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<AdminCategoryDtoOutput> => {
+  return apiFetch<AdminCategoryDtoOutput>(getAdminCategoriesCreateUrl(), {
+    ...options,
+    ...jsonRequestOptions("POST", createCategoryRequestDto, options?.headers),
+  });
+};
+
+export const getAdminCategoriesGetUrl = (id: string) => {
+  return `/v1/admin/categories/${id}`;
+};
+
+export const adminCategoriesGet = async (
+  id: string,
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<AdminCategoryDtoOutput> => {
+  return apiFetch<AdminCategoryDtoOutput>(getAdminCategoriesGetUrl(id), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getAdminCategoriesUpdateUrl = (id: string) => {
+  return `/v1/admin/categories/${id}`;
+};
+
+export const adminCategoriesUpdate = async (
+  id: string,
+  updateCategoryRequestDto: UpdateCategoryRequestDto,
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<AdminCategoryDtoOutput> => {
+  return apiFetch<AdminCategoryDtoOutput>(getAdminCategoriesUpdateUrl(id), {
+    ...options,
+    ...jsonRequestOptions("PATCH", updateCategoryRequestDto, options?.headers),
+  });
+};
+
+export const getAdminCategoriesRemoveUrl = (id: string) => {
+  return `/v1/admin/categories/${id}`;
+};
+
+export const adminCategoriesRemove = async (
+  id: string,
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<void> => {
+  return apiFetch<void>(getAdminCategoriesRemoveUrl(id), {
+    ...options,
+    method: "DELETE",
+  });
+};
+
+export const getAdminCategoriesReorderUrl = () => {
+  return `/v1/admin/categories/order`;
+};
+
+export const adminCategoriesReorder = async (
+  reorderCategoriesRequestDto: ReorderCategoriesRequestDto,
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<void> => {
+  return apiFetch<void>(getAdminCategoriesReorderUrl(), {
+    ...options,
+    ...jsonRequestOptions("PUT", reorderCategoriesRequestDto, options?.headers),
+  });
+};
+
+export const getAdminCollectionsListUrl = () => {
+  return `/v1/admin/collections`;
+};
+
+export const adminCollectionsList = async (
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<AdminCollectionListDtoOutput> => {
+  return apiFetch<AdminCollectionListDtoOutput>(getAdminCollectionsListUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getAdminCollectionsCreateUrl = () => {
+  return `/v1/admin/collections`;
+};
+
+export const adminCollectionsCreate = async (
+  createCollectionRequestDto: CreateCollectionRequestDto,
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<AdminCollectionDtoOutput> => {
+  return apiFetch<AdminCollectionDtoOutput>(getAdminCollectionsCreateUrl(), {
+    ...options,
+    ...jsonRequestOptions("POST", createCollectionRequestDto, options?.headers),
+  });
+};
+
+export const getAdminCollectionsGetUrl = (id: string) => {
+  return `/v1/admin/collections/${id}`;
+};
+
+export const adminCollectionsGet = async (
+  id: string,
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<AdminCollectionDtoOutput> => {
+  return apiFetch<AdminCollectionDtoOutput>(getAdminCollectionsGetUrl(id), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getAdminCollectionsUpdateUrl = (id: string) => {
+  return `/v1/admin/collections/${id}`;
+};
+
+export const adminCollectionsUpdate = async (
+  id: string,
+  updateCollectionRequestDto: UpdateCollectionRequestDto,
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<AdminCollectionDtoOutput> => {
+  return apiFetch<AdminCollectionDtoOutput>(getAdminCollectionsUpdateUrl(id), {
+    ...options,
+    ...jsonRequestOptions("PATCH", updateCollectionRequestDto, options?.headers),
+  });
+};
+
+export const getAdminCollectionsRemoveUrl = (id: string) => {
+  return `/v1/admin/collections/${id}`;
+};
+
+export const adminCollectionsRemove = async (
+  id: string,
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<void> => {
+  return apiFetch<void>(getAdminCollectionsRemoveUrl(id), {
+    ...options,
+    method: "DELETE",
+  });
+};
+
+export const getAdminCollectionsReorderUrl = () => {
+  return `/v1/admin/collections/order`;
+};
+
+export const adminCollectionsReorder = async (
+  reorderCollectionsRequestDto: ReorderCollectionsRequestDto,
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<void> => {
+  return apiFetch<void>(getAdminCollectionsReorderUrl(), {
+    ...options,
+    ...jsonRequestOptions("PUT", reorderCollectionsRequestDto, options?.headers),
+  });
+};
+
+export const getAdminProductsListUrl = (params?: AdminProductsListParams) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : String(value));
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/v1/admin/products?${stringifiedParams}`
+    : `/v1/admin/products`;
+};
+
+export const adminProductsList = async (
+  params?: AdminProductsListParams,
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<AdminProductListDtoOutput> => {
+  return apiFetch<AdminProductListDtoOutput>(getAdminProductsListUrl(params), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getAdminProductsCreateUrl = () => {
+  return `/v1/admin/products`;
+};
+
+export const adminProductsCreate = async (
+  createProductRequestDto: CreateProductRequestDto,
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<AdminProductDtoOutput> => {
+  return apiFetch<AdminProductDtoOutput>(getAdminProductsCreateUrl(), {
+    ...options,
+    ...jsonRequestOptions("POST", createProductRequestDto, options?.headers),
+  });
+};
+
+export const getAdminProductsGetUrl = (id: string) => {
+  return `/v1/admin/products/${id}`;
+};
+
+export const adminProductsGet = async (
+  id: string,
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<AdminProductDtoOutput> => {
+  return apiFetch<AdminProductDtoOutput>(getAdminProductsGetUrl(id), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getAdminProductsUpdateUrl = (id: string) => {
+  return `/v1/admin/products/${id}`;
+};
+
+export const adminProductsUpdate = async (
+  id: string,
+  updateProductRequestDto: UpdateProductRequestDto,
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<AdminProductDtoOutput> => {
+  return apiFetch<AdminProductDtoOutput>(getAdminProductsUpdateUrl(id), {
+    ...options,
+    ...jsonRequestOptions("PATCH", updateProductRequestDto, options?.headers),
+  });
+};
+
+export const getAdminProductsRemoveUrl = (id: string) => {
+  return `/v1/admin/products/${id}`;
+};
+
+export const adminProductsRemove = async (
+  id: string,
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<void> => {
+  return apiFetch<void>(getAdminProductsRemoveUrl(id), {
+    ...options,
+    method: "DELETE",
+  });
+};
+
+export const getAdminProductsPublishUrl = (id: string) => {
+  return `/v1/admin/products/${id}/publish`;
+};
+
+export const adminProductsPublish = async (
+  id: string,
+  productLifecycleRequestDto: ProductLifecycleRequestDto,
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<AdminProductDtoOutput> => {
+  return apiFetch<AdminProductDtoOutput>(getAdminProductsPublishUrl(id), {
+    ...options,
+    ...jsonRequestOptions("POST", productLifecycleRequestDto, options?.headers),
+  });
+};
+
+export const getAdminProductsHideUrl = (id: string) => {
+  return `/v1/admin/products/${id}/hide`;
+};
+
+export const adminProductsHide = async (
+  id: string,
+  productLifecycleRequestDto: ProductLifecycleRequestDto,
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<AdminProductDtoOutput> => {
+  return apiFetch<AdminProductDtoOutput>(getAdminProductsHideUrl(id), {
+    ...options,
+    ...jsonRequestOptions("POST", productLifecycleRequestDto, options?.headers),
+  });
+};
+
+export const getAdminProductsArchiveUrl = (id: string) => {
+  return `/v1/admin/products/${id}/archive`;
+};
+
+export const adminProductsArchive = async (
+  id: string,
+  productLifecycleRequestDto: ProductLifecycleRequestDto,
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<AdminProductDtoOutput> => {
+  return apiFetch<AdminProductDtoOutput>(getAdminProductsArchiveUrl(id), {
+    ...options,
+    ...jsonRequestOptions("POST", productLifecycleRequestDto, options?.headers),
+  });
+};
+
+export const getAdminProductsRestoreUrl = (id: string) => {
+  return `/v1/admin/products/${id}/restore`;
+};
+
+export const adminProductsRestore = async (
+  id: string,
+  productLifecycleRequestDto: ProductLifecycleRequestDto,
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<AdminProductDtoOutput> => {
+  return apiFetch<AdminProductDtoOutput>(getAdminProductsRestoreUrl(id), {
+    ...options,
+    ...jsonRequestOptions("POST", productLifecycleRequestDto, options?.headers),
+  });
+};
+
+export const getAdminProductVariantsAddUrl = (productId: string) => {
+  return `/v1/admin/products/${productId}/variants`;
+};
+
+export const adminProductVariantsAdd = async (
+  productId: string,
+  createProductVariantRequestDto: CreateProductVariantRequestDto,
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<AdminProductDtoOutput> => {
+  return apiFetch<AdminProductDtoOutput>(getAdminProductVariantsAddUrl(productId), {
+    ...options,
+    ...jsonRequestOptions("POST", createProductVariantRequestDto, options?.headers),
+  });
+};
+
+export const getAdminProductVariantsReorderUrl = (productId: string) => {
+  return `/v1/admin/products/${productId}/variants/order`;
+};
+
+export const adminProductVariantsReorder = async (
+  productId: string,
+  reorderProductVariantsRequestDto: ReorderProductVariantsRequestDto,
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<AdminProductDtoOutput> => {
+  return apiFetch<AdminProductDtoOutput>(getAdminProductVariantsReorderUrl(productId), {
+    ...options,
+    ...jsonRequestOptions("PUT", reorderProductVariantsRequestDto, options?.headers),
+  });
+};
+
+export const getAdminProductVariantsUpdateUrl = (productId: string, variantId: string) => {
+  return `/v1/admin/products/${productId}/variants/${variantId}`;
+};
+
+export const adminProductVariantsUpdate = async (
+  productId: string,
+  variantId: string,
+  updateProductVariantRequestDto: UpdateProductVariantRequestDto,
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<AdminProductDtoOutput> => {
+  return apiFetch<AdminProductDtoOutput>(getAdminProductVariantsUpdateUrl(productId, variantId), {
+    ...options,
+    ...jsonRequestOptions("PATCH", updateProductVariantRequestDto, options?.headers),
+  });
+};
+
+export const getAdminProductVariantsRemoveUrl = (
+  productId: string,
+  variantId: string,
+  params: AdminProductVariantsRemoveParams,
+) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : String(value));
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/v1/admin/products/${productId}/variants/${variantId}?${stringifiedParams}`
+    : `/v1/admin/products/${productId}/variants/${variantId}`;
+};
+
+export const adminProductVariantsRemove = async (
+  productId: string,
+  variantId: string,
+  params: AdminProductVariantsRemoveParams,
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<AdminProductDtoOutput> => {
+  return apiFetch<AdminProductDtoOutput>(
+    getAdminProductVariantsRemoveUrl(productId, variantId, params),
+    {
+      ...options,
+      method: "DELETE",
+    },
+  );
+};
+
+export const getAdminProductVariantsAdjustStockUrl = (productId: string, variantId: string) => {
+  return `/v1/admin/products/${productId}/variants/${variantId}/stock-adjustments`;
+};
+
+export const adminProductVariantsAdjustStock = async (
+  productId: string,
+  variantId: string,
+  stockAdjustmentRequestDto: StockAdjustmentRequestDto,
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<StockAdjustmentResponseDtoOutput> => {
+  return apiFetch<StockAdjustmentResponseDtoOutput>(
+    getAdminProductVariantsAdjustStockUrl(productId, variantId),
+    {
+      ...options,
+      ...jsonRequestOptions("POST", stockAdjustmentRequestDto, options?.headers),
+    },
+  );
 };

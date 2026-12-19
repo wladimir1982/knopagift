@@ -72,11 +72,22 @@ describe("catalog schema (integration)", () => {
       );
     });
 
-    it("rejects a negative price", async () => {
-      await expectDatabaseError(createProduct(db, { priceAmount: -1 }), {
-        code: SqlState.checkViolation,
-        constraint: "product_variants_price_not_negative",
-      });
+    it("rejects a price that is zero or negative", async () => {
+      for (const priceAmount of [0, -1]) {
+        await expectDatabaseError(createProduct(db, { priceAmount }), {
+          code: SqlState.checkViolation,
+          constraint: "product_variants_price_positive",
+        });
+      }
+    });
+
+    it("allows a price that is not set yet (NULL)", async () => {
+      const { variantId } = await createProduct(db, { priceAmount: null });
+      const [variant] = await db
+        .select({ priceAmount: productVariants.priceAmount })
+        .from(productVariants)
+        .where(eq(productVariants.id, variantId));
+      expect(variant?.priceAmount).toBeNull();
     });
 
     it("rejects a value outside an enum", async () => {
@@ -92,7 +103,7 @@ describe("catalog schema (integration)", () => {
       );
     });
 
-    it("keeps a SKU unique", async () => {
+    it("keeps a SKU unique among live variants", async () => {
       const first = await createProduct(db);
       const second = await createProduct(db);
       await db
@@ -104,8 +115,18 @@ describe("catalog schema (integration)", () => {
           .update(productVariants)
           .set({ sku: "TEST-SKU-1" })
           .where(eq(productVariants.id, second.variantId)),
-        { code: SqlState.uniqueViolation },
+        { code: SqlState.uniqueViolation, constraint: "product_variants_live_sku_unique" },
       );
+
+      // An archived variant no longer blocks its SKU.
+      await db
+        .update(productVariants)
+        .set({ archivedAt: new Date() })
+        .where(eq(productVariants.id, first.variantId));
+      await db
+        .update(productVariants)
+        .set({ sku: "TEST-SKU-1" })
+        .where(eq(productVariants.id, second.variantId));
     });
   });
 
@@ -202,7 +223,7 @@ describe("catalog schema (integration)", () => {
       );
     });
 
-    it("reject an empty name or slug", async () => {
+    it("reject an empty name", async () => {
       const categoryId = await createCategory(db);
       await expectDatabaseError(
         db
@@ -210,6 +231,18 @@ describe("catalog schema (integration)", () => {
           .values({ categoryId, locale: "uk", name: "", slug: "test-category-empty" }),
         { code: SqlState.checkViolation, constraint: "category_translations_name_not_empty" },
       );
+    });
+
+    it("accept only Latin slugs, in every locale", async () => {
+      const categoryId = await createCategory(db);
+      for (const slug of ["", "ляльки", "Dolls", "two--hyphens", "-dolls", "dolls-"]) {
+        await expectDatabaseError(
+          db
+            .insert(categoryTranslations)
+            .values({ categoryId, locale: "uk", name: "Test category", slug }),
+          { code: SqlState.checkViolation, constraint: "category_translations_slug_format" },
+        );
+      }
     });
   });
 

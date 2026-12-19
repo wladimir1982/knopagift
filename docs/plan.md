@@ -115,7 +115,18 @@ Category, collection and availability are three independent axes: _what it is_, 
 
 **Lifecycle:** draft → published → hidden → archived. Only drafts can be deleted; published products are archived because orders reference them.
 
-**Catalog schema (#53):** variant labels are translated (`product_variant_translations`); a product without options has one default variant without a label. Rows a product owns (translations, variants, collection links) are deleted with it, so a draft is deleted in one statement; references (category, parent category, stock movements) block deletes, so a draft with stock movements can only be archived. A category is required while a product is published or hidden, not for drafts or archived products, so such a draft can be archived without one. `stock_movements` is append-only (a trigger rejects `UPDATE` and `DELETE`). Rules that span tables are enforced in the service layer: at least one variant per product, at most two category levels, and a stock count exactly when the availability tracks stock (`in_stock`, `one_of_a_kind`).
+**Catalog schema (#53):** variant labels are translated (`product_variant_translations`); a product without options has one default variant without a label. Rows a product owns (translations, variants, collection links) are deleted with it, so a draft is deleted in one statement; references (category, parent category, stock movements) block deletes, so a draft with stock movements can only be archived. A category is required while a product is published or hidden, not for drafts or archived products, so such a draft can be archived without one. `stock_movements` is append-only (a trigger rejects `UPDATE` and `DELETE`). Rules that span tables are enforced in the service layer: at least one live variant per product, at most two category levels, and a stock count exactly when the availability tracks stock (`in_stock`, `one_of_a_kind`).
+
+**Admin catalog rules (#54):**
+
+- **Publishing** needs a Polish name and slug, a category, a price above zero on every live variant, stock set when the availability tracks it, and a lead time for `made_to_order`. A published or hidden product cannot be edited into breaking these rules. Categories and collections have no draft state, so they always have a Polish translation.
+- **Price not set yet** is `NULL`, never 0.
+- **Removing a variant** deletes it when it has no stock movements and archives it (`archived_at`, hidden from every list) when it has. The last live variant can be neither deleted nor archived.
+- **Archived products** are read-only. Restoring returns a product to hidden when it passes the publishing rules, otherwise to draft.
+- **Changing the availability** to one without stock writes the remaining units off with an `adjustment` and sets stock to `NULL`; changing it back starts at 0 without a movement.
+- **Slugs** are Latin in every locale (`^[a-z0-9]+(-[a-z0-9]+)*$`), made from the name (Ukrainian by the official 2010 transliteration, Polish without diacritics) and editable. Changing the name never changes an existing slug. Redirects from old slugs of published pages belong to E3.
+- **Versions:** categories, collections and products carry a `version`; an update based on an older one is refused. A product's version covers its translations and variants, but not stock.
+- **Deleting** a category, collection, draft or variant needs a recent passkey confirmation (ADR-0006, irreversible deletes). Deleting a whole category, collection or draft does not check its version; the step-up is the safeguard.
 
 **Listing:** a "Show more" button that updates `?page=N`; every page is reachable on its own for SEO; filters and sorting live in the URL. Search: PostgreSQL full-text first, Meilisearch later.
 

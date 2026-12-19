@@ -84,3 +84,7 @@ We choose **Option C: cached by default, revalidated on events.**
   - E2/E3: shared tag constants; `POST /api/revalidate`; API emits tags after writes.
   - E4: checkout re-validates price and stock; payment success revalidates `product:{id}`.
   - ADR-0008: note the single-instance cache assumption.
+
+## Notes
+
+- **2026-12-19 (#54):** a cached page carries the tag of every entity whose name or link it shows, not only of its main one. A product page with a category breadcrumb, for example, is tagged `product:{id}` **and** `category:{slug}`. Renaming a category emits its old and new slugs, its parent's slugs and `home`, not every product in it, so the storefront (E3) must follow this rule.

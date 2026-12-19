@@ -99,8 +99,8 @@ async function catalogIsEmpty(tx: Transaction): Promise<boolean> {
 }
 
 interface PlaceholderVariant {
-  /** Minor units of PLN. */
-  priceAmount: number;
+  /** Minor units of PLN; null means "not set yet", as in an unfinished draft. */
+  priceAmount: number | null;
   /** Units in stock; null when the availability does not track stock. */
   stock: number | null;
   /** Labelled variants; the default variant of a product without options has none. */
@@ -155,7 +155,7 @@ const PLACEHOLDER_PRODUCTS: PlaceholderProduct[] = [
     category: 2,
     variants: [{ priceAmount: 400, stock: null }],
   },
-  { status: "draft", availability: "in_stock", variants: [{ priceAmount: 100, stock: 0 }] },
+  { status: "draft", availability: "in_stock", variants: [{ priceAmount: null, stock: 0 }] },
   {
     status: "hidden",
     availability: "in_stock",

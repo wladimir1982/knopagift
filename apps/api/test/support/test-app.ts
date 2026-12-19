@@ -5,6 +5,7 @@ import { Test } from "@nestjs/testing";
 import type { App } from "supertest/types";
 import type { AdminAuthRateLimits, AdminMailLimits } from "../../src/admin-auth/admin-auth.options";
 import { AppModule } from "../../src/app.module";
+import type { StorefrontRevalidator } from "../../src/catalog/storefront-revalidator";
 import { loadConfig } from "../../src/config";
 import { APP_OPTIONS, configureApp } from "../../src/configure-app";
 import type { MailSender } from "../../src/mail/mail-sender";
@@ -14,6 +15,8 @@ export interface TestAppOptions {
   adminMailLimits?: AdminMailLimits;
   /** Records mail instead of writing it to the log. */
   mailSender?: MailSender;
+  /** Records cache tags instead of writing them to the log. */
+  storefrontRevalidator?: StorefrontRevalidator;
   /** Keep Nest's logger (security events), e.g. to assert on what is logged. */
   logger?: boolean;
 }
@@ -38,6 +41,9 @@ export async function createTestApp(
           : {}),
         ...(options.adminMailLimits ? { adminMailLimits: options.adminMailLimits } : {}),
         ...(options.mailSender ? { mailSender: options.mailSender } : {}),
+        ...(options.storefrontRevalidator
+          ? { storefrontRevalidator: options.storefrontRevalidator }
+          : {}),
       }),
     ],
   }).compile();
