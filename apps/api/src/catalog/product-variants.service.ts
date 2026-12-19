@@ -23,7 +23,7 @@ import {
   updateVariant,
 } from "./product.repository";
 import { assertPublishable, mustStayPublishable } from "./publishing";
-import { adjustStock } from "./stock.repository";
+import { adjustStock, writeOffStock } from "./stock.repository";
 import { StorefrontCache } from "./storefront-revalidator";
 import { addTags, productTags } from "./storefront-tags";
 
@@ -70,8 +70,8 @@ export class ProductVariantsService {
   }
 
   /**
-   * Deletes a variant without stock movements and archives one that has them. Deleting is
-   * irreversible, so it needs a recent passkey confirmation (ADR-0006).
+   * Deletes a variant without stock movements and archives one that has them, after writing off its
+   * units left (#59). Deleting is irreversible, so it needs a recent passkey confirmation (ADR-0006).
    */
   async remove(
     session: AdminSession,
@@ -81,13 +81,14 @@ export class ProductVariantsService {
   ): Promise<AdminProduct> {
     assertRecentStepUp(session, new Date());
     return this.edit(productId, version, async (tx, _product, variants) => {
-      requireFound(variants.find((variant) => variant.id === variantId));
+      const variant = requireFound(variants.find((row) => row.id === variantId));
       if (variants.length === 1) {
         throw new ProblemException(HttpStatus.CONFLICT, "last_variant");
       }
       // The variant is locked, so no movement can appear between this check and the delete.
       const ofVariant = eq(productVariants.id, variantId);
       if ((await tx.$count(stockMovements, eq(stockMovements.variantId, variantId))) > 0) {
+        await writeOffStock(tx, variant, "variant_archived", { createdBy: session.adminId });
         await tx
           .update(productVariants)
           .set({ archivedAt: sql`now()` })

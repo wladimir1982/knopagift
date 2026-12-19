@@ -299,6 +299,7 @@ export const stockMovements = snakeCase.table(
     reason: stockMovementReasonEnum().notNull(),
     /** The order, fair or other record behind the change; no foreign key (it points at several tables). */
     referenceId: uuid(),
+    /** Only text a person wrote; what the system does is told by `reason`. */
     note: text(),
     /** The admin who made the change; NULL for system movements such as online orders. */
     createdBy: uuid(),

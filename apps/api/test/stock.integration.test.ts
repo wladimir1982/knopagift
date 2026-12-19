@@ -205,16 +205,14 @@ describe("stock (integration)", () => {
     it("write off the units left, then start again at 0 without a movement", async () => {
       const { productId, variantId } = await createProduct(db, { stock: 4 });
 
-      await db.transaction((tx) =>
-        stopTrackingStock(tx, productId, { note: "availability changed" }),
-      );
+      await db.transaction((tx) => stopTrackingStock(tx, productId, {}));
       expect(await stockOf(variantId)).toBeNull();
       expect(await movementTotal(variantId)).toBe(0);
       const movements = await movementsOf(variantId);
       expect(movements.at(-1)).toMatchObject({
         delta: -4,
-        reason: "adjustment",
-        note: "availability changed",
+        reason: "availability_changed",
+        note: null,
       });
 
       await db.transaction((tx) => startTrackingStock(tx, productId));

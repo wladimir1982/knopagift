@@ -173,8 +173,8 @@ describe("updating", () => {
     const movements = await movementsOf(variantId(product));
     expect(movements.map((movement) => movement.delta)).toEqual([4, -4]);
     expect(movements[1]).toMatchObject({
-      reason: "adjustment",
-      note: "availability changed",
+      reason: "availability_changed",
+      note: null,
       createdBy: api.admin.adminId,
     });
 

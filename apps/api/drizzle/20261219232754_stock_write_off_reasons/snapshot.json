@@ -1,0 +1,42 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "920b76b1-4c67-47ce-9cf2-a8bb3394e3a8",
+  "prevIds": [
+    "e988899c-7886-42ac-a4a6-94c397c50f02"
+  ],
+  "footprints": [
+    {
+      "statementType": "alter_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "stock_movement_reason"
+      ],
+      "writes": [
+        "s|enum|public.stock_movement_reason"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "alter",
+      "key": "enums\u0000[\"public\",\"stock_movement_reason\"]",
+      "set": {
+        "values": [
+          "order",
+          "fair_taken",
+          "fair_returned",
+          "fair_sold",
+          "adjustment",
+          "variant_archived",
+          "availability_changed"
+        ]
+      }
+    }
+  ]
+}

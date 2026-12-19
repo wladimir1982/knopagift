@@ -125,10 +125,7 @@ export class ProductsService {
       };
 
       if (tracksStock(current.availability) && !tracksStock(availability)) {
-        await stopTrackingStock(tx, id, {
-          note: "availability changed",
-          createdBy: session.adminId,
-        });
+        await stopTrackingStock(tx, id, { createdBy: session.adminId });
       } else if (!tracksStock(current.availability) && tracksStock(availability)) {
         await startTrackingStock(tx, id);
       }
