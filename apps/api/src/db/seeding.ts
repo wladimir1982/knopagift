@@ -270,7 +270,6 @@ async function insertPlaceholders(tx: Transaction): Promise<SeedSummary> {
         const result = await adjustStock(tx, {
           variantId: row.id,
           delta: variant.stock,
-          note: "Seed",
         });
         if (!result.ok) throw new Error("The seed stock was not set");
       }

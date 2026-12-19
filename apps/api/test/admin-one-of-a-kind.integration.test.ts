@@ -22,6 +22,14 @@ function oneOfAKind(): Promise<AdminProduct> {
   return api.completeDraft({ availability: "one_of_a_kind" });
 }
 
+/** Expects exactly one request to succeed and every other one to be refused by the rule. */
+function expectOneWinner(results: PromiseSettledResult<unknown>[]): void {
+  const refused = results.filter((result) => result.status === "rejected");
+  expect(refused).toHaveLength(results.length - 1);
+  // The error of CatalogApi.send contains the answer.
+  for (const { reason } of refused) expect(String(reason)).toContain(CODE);
+}
+
 function get(product: AdminProduct): Promise<AdminProduct> {
   return api.send("get", `/products/${product.id}`, 200);
 }
@@ -63,7 +71,7 @@ it("takes one unit at most, and can sell it and get it back", async () => {
 it("lets only one of many simultaneous adjustments add the unit", async () => {
   const product = await oneOfAKind();
   const results = await Promise.allSettled(Array.from({ length: 8 }, () => api.adjust(product, 1)));
-  expect(results.filter((result) => result.status === "fulfilled")).toHaveLength(1);
+  expectOneWinner(results);
   expect((await get(product)).variants[0]?.stock).toBe(1);
   const id = variantId(product);
   expect(await api.db.$count(stockMovements, eq(stockMovements.variantId, id))).toBe(1);
@@ -115,7 +123,7 @@ it("keeps the rule when an adjustment and the switch run at the same time", asyn
       availability: "one_of_a_kind",
     }),
   ]);
-  expect(results.filter((result) => result.status === "fulfilled")).toHaveLength(1);
+  expectOneWinner(results);
   const after = await get(product);
   expect([after.availability, after.variants[0]?.stock]).toEqual(
     after.availability === "one_of_a_kind" ? ["one_of_a_kind", 1] : ["in_stock", 2],
