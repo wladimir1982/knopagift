@@ -1,6 +1,6 @@
 # 0012. Styling and design system: Tailwind CSS 4, React Aria Components, tokens as CSS variables
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-22
 - **Deciders:** @wladimir1982, Claude
 - **Issue:** #62
