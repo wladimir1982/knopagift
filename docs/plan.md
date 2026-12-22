@@ -74,15 +74,15 @@ KnopaGift is an online shop for Anastasiia Sydorovska's handmade products, for r
 
 A modular monolith, no microservices. A new feature is a new NestJS module plus pages in `web` or `admin`. The apps never touch the database directly; the client is generated from the API's OpenAPI description.
 
-| Layer                 | Technologies (final choice in ADRs)                                                                                       |
-| --------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| Storefront `apps/web` | Next.js App Router, React, TypeScript, next-intl, Motion, GSAP                                                            |
-| Admin `apps/admin`    | Vite, React, TanStack Router, TanStack Query, React Hook Form + Zod, PWA                                                  |
-| API `apps/api`        | NestJS, OpenAPI / Swagger, Drizzle ORM (ADR-0005)                                                                         |
-| Database              | PostgreSQL 18                                                                                                             |
-| Shared packages       | `packages/ui` + Storybook, `packages/contracts` (Zod schemas, ADR-0004), `packages/api-client` (orval), `packages/config` |
-| Quality               | Vitest, Playwright, ESLint, Prettier, commitlint, gitleaks                                                                |
-| Infrastructure        | Docker, GitHub Actions, Coolify, Cloudflare                                                                               |
+| Layer                 | Technologies (final choice in ADRs)                                                                                                                                         |
+| --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Storefront `apps/web` | Next.js App Router, React, TypeScript, next-intl, Tailwind CSS 4 (ADR-0012), Motion, GSAP                                                                                   |
+| Admin `apps/admin`    | Vite, React, TanStack Router, TanStack Query, React Hook Form + Zod, PWA                                                                                                    |
+| API `apps/api`        | NestJS, OpenAPI / Swagger, Drizzle ORM (ADR-0005)                                                                                                                           |
+| Database              | PostgreSQL 18                                                                                                                                                               |
+| Shared packages       | `packages/ui` (Tailwind CSS 4, React Aria Components, ADR-0012) + Storybook, `packages/contracts` (Zod schemas, ADR-0004), `packages/api-client` (orval), `packages/config` |
+| Quality               | Vitest, Playwright, ESLint, Prettier, commitlint, gitleaks                                                                                                                  |
+| Infrastructure        | Docker, GitHub Actions, Coolify, Cloudflare                                                                                                                                 |
 
 ## 4. Product data model
 
