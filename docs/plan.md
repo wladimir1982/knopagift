@@ -28,24 +28,24 @@ KnopaGift is an online shop for Anastasiia Sydorovska's handmade products, for r
 
 ## 2. Decisions so far
 
-| Topic               | Decision                                                                                                                                      |
-| ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| Brand               | KnopaGift for the whole range; "Nitka i Sosna" stays as the Christmas collection name                                                         |
-| First release       | Full shop with on-site payment, plus a section for companies                                                                                  |
-| Storefront locales  | PL (default), EN, UK at launch; DE next; FR, IT based on analytics; no Russian                                                                |
-| Admin locale        | Ukrainian                                                                                                                                     |
-| Repository language | English for all code, docs, issues and PRs                                                                                                    |
-| Shipping            | Poland first; infrastructure EU-ready; EU enabled after an accountant confirms how the VAT exemption (ZW) and OSS apply                       |
-| Admin               | Usable on any device; responsive PWA                                                                                                          |
-| Stack               | Next.js storefront + Vite React admin + NestJS API, TypeScript throughout                                                                     |
-| Repository          | Public on GitHub                                                                                                                              |
-| Budget              | €10–25 per month plus domain                                                                                                                  |
-| Deadlines           | None; quality, responsiveness and scalability first                                                                                           |
-| Design              | Done by us; original, no template look                                                                                                        |
-| 360° photos         | Buy a turntable; shoot flagship products                                                                                                      |
-| Product media       | Photos and short videos, uploaded from the phone                                                                                              |
-| Fairs               | Craft-fair management in the admin: planning, sales at the stand, analytics (epic E8, after E2)                                               |
-| Domain              | `knopagift.com` primary; `knopagift.pl` redirects to `/pl`; subdomains `admin.` and `api.`; `.eu` not used as primary (requires EU residency) |
+| Topic               | Decision                                                                                                                                                                                                                                    |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Brand               | KnopaGift for the whole range; "Nitka i Sosna" stays as the Christmas collection name                                                                                                                                                       |
+| First release       | Full shop with on-site payment, plus a section for companies                                                                                                                                                                                |
+| Storefront locales  | PL (default), EN, UK at launch; DE next; FR, IT based on analytics; no Russian                                                                                                                                                              |
+| Admin locale        | Ukrainian                                                                                                                                                                                                                                   |
+| Repository language | English for all code, docs, issues and PRs                                                                                                                                                                                                  |
+| Shipping            | Poland first; infrastructure EU-ready; EU enabled after an accountant confirms how the VAT exemption (ZW) and OSS apply                                                                                                                     |
+| Admin               | Usable on any device; responsive PWA                                                                                                                                                                                                        |
+| Stack               | Next.js storefront + Vite React admin + NestJS API, TypeScript throughout                                                                                                                                                                   |
+| Repository          | Public on GitHub                                                                                                                                                                                                                            |
+| Budget              | €10–25 per month plus domain                                                                                                                                                                                                                |
+| Deadlines           | None; quality, responsiveness and scalability first                                                                                                                                                                                         |
+| Design              | Done by us; original, no template look                                                                                                                                                                                                      |
+| 360° photos         | Buy a turntable; shoot flagship products                                                                                                                                                                                                    |
+| Product media       | Photos and short videos, uploaded from the phone                                                                                                                                                                                            |
+| Fairs               | Craft-fair management in the admin: planning, sales at the stand, analytics (epic E8, after E2)                                                                                                                                             |
+| Domain              | `knopagift.com` primary, registered at Cloudflare Registrar on 2026-12-22 with DNS on Cloudflare; `knopagift.pl` redirects to `/pl` (not registered yet); subdomains `admin.` and `api.`; `.eu` not used as primary (requires EU residency) |
 
 ## 3. Architecture
 
@@ -170,18 +170,19 @@ Required: `prefers-reduced-motion` and Core Web Vitals budgets.
 
 ## 7. Infrastructure
 
-| What                             | Service                                               | Approx. cost                     |
-| -------------------------------- | ----------------------------------------------------- | -------------------------------- |
-| DNS, CDN, protection             | Cloudflare                                            | free                             |
-| Photos, 360° sets, 3D models     | Cloudflare R2                                         | free up to 10 GB, no egress fees |
-| web + admin + api + PostgreSQL   | Hetzner VPS + Coolify (Docker)                        | ~€5–9 / month                    |
-| Database backups                 | Daily to R2                                           | ~0                               |
-| Customer e-mail                  | Resend                                                | free up to 3,000 e-mails / month |
-| Errors                           | Sentry                                                | free tier                        |
-| Analytics                        | Plausible or Umami (cookie-free)                      | €0–9 / month                     |
-| CI/CD                            | GitHub Actions                                        | free for public repositories     |
-| AI descriptions and translations | Claude API                                            | cents per product                |
-| Domains                          | `knopagift.com` (primary) + `knopagift.pl` (redirect) | ~PLN 100–150 / year for both     |
+| What                             | Service                                                                                                                            | Approx. cost                     |
+| -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- | -------------------------------- |
+| DNS, CDN, protection             | Cloudflare                                                                                                                         | free                             |
+| Photos, 360° sets, 3D models     | Cloudflare R2                                                                                                                      | free up to 10 GB, no egress fees |
+| web + admin + api + PostgreSQL   | Hetzner VPS + Coolify (Docker)                                                                                                     | ~€5–9 / month                    |
+| Database backups                 | Daily to R2                                                                                                                        | ~0                               |
+| Customer e-mail                  | Resend                                                                                                                             | free up to 3,000 e-mails / month |
+| Errors                           | Sentry                                                                                                                             | free tier                        |
+| Analytics                        | Plausible or Umami (cookie-free)                                                                                                   | €0–9 / month                     |
+| CI/CD                            | GitHub Actions                                                                                                                     | free for public repositories     |
+| AI descriptions and translations | Claude API                                                                                                                         | cents per product                |
+| Domains                          | `knopagift.com` at Cloudflare Registrar (~$11 / year) + `knopagift.pl` (redirect)                                                  | ~PLN 100–150 / year for both     |
+| Temporary landing page           | Cloudflare Workers static assets, uploaded by hand; source kept outside this repository; replaced by the storefront at launch (E6) | free                             |
 
 Alternative for the database: managed Neon (ADR-008). Payments: Stripe or PayU / Przelewy24 (ADR-009). Shipping: InPost, plus an aggregator for the EU (ADR-010). Invoices: check whether Systim has an API. New-order notifications to Anastasiia via a Telegram bot.
 
