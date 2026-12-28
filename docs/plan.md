@@ -88,19 +88,20 @@ A modular monolith, no microservices. A new feature is a new NestJS module plus 
 
 Category, collection and availability are three independent axes: _what it is_, _what it is for_, _how you get it_. Conventions (ids, money, order codes, stock) in ADR-0005.
 
-| Entity                | Key fields                                                                | Purpose                                                                              |
-| --------------------- | ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
-| Category              | name, slug, parent (max 2 levels)                                         | What it is: toys → amigurumi, ornaments, car accessories, pet textiles               |
-| Collection            | name, season, active dates                                                | What it is for: Christmas, Easter, wedding, First Communion, corporate; many-to-many |
-| Product               | status, availability, price, lead time, tags                              | The product card                                                                     |
-| ProductTranslation    | locale, name, description, SEO fields                                     | One row per locale                                                                   |
-| ProductMedia          | type (image, video, 360° set, 3D model), order, primary, alt text, poster | Photos and short videos from the phone, processed automatically                      |
-| Variant               | colour, size, own price, stock                                            | Variants of one product                                                              |
-| PersonalizationOption | type (text, choice, logo file), limits                                    | Name on an angel, hair colour, logo                                                  |
-| PriceTier             | min quantity, unit price                                                  | B2B price steps, minimum order                                                       |
-| InterestRequest       | product, e-mail, locale, date                                             | "I want this": demand counter                                                        |
-| Order / OrderItem     | status, payment, shipping, name and price snapshot                        | Orders do not change when products do                                                |
-| Quote (B2B)           | company, quantity, logo, status, PDF                                      | Quote requests from companies                                                        |
+| Entity                | Key fields                                                                                  | Purpose                                                                                                    |
+| --------------------- | ------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| Category              | name, slug, parent (max 2 levels)                                                           | What it is: toys → amigurumi, ornaments, car accessories, pet textiles                                     |
+| Collection            | name, season, active dates                                                                  | What it is for: Christmas, Easter, wedding, First Communion, corporate; many-to-many                       |
+| Product               | kind (product, accessory), status, availability, lead time, tags                            | The product card; an accessory (bed, glasses, gift box) is never sold alone (ADR-0017)                     |
+| ProductTranslation    | locale, name, description, story, SEO fields                                                | One row per locale; description and story in a small Markdown subset (ADR-0017)                            |
+| ProductMedia          | type (image, video, 360° set, 3D model), order, primary, alt text, poster, provenance, tags | Photos and videos from the phone or the PC (ADR-0011), tagged with a variant and add-on choices (ADR-0017) |
+| Variant               | colour, size, own price, stock                                                              | Variants of one product                                                                                    |
+| AddOnGroup            | label, max choices, max quantity, required; choices point to accessory variants             | Bed, glasses, gift box offered by a product (ADR-0017)                                                     |
+| PersonalizationOption | type (text, choice, logo file), limits                                                      | Name on an angel, logo: e-mail quotes for now; a text add-on needs a new ADR                               |
+| PriceTier             | min quantity, unit price                                                                    | B2B price steps, minimum order                                                                             |
+| InterestRequest       | product, e-mail, locale, date                                                               | "I want this": demand counter                                                                              |
+| Order / OrderItem     | status, payment, shipping, name and price snapshot                                          | Orders do not change when products do                                                                      |
+| Quote (B2B)           | company, quantity, logo, status, PDF                                                        | Quote requests from companies                                                                              |
 
 **Availability**
 
