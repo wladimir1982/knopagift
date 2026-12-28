@@ -42,8 +42,8 @@ KnopaGift is an online shop for Anastasiia Sydorovska's handmade products, for r
 | Budget              | €10–25 per month plus domain                                                                                                                                                                                                                |
 | Deadlines           | None; quality, responsiveness and scalability first                                                                                                                                                                                         |
 | Design              | Done by us; original, no template look                                                                                                                                                                                                      |
-| 360° photos         | Buy a turntable; shoot flagship products                                                                                                                                                                                                    |
-| Product media       | Photos and short videos, uploaded from the phone                                                                                                                                                                                            |
+| 360° photos         | An ordered set of frames (ADR-0011); real frames or frames synthesised by AI from real views, compared on one or two products in E7                                                                                                         |
+| Product media       | Photos and short videos from the phone or the PC, edited before upload (Photoroom) for one style; AI-generated media only for atmosphere and always labelled (ADR-0011)                                                                     |
 | Fairs               | Craft-fair management in the admin: planning, sales at the stand, analytics (epic E8, after E2)                                                                                                                                             |
 | Domain              | `knopagift.com` primary, registered at Cloudflare Registrar on 2026-12-22 with DNS on Cloudflare; `knopagift.pl` redirects to `/pl` (not registered yet); subdomains `admin.` and `api.`; `.eu` not used as primary (requires EU residency) |
 
@@ -159,12 +159,12 @@ Category, collection and availability are three independent axes: _what it is_, 
 
 Required: `prefers-reduced-motion` and Core Web Vitals budgets.
 
-| Level                      | Where                 | Tools                                                         |
-| -------------------------- | --------------------- | ------------------------------------------------------------- |
-| 360° spin                  | Most products         | Turntable, 24–36 photos, own viewer                           |
-| 3D model or Gaussian splat | 3–5 flagship products | Polycam or KIRI Engine, `<model-viewer>` or React Three Fiber |
-| 3D scene on the home page  | One signature moment  | React Three Fiber, lighter fallback for weak phones           |
-| Angel configurator         | Personalization       | Layered 2D images, live colour changes                        |
+| Level                      | Where                                                  | Tools                                                         |
+| -------------------------- | ------------------------------------------------------ | ------------------------------------------------------------- |
+| 360° spin                  | Most products                                          | 8–72 frames (ADR-0011), own viewer                            |
+| 3D model or Gaussian splat | 3–5 flagship products                                  | Polycam or KIRI Engine, `<model-viewer>` or React Three Fiber |
+| 3D scene on the home page  | One signature moment                                   | React Three Fiber, lighter fallback for weak phones           |
+| Configurator               | Personalization: angels, cats with beds and gift boxes | Options with layered 2D images (ADR-0017)                     |
 
 **Process:** moodboard (Awwwards, Godly, Mobbin) → 2–3 art-direction prototypes → design tokens → components in Storybook.
 
@@ -216,11 +216,11 @@ Tracked as issues with sub-issues; no dates — an epic starts when the previous
 
 **Risks**
 
-| Risk                                   | Mitigation                                                                 |
-| -------------------------------------- | -------------------------------------------------------------------------- |
-| No deadlines, so the project drifts    | Small tasks, `main` always working, every epic ends with something visible |
-| Visual effects slow the site on phones | Performance budget in ADR-013, lighter fallback, Lighthouse in CI          |
-| Licensed characters (e.g. Minions)     | Never listed; rule in the publishing checklist                             |
-| Public repository and secrets          | gitleaks, GitHub push protection, no real customer data in code            |
-| Uneven photo quality                   | One shooting style, turntable, automatic image processing                  |
-| Admin too complex for Anastasiia       | Test each admin screen with her on her phone before merging                |
+| Risk                                   | Mitigation                                                                      |
+| -------------------------------------- | ------------------------------------------------------------------------------- |
+| No deadlines, so the project drifts    | Small tasks, `main` always working, every epic ends with something visible      |
+| Visual effects slow the site on phones | Performance budget in ADR-013, lighter fallback, Lighthouse in CI               |
+| Licensed characters (e.g. Minions)     | Never listed; rule in the publishing checklist                                  |
+| Public repository and secrets          | gitleaks, GitHub push protection, no real customer data in code                 |
+| Uneven photo quality                   | Photo guide (E1), one Photoroom template, automatic image processing (ADR-0011) |
+| Admin too complex for Anastasiia       | Test each admin screen with her on her phone before merging                     |
