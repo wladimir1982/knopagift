@@ -1,6 +1,6 @@
 # 0017. Product options and configurator: accessories as products, add-on groups
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-28
 - **Deciders:** @wladimir1982, Claude
 - **Issue:** #67
