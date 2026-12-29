@@ -1,6 +1,6 @@
 // What the router shows while a page loads, when it cannot load, and when it does not exist.
-import { Link, useRouter, type ErrorComponentProps } from "@tanstack/react-router";
 import { Button } from "@knopagift/ui";
+import { Link, useRouter, type ErrorComponentProps } from "@tanstack/react-router";
 import { errorMessage } from "../auth/errors";
 import { messages } from "../i18n/messages";
 import { Actions } from "./actions";
@@ -17,7 +17,7 @@ export function LoadFailed({ error }: ErrorComponentProps) {
     <>
       <PageTitle>{messages.common.loadFailedTitle}</PageTitle>
       <ErrorMessage>{errorMessage(error)}</ErrorMessage>
-      <Button onClick={() => void router.invalidate()}>{messages.common.retry}</Button>
+      <Button onPress={() => void router.invalidate()}>{messages.common.retry}</Button>
     </>
   );
 }

@@ -19,5 +19,8 @@
     "light": "Jasny",
     "dark": "Ciemny",
     "system": "Systemowy"
+  },
+  "media": {
+    "aiLabel": "Wizualizacja AI"
   }
 }
