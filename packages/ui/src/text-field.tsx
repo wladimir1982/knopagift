@@ -1,0 +1,72 @@
+"use client";
+
+import type { Ref } from "react";
+import {
+  Input,
+  TextArea as AriaTextArea,
+  TextField as AriaTextField,
+  type TextFieldProps as AriaTextFieldProps,
+} from "react-aria-components";
+import { CONTROL, FIELD, FieldFrame, validation, type FieldTexts } from "./field.js";
+
+type Shared = FieldTexts &
+  Omit<
+    AriaTextFieldProps,
+    | "children"
+    | "className"
+    | "style"
+    | "render"
+    | "isInvalid"
+    | "validate"
+    | "validationBehavior"
+    | "ref"
+  >;
+
+/**
+ * `value` and `onChange(value)` as in every field here, so `{...field}` of React Hook Form's
+ * `useController` fits (`register` does not: it needs an uncontrolled input).
+ */
+export interface TextFieldProps extends Shared {
+  placeholder?: string;
+  ref?: Ref<HTMLInputElement>;
+}
+
+export function TextField({ label, hint, error, placeholder, ref, ...props }: TextFieldProps) {
+  return (
+    <AriaTextField {...props} {...validation(error)} className={FIELD}>
+      <FieldFrame label={label} hint={hint} error={error}>
+        <Input ref={ref} placeholder={placeholder} className={CONTROL} />
+      </FieldFrame>
+    </AriaTextField>
+  );
+}
+
+export interface TextAreaProps extends Omit<Shared, "type" | "pattern"> {
+  placeholder?: string;
+  /** The height in lines before a person changes it. */
+  rows?: number;
+  ref?: Ref<HTMLTextAreaElement>;
+}
+
+export function TextArea({
+  label,
+  hint,
+  error,
+  placeholder,
+  rows = 4,
+  ref,
+  ...props
+}: TextAreaProps) {
+  return (
+    <AriaTextField {...props} {...validation(error)} className={FIELD}>
+      <FieldFrame label={label} hint={hint} error={error}>
+        <AriaTextArea
+          ref={ref}
+          rows={rows}
+          placeholder={placeholder}
+          className={`${CONTROL} resize-y`}
+        />
+      </FieldFrame>
+    </AriaTextField>
+  );
+}
