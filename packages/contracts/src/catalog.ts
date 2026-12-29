@@ -11,6 +11,16 @@ export const ProductStatusSchema = z.enum(PRODUCT_STATUSES);
 export type ProductStatus = z.infer<typeof ProductStatusSchema>;
 
 /**
+ * What a product is (ADR-0017). An `accessory` (a bed, glasses, a gift box) is never sold alone: it
+ * is offered by products through add-on groups and never appears in storefront listings.
+ */
+export const PRODUCT_KINDS = ["product", "accessory"] as const;
+
+export const ProductKindSchema = z.enum(PRODUCT_KINDS);
+
+export type ProductKind = z.infer<typeof ProductKindSchema>;
+
+/**
  * How a customer gets the product (docs/plan.md, section 4). `in_stock` and `one_of_a_kind` track
  * stock on every variant; `made_to_order` and `on_request` do not (their variants have no stock).
  */

@@ -22,6 +22,9 @@ import {
  * TRUNCATE also skips the row triggers that keep stock_movements append-only.
  */
 const CATALOG_TABLES = [
+  "product_addon_choices",
+  "product_addon_group_translations",
+  "product_addon_groups",
   "stock_movements",
   "product_variant_translations",
   "product_variants",

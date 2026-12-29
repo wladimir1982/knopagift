@@ -52,6 +52,10 @@ export const relations = defineRelations(schema, (r) => ({
       to: r.productTranslations.productId,
     }),
     variants: r.many.productVariants({ from: r.products.id, to: r.productVariants.productId }),
+    addonGroups: r.many.productAddonGroups({
+      from: r.products.id,
+      to: r.productAddonGroups.productId,
+    }),
     collections: r.many.collections({
       from: r.products.id.through(r.productCollections.productId),
       to: r.collections.id.through(r.productCollections.collectionId),
@@ -77,6 +81,44 @@ export const relations = defineRelations(schema, (r) => ({
     stockMovements: r.many.stockMovements({
       from: r.productVariants.id,
       to: r.stockMovements.variantId,
+    }),
+    addonChoices: r.many.productAddonChoices({
+      from: r.productVariants.id,
+      to: r.productAddonChoices.variantId,
+    }),
+  },
+  productAddonGroups: {
+    product: r.one.products({
+      from: r.productAddonGroups.productId,
+      to: r.products.id,
+      optional: false,
+    }),
+    translations: r.many.productAddonGroupTranslations({
+      from: r.productAddonGroups.id,
+      to: r.productAddonGroupTranslations.groupId,
+    }),
+    choices: r.many.productAddonChoices({
+      from: r.productAddonGroups.id,
+      to: r.productAddonChoices.groupId,
+    }),
+  },
+  productAddonGroupTranslations: {
+    group: r.one.productAddonGroups({
+      from: r.productAddonGroupTranslations.groupId,
+      to: r.productAddonGroups.id,
+      optional: false,
+    }),
+  },
+  productAddonChoices: {
+    group: r.one.productAddonGroups({
+      from: r.productAddonChoices.groupId,
+      to: r.productAddonGroups.id,
+      optional: false,
+    }),
+    variant: r.one.productVariants({
+      from: r.productAddonChoices.variantId,
+      to: r.productVariants.id,
+      optional: false,
     }),
   },
   productVariantTranslations: {

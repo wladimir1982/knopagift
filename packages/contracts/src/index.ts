@@ -118,13 +118,16 @@ export { cacheTags } from "./cache-tags.js";
 export {
   AVAILABILITIES,
   AvailabilitySchema,
+  PRODUCT_KINDS,
   PRODUCT_STATUSES,
+  ProductKindSchema,
   ProductStatusSchema,
   STOCK_MOVEMENT_REASONS,
   STOCK_TRACKED_AVAILABILITIES,
   StockMovementReasonSchema,
   tracksStock,
   type Availability,
+  type ProductKind,
   type ProductStatus,
   type StockMovementReason,
 } from "./catalog.js";

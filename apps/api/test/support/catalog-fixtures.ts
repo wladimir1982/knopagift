@@ -1,5 +1,5 @@
 // Catalog rows for integration tests: clearly fake placeholders (CLAUDE.md, rule 8).
-import type { Availability, ProductStatus } from "@knopagift/contracts";
+import type { Availability, ProductKind, ProductStatus } from "@knopagift/contracts";
 import { DatabaseError } from "pg";
 import { expect } from "vitest";
 import { adjustStock } from "../../src/catalog/stock.repository";
@@ -27,6 +27,7 @@ export async function createCategory(db: Database, parentId?: string): Promise<s
 export async function createProduct(
   db: Database,
   options: {
+    kind?: ProductKind;
     availability?: Availability;
     status?: ProductStatus;
     categoryId?: string;
@@ -38,6 +39,8 @@ export async function createProduct(
   const [product] = await db
     .insert(products)
     .values({
+      // Undefined leaves the kind to the column default.
+      kind: options.kind,
       availability: options.availability ?? "in_stock",
       status: options.status ?? "draft",
       categoryId: options.categoryId,
