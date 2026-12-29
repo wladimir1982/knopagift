@@ -1,4 +1,4 @@
-// Catalog constraints in the database itself (#53), not only in application code.
+// Catalog constraints in the database itself (#53; ADR-0017, #69), not only in application code.
 import { eq, sql } from "drizzle-orm";
 import { Pool } from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -108,6 +108,10 @@ describe("catalog schema (integration)", () => {
     it("rejects a value outside an enum", async () => {
       await expectDatabaseError(
         db.execute(sql`insert into products (availability) values ('sold_out')`),
+        { code: SqlState.invalidTextRepresentation },
+      );
+      await expectDatabaseError(
+        db.execute(sql`insert into products (kind, availability) values ('bundle', 'in_stock')`),
         { code: SqlState.invalidTextRepresentation },
       );
       await expectDatabaseError(

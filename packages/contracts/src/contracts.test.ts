@@ -4,6 +4,7 @@ import {
   DEFAULT_LOCALE,
   LOCALES,
   MoneySchema,
+  ProductKindSchema,
   ProductStatusSchema,
   ReadinessResponseSchema,
   StockMovementReasonSchema,
@@ -38,6 +39,7 @@ describe("contracts", () => {
 
   it("defines the catalog enums", () => {
     expect(ProductStatusSchema.options).toEqual(["draft", "published", "hidden", "archived"]);
+    expect(ProductKindSchema.options).toEqual(["product", "accessory"]);
     expect(AvailabilitySchema.options).toEqual([
       "in_stock",
       "one_of_a_kind",

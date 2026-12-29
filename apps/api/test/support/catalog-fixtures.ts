@@ -39,7 +39,8 @@ export async function createProduct(
   const [product] = await db
     .insert(products)
     .values({
-      kind: options.kind ?? "product",
+      // Undefined leaves the kind to the column default.
+      kind: options.kind,
       availability: options.availability ?? "in_stock",
       status: options.status ?? "draft",
       categoryId: options.categoryId,

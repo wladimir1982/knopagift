@@ -1,9 +1,10 @@
-// Catalog tables (docs/plan.md, section 4; ADR-0005; #53).
+// Catalog tables (docs/plan.md, section 4; ADR-0005; ADR-0017; #53, #69).
 //
-// Foreign keys: rows a parent owns (translations, variants, product_collections) are deleted with
-// it (ON DELETE CASCADE), so deleting a draft product is one statement. References to something the
-// row does not own use RESTRICT: a category with products or subcategories, and a variant with
-// stock movements, cannot be deleted.
+// Foreign keys: rows a parent owns (translations, variants, product_collections, add-on groups with
+// their translations and choices) are deleted with it (ON DELETE CASCADE), so deleting a draft
+// product is one statement. References to something the row does not own use RESTRICT: a category
+// with products or subcategories, a variant with stock movements, and a variant offered as an add-on
+// choice cannot be deleted.
 //
 // Rules that span tables are enforced in the service layer, not here: every product has at least one
 // live (not archived) variant; categories are at most two levels deep; a variant has a stock count
