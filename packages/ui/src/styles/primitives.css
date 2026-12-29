@@ -9,11 +9,13 @@
   --color-neutral-0: #ffffff;
   --color-neutral-50: #faf9f7;
   --color-neutral-100: #f2f0ec;
+  --color-neutral-200: #e6e2db;
   --color-neutral-300: #cbc5bc;
   --color-neutral-400: #a39c92;
   --color-neutral-500: #7d766c;
   --color-neutral-600: #635d54;
   --color-neutral-700: #4a453e;
+  --color-neutral-800: #332f2a;
   --color-neutral-900: #211e1b;
   --color-neutral-950: #161412;
 
@@ -22,8 +24,10 @@
   --color-accent-600: #2f6f6b;
   --color-accent-700: #245855;
 
+  --color-red-200: #f8c6c0;
   --color-red-300: #f2a59c;
   --color-red-700: #a3271c;
+  --color-red-800: #841e15;
   --color-green-300: #93cf9f;
   --color-green-700: #226b35;
 

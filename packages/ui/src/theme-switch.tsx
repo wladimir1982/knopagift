@@ -11,7 +11,10 @@ export interface ThemeSwitchProps {
 /** The server does not know the choice: it renders "system" for everyone. */
 const serverTheme = (): Theme => "system";
 
-/** Light, dark or the system's scheme; remembered in this browser. Native radio buttons until #77. */
+/**
+ * Light, dark or the system's scheme; remembered in this browser. Native radio buttons on purpose:
+ * it is on every storefront page, and React Aria would be in the JavaScript of all of them.
+ */
 export function ThemeSwitch({ labels }: ThemeSwitchProps) {
   const name = useId();
   const theme = useSyncExternalStore(subscribeToTheme, getTheme, serverTheme);

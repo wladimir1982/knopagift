@@ -1,5 +1,7 @@
 import { cleanup, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { userEvent } from "@testing-library/user-event";
+import type { FormEvent } from "react";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { Button } from "./button.js";
 
 afterEach(cleanup);
@@ -10,5 +12,42 @@ describe("Button", () => {
     const button = screen.getByRole("button", { name: "Save" });
     expect(button.getAttribute("type")).toBe("button");
     expect(button.dataset.variant).toBe("primary");
+  });
+
+  it("does nothing while its action runs, and keeps the focus", async () => {
+    const onPress = vi.fn();
+    const { rerender } = render(<Button onPress={onPress}>Save</Button>);
+    const button = screen.getByRole("button", { name: "Save" });
+    await userEvent.click(button);
+    expect(onPress).toHaveBeenCalledTimes(1);
+
+    rerender(
+      <Button onPress={onPress} isPending>
+        Save
+      </Button>,
+    );
+    await userEvent.click(button);
+    expect(onPress).toHaveBeenCalledTimes(1);
+    expect(button.getAttribute("aria-disabled")).toBe("true");
+    expect(document.activeElement).toBe(button);
+  });
+
+  it("does not let Enter submit the form again while it is pending", async () => {
+    const onSubmit = vi.fn((event: FormEvent) => event.preventDefault());
+    const form = (isPending: boolean) => (
+      <form onSubmit={onSubmit}>
+        <input aria-label="Name" />
+        <Button type="submit" isPending={isPending}>
+          Save
+        </Button>
+      </form>
+    );
+    const { rerender } = render(form(false));
+    await userEvent.type(screen.getByLabelText("Name"), "a{Enter}");
+    expect(onSubmit).toHaveBeenCalledTimes(1);
+
+    rerender(form(true));
+    await userEvent.type(screen.getByLabelText("Name"), "b{Enter}");
+    expect(onSubmit).toHaveBeenCalledTimes(1);
   });
 });

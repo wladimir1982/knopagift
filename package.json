@@ -13,6 +13,8 @@
     "typecheck": "turbo run typecheck",
     "test": "turbo run test",
     "test:integration": "turbo run test:integration",
+    "test:stories": "turbo run test:stories",
+    "storybook": "pnpm --filter @knopagift/ui storybook",
     "generate": "turbo run generate",
     "format": "prettier --write .",
     "format:check": "prettier --check .",

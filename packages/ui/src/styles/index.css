@@ -6,4 +6,4 @@
 
 /* The classes used by the components here; every app's own files are found automatically. */
 @source "..";
-@source not "../**/*.test.{ts,tsx}";
+@source not "../**/*.{test,stories}.{ts,tsx}";
