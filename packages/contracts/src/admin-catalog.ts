@@ -62,6 +62,8 @@ const MarkdownTextSchema = z
   .max(MAX_MARKDOWN_LENGTH)
   .refine((value) => !value.includes("\0"), "Must not contain NUL characters")
   .superRefine((value, context) => {
+    // Zod goes on after a failed `max`; do not parse what is refused already.
+    if (value.length > MAX_MARKDOWN_LENGTH) return;
     const result = parseMarkdown(value);
     if (result.ok) return;
     const { reason, line } = result.error;

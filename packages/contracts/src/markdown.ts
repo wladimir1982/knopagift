@@ -5,7 +5,8 @@
 //
 // It follows CommonMark where the subset allows it, but is stricter where CommonMark would show
 // stray markup as text: an asterisk without its pair is an error. A backslash before punctuation
-// makes it an ordinary character: `\*`, `1\.`, `\#`.
+// makes it an ordinary character: `\*`, `1\.`, `\#`. Everything that looks like an HTML entity is
+// refused, known or not (`R&D;`). Indentation never makes a code block: the line is a paragraph.
 
 export interface MarkdownText {
   type: "text";
@@ -61,6 +62,7 @@ export const MARKDOWN_ERROR_REASONS = [
   "html",
   "strikethrough",
   "underscore_emphasis",
+  "line_break",
   "unpaired_asterisk",
 ] as const;
 
@@ -75,9 +77,12 @@ export interface MarkdownError {
 export type MarkdownParseResult =
   { ok: true; document: MarkdownDocument } | { ok: false; error: MarkdownError };
 
+/** U+2028 and U+2029 too: `.` in a regular expression stops at them like at a line feed. */
+const LINE_BREAK = /\r\n|[\r\n\u2028\u2029]/;
+
 export function parseMarkdown(text: string): MarkdownParseResult {
   try {
-    return { ok: true, document: parseBlocks(text.split(/\r\n|\r|\n/)) };
+    return { ok: true, document: parseBlocks(text.split(LINE_BREAK)) };
   } catch (error) {
     if (error instanceof Refusal) {
       return { ok: false, error: { reason: error.reason, line: error.line } };
@@ -113,7 +118,8 @@ interface OpenParagraph {
 interface OpenList {
   type: "bulletList" | "numberedList";
   start: number;
-  indent: number;
+  /** Where the text of the last item starts: a block indented as far would belong to that item. */
+  contentIndent: number;
   items: SourceLine[][];
 }
 
@@ -156,23 +162,26 @@ function parseBlocks(lines: readonly string[]): MarkdownDocument {
     const item = LIST_ITEM.exec(text);
     const list = open && open.type !== "paragraph" ? open : undefined;
 
-    if (item && startsItem(item, open)) {
-      if (list && indent >= list.indent + 2) throw new Refusal("nested_list", line);
+    if (item && startsItem(item, open, afterBlank)) {
+      if (list && indent >= list.contentIndent) throw new Refusal("nested_list", line);
       const content = item[2] ?? "";
       if (content === "") throw new Refusal("empty_list_item", line);
       refuseUnsupportedBlock(content, line);
       if (LIST_ITEM.test(content)) throw new Refusal("nested_list", line);
       const type = item[1] === undefined ? "bulletList" : "numberedList";
       const first = { text: content, line };
+      // The marker and one space: `- ` or `10. `.
+      const contentIndent = indent + (item[1] === undefined ? 2 : item[1].length + 2);
       if (list?.type === type) {
         list.items.push([first]);
+        list.contentIndent = contentIndent;
       } else {
         close();
-        open = { type, start: Number(item[1] ?? 1), indent, items: [[first]] };
+        open = { type, start: Number(item[1] ?? 1), contentIndent, items: [[first]] };
       }
     } else if (list && afterBlank) {
       // An indented paragraph after a blank line would belong to the item above.
-      if (indent >= list.indent + 2) throw new Refusal("nested_list", line);
+      if (indent >= list.contentIndent) throw new Refusal("nested_list", line);
       close();
       open = { type: "paragraph", lines: [{ text, line }] };
     } else if (list) {
@@ -189,11 +198,16 @@ function parseBlocks(lines: readonly string[]): MarkdownDocument {
 }
 
 /**
- * Inside a paragraph only the number 1 starts a list, as in CommonMark: a sentence wrapped before
- * "2026. " stays a sentence.
+ * Inside a paragraph or a bullet item only the number 1 starts a list, as in CommonMark: a sentence
+ * wrapped before "2026. " stays a sentence.
  */
-function startsItem(item: RegExpExecArray, open: OpenParagraph | OpenList | undefined): boolean {
-  return open?.type !== "paragraph" || item[1] === undefined || Number(item[1]) === 1;
+function startsItem(
+  item: RegExpExecArray,
+  open: OpenParagraph | OpenList | undefined,
+  afterBlank: boolean,
+): boolean {
+  const inSentence = !afterBlank && (open?.type === "paragraph" || open?.type === "bulletList");
+  return !inSentence || item[1] === undefined || Number(item[1]) === 1;
 }
 
 function finishBlock(block: OpenParagraph | OpenList): MarkdownBlock {
@@ -238,6 +252,7 @@ const UNSUPPORTED_INLINE: readonly (readonly [RegExp, MarkdownErrorReason])[] = 
   [/<[a-z/!?]/iy, "html"],
   [/&(?:#\d+|#x[\da-f]+|[a-z][a-z\d]*);/iy, "html"],
   [/~~/y, "strikethrough"],
+  [/\\$/y, "line_break"],
   // `_so_`; a `_` inside a word or on its own is an ordinary character.
   [/(?<![\p{L}\p{N}_])_+(?=[^\s_])/uy, "underscore_emphasis"],
 ];
@@ -285,9 +300,9 @@ function parseInline(lines: readonly SourceLine[]): MarkdownInline[] {
     const canOpen = isSolid(source[position]);
     const canClose = isSolid(source[run - 1]);
     let left = position - run;
-    // Asterisks with spaces around them, as in "2 * 3", are text.
-    if (!canOpen && !canClose) {
-      addText(children(), source.slice(run, position));
+    // One asterisk with spaces around it, as in "2 * 3", is text; `** so **` is a mistake.
+    if (left === 1 && !canOpen && !canClose) {
+      addText(children(), "*");
       continue;
     }
     if (left > 3) throw unpaired();

@@ -50,8 +50,23 @@ describe("parseMarkdown: blocks", () => {
     ]);
   });
 
+  it("allows an item that is indented less than the text of the one above", () => {
+    expect(parsed("1. a\n  2. b")).toEqual([
+      { type: "numberedList", start: 1, items: [[text("a")], [text("b")]] },
+    ]);
+  });
+
+  it("treats Unicode line separators as line breaks", () => {
+    expect(parsed("- a\u2028- b\u2029c")).toEqual([
+      { type: "bulletList", items: [[text("a")], [text("b c")]] },
+    ]);
+  });
+
   it("keeps a number at the start of a wrapped line in its sentence", () => {
     expect(inline("Made in\n2026. By hand")).toEqual([text("Made in 2026. By hand")]);
+    expect(parsed("- Made in\n  2026. By hand")).toEqual([
+      { type: "bulletList", items: [[text("Made in 2026. By hand")]] },
+    ]);
   });
 });
 
@@ -116,6 +131,9 @@ describe("parseMarkdown: everything else is refused", () => {
     ["~~a~~", "strikethrough"],
     ["_a_", "underscore_emphasis"],
     ["__a__", "underscore_emphasis"],
+    ["a\\\nb", "line_break"],
+    ["** a **", "unpaired_asterisk"],
+    ["a **** b", "unpaired_asterisk"],
     ["**a", "unpaired_asterisk"],
     ["a**", "unpaired_asterisk"],
     ["*a**", "unpaired_asterisk"],
@@ -139,6 +157,7 @@ describe("parseMarkdown: everything else is refused", () => {
     for (const part of ["*", "* ", "a*b", "**a ", "_", "[", "- ", "\\", "&a", "| ", "-", " \n"]) {
       parseMarkdown(part.repeat(10_000));
     }
+    parseMarkdown(`- ${" ".repeat(40_000)}x\u2028y`);
     expect(Date.now() - started).toBeLessThan(2_000);
   });
 });
