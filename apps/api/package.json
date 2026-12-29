@@ -20,6 +20,8 @@
     "admin:enrol": "node dist/cli/admin.js enrol"
   },
   "dependencies": {
+    "@aws-sdk/client-s3": "^3.1197.0",
+    "@aws-sdk/s3-request-presigner": "^3.1197.0",
     "@knopagift/contracts": "workspace:*",
     "@nestjs/common": "^11.2.12",
     "@nestjs/core": "^11.2.12",

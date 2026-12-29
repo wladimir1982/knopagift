@@ -1,4 +1,8 @@
 import { isIP } from "node:net";
+import {
+  loadMediaStorageConfig,
+  type MediaStorageConfig,
+} from "./media-storage/media-storage.config";
 
 /**
  * Which proxies Express trusts for `X-Forwarded-For`, i.e. where `req.ip` comes from: off, a number
@@ -25,6 +29,8 @@ export interface ApiConfig {
    * cannot be brute-forced for the live codes.
    */
   adminCodeSecret: string;
+  /** Where product photos and videos are stored (ADR-0011). */
+  mediaStorage: MediaStorageConfig;
 }
 
 const DEFAULT_PORT = 4000;
@@ -64,6 +70,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): ApiConfig {
     isProduction,
     databaseUrl: loadDatabaseUrl(env),
     adminCodeSecret: loadAdminCodeSecret(env.ADMIN_CODE_SECRET, isProduction),
+    mediaStorage: loadMediaStorageConfig(env, { isProduction, port }),
   };
 }
 

@@ -59,6 +59,11 @@ describe("API smoke test", () => {
       ADMIN_ORIGIN: "https://admin.knopagift.test",
       ADMIN_RP_ID: "knopagift.test",
       ADMIN_CODE_SECRET: "test-admin-code-secret-0123456789abcdef",
+      MEDIA_STORAGE: "s3",
+      MEDIA_S3_ENDPOINT: "https://account.r2.invalid",
+      MEDIA_S3_ACCESS_KEY_ID: "test-access-key",
+      MEDIA_S3_SECRET_ACCESS_KEY: "test-secret-key",
+      MEDIA_PUBLIC_URL: "https://media.invalid",
     });
     await request(server(app)).get("/docs-json").expect(404);
   });
