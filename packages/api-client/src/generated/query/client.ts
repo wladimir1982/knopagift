@@ -84,6 +84,12 @@ export const ProblemDetailsDtoOutputCode = {
   stock_not_tracked: "stock_not_tracked",
   not_enough_stock: "not_enough_stock",
   one_of_a_kind_limit: "one_of_a_kind_limit",
+  accessory_availability_not_allowed: "accessory_availability_not_allowed",
+  accessory_collections_not_allowed: "accessory_collections_not_allowed",
+  accessory_addon_groups_not_allowed: "accessory_addon_groups_not_allowed",
+  accessory_in_use: "accessory_in_use",
+  addon_choice_not_accessory: "addon_choice_not_accessory",
+  addon_choice_duplicate: "addon_choice_duplicate",
 } as const;
 
 export interface ProblemDetailsDtoOutput {
@@ -1636,6 +1642,14 @@ export interface UpdateCollectionRequestDto {
   translations?: UpdateCollectionRequestDtoTranslations;
 }
 
+export type AdminProductListDtoOutputItemsItemKind =
+  (typeof AdminProductListDtoOutputItemsItemKind)[keyof typeof AdminProductListDtoOutputItemsItemKind];
+
+export const AdminProductListDtoOutputItemsItemKind = {
+  product: "product",
+  accessory: "accessory",
+} as const;
+
 export type AdminProductListDtoOutputItemsItemStatus =
   (typeof AdminProductListDtoOutputItemsItemStatus)[keyof typeof AdminProductListDtoOutputItemsItemStatus];
 
@@ -1707,6 +1721,7 @@ export type AdminProductListDtoOutputItemsItemNames = {
 export type AdminProductListDtoOutputItemsItem = {
   /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$ */
   id: string;
+  kind: AdminProductListDtoOutputItemsItemKind;
   status: AdminProductListDtoOutputItemsItemStatus;
   availability: AdminProductListDtoOutputItemsItemAvailability;
   /**
@@ -1744,6 +1759,14 @@ export interface AdminProductListDtoOutput {
   total: number;
 }
 
+export type AdminProductDtoOutputKind =
+  (typeof AdminProductDtoOutputKind)[keyof typeof AdminProductDtoOutputKind];
+
+export const AdminProductDtoOutputKind = {
+  product: "product",
+  accessory: "accessory",
+} as const;
+
 export type AdminProductDtoOutputStatus =
   (typeof AdminProductDtoOutputStatus)[keyof typeof AdminProductDtoOutputStatus];
 
@@ -1773,6 +1796,8 @@ export type AdminProductDtoOutputTranslationsPl = {
   seoTitle: string | null;
   /** @nullable */
   seoDescription: string | null;
+  /** @nullable */
+  story: string | null;
 };
 
 export type AdminProductDtoOutputTranslationsEn = {
@@ -1784,6 +1809,8 @@ export type AdminProductDtoOutputTranslationsEn = {
   seoTitle: string | null;
   /** @nullable */
   seoDescription: string | null;
+  /** @nullable */
+  story: string | null;
 };
 
 export type AdminProductDtoOutputTranslationsUk = {
@@ -1795,6 +1822,8 @@ export type AdminProductDtoOutputTranslationsUk = {
   seoTitle: string | null;
   /** @nullable */
   seoDescription: string | null;
+  /** @nullable */
+  story: string | null;
 };
 
 export type AdminProductDtoOutputTranslations = {
@@ -1845,9 +1874,80 @@ export type AdminProductDtoOutputVariantsItem = {
   labels: AdminProductDtoOutputVariantsItemLabels;
 };
 
+export type AdminProductDtoOutputAddonGroupsItemLabels = {
+  pl?: string;
+  en?: string;
+  uk?: string;
+};
+
+export type AdminProductDtoOutputAddonGroupsItemChoicesItemAccessoryNames = {
+  pl?: string;
+  en?: string;
+  uk?: string;
+};
+
+export type AdminProductDtoOutputAddonGroupsItemChoicesItemVariantLabels = {
+  pl?: string;
+  en?: string;
+  uk?: string;
+};
+
+export type AdminProductDtoOutputAddonGroupsItemChoicesItemPriceCurrency =
+  (typeof AdminProductDtoOutputAddonGroupsItemChoicesItemPriceCurrency)[keyof typeof AdminProductDtoOutputAddonGroupsItemChoicesItemPriceCurrency];
+
+export const AdminProductDtoOutputAddonGroupsItemChoicesItemPriceCurrency = {
+  PLN: "PLN",
+  EUR: "EUR",
+} as const;
+
+/**
+ * @nullable
+ */
+export type AdminProductDtoOutputAddonGroupsItemChoicesItemPrice = {
+  /**
+   * @minimum 1
+   * @maximum 100000000
+   */
+  amount: number;
+  currency: AdminProductDtoOutputAddonGroupsItemChoicesItemPriceCurrency;
+} | null;
+
+export type AdminProductDtoOutputAddonGroupsItemChoicesItem = {
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$ */
+  id: string;
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$ */
+  variantId: string;
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$ */
+  accessoryId: string;
+  accessoryNames: AdminProductDtoOutputAddonGroupsItemChoicesItemAccessoryNames;
+  variantLabels: AdminProductDtoOutputAddonGroupsItemChoicesItemVariantLabels;
+  /** @nullable */
+  price: AdminProductDtoOutputAddonGroupsItemChoicesItemPrice;
+  offered: boolean;
+};
+
+export type AdminProductDtoOutputAddonGroupsItem = {
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$ */
+  id: string;
+  labels: AdminProductDtoOutputAddonGroupsItemLabels;
+  /**
+   * @minimum -9007199254740991
+   * @maximum 9007199254740991
+   */
+  maxChoices: number;
+  /**
+   * @minimum -9007199254740991
+   * @maximum 9007199254740991
+   */
+  maxQuantity: number;
+  required: boolean;
+  choices: AdminProductDtoOutputAddonGroupsItemChoicesItem[];
+};
+
 export interface AdminProductDtoOutput {
   /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$ */
   id: string;
+  kind: AdminProductDtoOutputKind;
   status: AdminProductDtoOutputStatus;
   availability: AdminProductDtoOutputAvailability;
   /**
@@ -1865,6 +1965,7 @@ export interface AdminProductDtoOutput {
   collectionIds: string[];
   translations: AdminProductDtoOutputTranslations;
   variants: AdminProductDtoOutputVariantsItem[];
+  addonGroups: AdminProductDtoOutputAddonGroupsItem[];
   /**
    * @nullable
    * @pattern ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$
@@ -1880,6 +1981,14 @@ export interface AdminProductDtoOutput {
   /** @pattern ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$ */
   updatedAt: string;
 }
+
+export type CreateProductRequestDtoKind =
+  (typeof CreateProductRequestDtoKind)[keyof typeof CreateProductRequestDtoKind];
+
+export const CreateProductRequestDtoKind = {
+  product: "product",
+  accessory: "accessory",
+} as const;
 
 export type CreateProductRequestDtoAvailability =
   (typeof CreateProductRequestDtoAvailability)[keyof typeof CreateProductRequestDtoAvailability];
@@ -1918,6 +2027,11 @@ export type CreateProductRequestDtoTranslationsPl = {
    * @nullable
    */
   seoDescription?: string | null;
+  /**
+   * @maxLength 10000
+   * @nullable
+   */
+  story?: string | null;
 };
 
 export type CreateProductRequestDtoTranslationsEn = {
@@ -1947,6 +2061,11 @@ export type CreateProductRequestDtoTranslationsEn = {
    * @nullable
    */
   seoDescription?: string | null;
+  /**
+   * @maxLength 10000
+   * @nullable
+   */
+  story?: string | null;
 };
 
 export type CreateProductRequestDtoTranslationsUk = {
@@ -1976,6 +2095,11 @@ export type CreateProductRequestDtoTranslationsUk = {
    * @nullable
    */
   seoDescription?: string | null;
+  /**
+   * @maxLength 10000
+   * @nullable
+   */
+  story?: string | null;
 };
 
 export type CreateProductRequestDtoTranslations = {
@@ -2037,6 +2161,7 @@ export type CreateProductRequestDtoVariantsItem = {
 };
 
 export interface CreateProductRequestDto {
+  kind?: CreateProductRequestDtoKind;
   availability: CreateProductRequestDtoAvailability;
   /**
    * @minimum 1
@@ -2102,6 +2227,11 @@ export type UpdateProductRequestDtoTranslationsPl = {
    * @nullable
    */
   seoDescription?: string | null;
+  /**
+   * @maxLength 10000
+   * @nullable
+   */
+  story?: string | null;
 } | null;
 
 /**
@@ -2134,6 +2264,11 @@ export type UpdateProductRequestDtoTranslationsEn = {
    * @nullable
    */
   seoDescription?: string | null;
+  /**
+   * @maxLength 10000
+   * @nullable
+   */
+  story?: string | null;
 } | null;
 
 /**
@@ -2166,6 +2301,11 @@ export type UpdateProductRequestDtoTranslationsUk = {
    * @nullable
    */
   seoDescription?: string | null;
+  /**
+   * @maxLength 10000
+   * @nullable
+   */
+  story?: string | null;
 } | null;
 
 export type UpdateProductRequestDtoTranslations = {
@@ -2362,6 +2502,112 @@ export interface StockAdjustmentResponseDtoOutput {
   stock: number;
 }
 
+export type CreateAddonGroupRequestDtoLabels = {
+  /**
+   * @minLength 1
+   * @maxLength 100
+   * @nullable
+   */
+  pl?: string | null;
+  /**
+   * @minLength 1
+   * @maxLength 100
+   * @nullable
+   */
+  en?: string | null;
+  /**
+   * @minLength 1
+   * @maxLength 100
+   * @nullable
+   */
+  uk?: string | null;
+};
+
+export interface CreateAddonGroupRequestDto {
+  /**
+   * @minimum 1
+   * @maximum 2147483647
+   */
+  version: number;
+  labels?: CreateAddonGroupRequestDtoLabels;
+  /**
+   * @minimum 1
+   * @maximum 100
+   */
+  maxChoices?: number;
+  /**
+   * @minimum 1
+   * @maximum 100
+   */
+  maxQuantity?: number;
+  required?: boolean;
+  /**
+   * @maxItems 500
+   * @items.pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+   */
+  variantIds?: string[];
+}
+
+export interface ReorderAddonGroupsRequestDto {
+  /**
+   * @minimum 1
+   * @maximum 2147483647
+   */
+  version: number;
+  /**
+   * @minItems 1
+   * @maxItems 500
+   * @items.pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+   */
+  ids: string[];
+}
+
+export type UpdateAddonGroupRequestDtoLabels = {
+  /**
+   * @minLength 1
+   * @maxLength 100
+   * @nullable
+   */
+  pl?: string | null;
+  /**
+   * @minLength 1
+   * @maxLength 100
+   * @nullable
+   */
+  en?: string | null;
+  /**
+   * @minLength 1
+   * @maxLength 100
+   * @nullable
+   */
+  uk?: string | null;
+};
+
+export interface UpdateAddonGroupRequestDto {
+  /**
+   * @minimum 1
+   * @maximum 2147483647
+   */
+  version: number;
+  labels?: UpdateAddonGroupRequestDtoLabels;
+  /**
+   * @minimum 1
+   * @maximum 100
+   */
+  maxChoices?: number;
+  /**
+   * @minimum 1
+   * @maximum 100
+   */
+  maxQuantity?: number;
+  required?: boolean;
+  /**
+   * @maxItems 500
+   * @items.pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+   */
+  variantIds?: string[];
+}
+
 export type AdminProductsListParams = {
   /**
    * @minimum 1
@@ -2373,6 +2619,7 @@ export type AdminProductsListParams = {
    * @maximum 100
    */
   limit?: number;
+  kind?: AdminProductsListKind;
   status?: AdminProductsListStatus;
   availability?: AdminProductsListAvailability;
   /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$ */
@@ -2382,6 +2629,14 @@ export type AdminProductsListParams = {
   /** @maxLength 100 */
   search?: string;
 };
+
+export type AdminProductsListKind =
+  (typeof AdminProductsListKind)[keyof typeof AdminProductsListKind];
+
+export const AdminProductsListKind = {
+  product: "product",
+  accessory: "accessory",
+} as const;
 
 export type AdminProductsListStatus =
   (typeof AdminProductsListStatus)[keyof typeof AdminProductsListStatus];
@@ -2404,6 +2659,10 @@ export const AdminProductsListAvailability = {
 } as const;
 
 export type AdminProductVariantsRemoveParams = {
+  version: number;
+};
+
+export type AdminAddonGroupsRemoveParams = {
   version: number;
 };
 
@@ -6645,4 +6904,374 @@ export const useAdminProductVariantsAdjustStock = <
   TContext
 > => {
   return useMutation(getAdminProductVariantsAdjustStockMutationOptions(options), queryClient);
+};
+
+export const getAdminAddonGroupsAddUrl = (productId: string) => {
+  return `/v1/admin/products/${productId}/addon-groups`;
+};
+
+export const adminAddonGroupsAdd = async (
+  productId: string,
+  createAddonGroupRequestDto: CreateAddonGroupRequestDto,
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<AdminProductDtoOutput> => {
+  return apiFetch<AdminProductDtoOutput>(getAdminAddonGroupsAddUrl(productId), {
+    ...options,
+    method: "POST",
+    headers: getHeaders({ "Content-Type": "application/json" }, options?.headers),
+    body: JSON.stringify(createAddonGroupRequestDto),
+  });
+};
+
+export const getAdminAddonGroupsAddMutationKey = () => ["adminAddonGroupsAdd"] as const;
+
+export const getAdminAddonGroupsAddMutationOptions = <
+  TError = ErrorType<ProblemDetailsDtoOutput>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof adminAddonGroupsAdd>>,
+    TError,
+    AdminAddonGroupsAddMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof adminAddonGroupsAdd>>,
+  TError,
+  AdminAddonGroupsAddMutationVariables,
+  TContext
+> => {
+  const mutationKey = getAdminAddonGroupsAddMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof adminAddonGroupsAdd>>,
+    AdminAddonGroupsAddMutationVariables
+  > = (props) => {
+    const { productId, data } = props ?? {};
+
+    return adminAddonGroupsAdd(productId, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type AdminAddonGroupsAddMutationResult = NonNullable<
+  Awaited<ReturnType<typeof adminAddonGroupsAdd>>
+>;
+export type AdminAddonGroupsAddMutationBody = CreateAddonGroupRequestDto;
+export type AdminAddonGroupsAddMutationError = ErrorType<ProblemDetailsDtoOutput>;
+export type AdminAddonGroupsAddMutationVariables = {
+  productId: string;
+  data: CreateAddonGroupRequestDto;
+};
+
+export const useAdminAddonGroupsAdd = <
+  TError = ErrorType<ProblemDetailsDtoOutput>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof adminAddonGroupsAdd>>,
+      TError,
+      AdminAddonGroupsAddMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof adminAddonGroupsAdd>>,
+  TError,
+  AdminAddonGroupsAddMutationVariables,
+  TContext
+> => {
+  return useMutation(getAdminAddonGroupsAddMutationOptions(options), queryClient);
+};
+
+export const getAdminAddonGroupsReorderUrl = (productId: string) => {
+  return `/v1/admin/products/${productId}/addon-groups/order`;
+};
+
+export const adminAddonGroupsReorder = async (
+  productId: string,
+  reorderAddonGroupsRequestDto: ReorderAddonGroupsRequestDto,
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<AdminProductDtoOutput> => {
+  return apiFetch<AdminProductDtoOutput>(getAdminAddonGroupsReorderUrl(productId), {
+    ...options,
+    method: "PUT",
+    headers: getHeaders({ "Content-Type": "application/json" }, options?.headers),
+    body: JSON.stringify(reorderAddonGroupsRequestDto),
+  });
+};
+
+export const getAdminAddonGroupsReorderMutationKey = () => ["adminAddonGroupsReorder"] as const;
+
+export const getAdminAddonGroupsReorderMutationOptions = <
+  TError = ErrorType<ProblemDetailsDtoOutput>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof adminAddonGroupsReorder>>,
+    TError,
+    AdminAddonGroupsReorderMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof adminAddonGroupsReorder>>,
+  TError,
+  AdminAddonGroupsReorderMutationVariables,
+  TContext
+> => {
+  const mutationKey = getAdminAddonGroupsReorderMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof adminAddonGroupsReorder>>,
+    AdminAddonGroupsReorderMutationVariables
+  > = (props) => {
+    const { productId, data } = props ?? {};
+
+    return adminAddonGroupsReorder(productId, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type AdminAddonGroupsReorderMutationResult = NonNullable<
+  Awaited<ReturnType<typeof adminAddonGroupsReorder>>
+>;
+export type AdminAddonGroupsReorderMutationBody = ReorderAddonGroupsRequestDto;
+export type AdminAddonGroupsReorderMutationError = ErrorType<ProblemDetailsDtoOutput>;
+export type AdminAddonGroupsReorderMutationVariables = {
+  productId: string;
+  data: ReorderAddonGroupsRequestDto;
+};
+
+export const useAdminAddonGroupsReorder = <
+  TError = ErrorType<ProblemDetailsDtoOutput>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof adminAddonGroupsReorder>>,
+      TError,
+      AdminAddonGroupsReorderMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof adminAddonGroupsReorder>>,
+  TError,
+  AdminAddonGroupsReorderMutationVariables,
+  TContext
+> => {
+  return useMutation(getAdminAddonGroupsReorderMutationOptions(options), queryClient);
+};
+
+export const getAdminAddonGroupsUpdateUrl = (productId: string, groupId: string) => {
+  return `/v1/admin/products/${productId}/addon-groups/${groupId}`;
+};
+
+export const adminAddonGroupsUpdate = async (
+  productId: string,
+  groupId: string,
+  updateAddonGroupRequestDto: UpdateAddonGroupRequestDto,
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<AdminProductDtoOutput> => {
+  return apiFetch<AdminProductDtoOutput>(getAdminAddonGroupsUpdateUrl(productId, groupId), {
+    ...options,
+    method: "PATCH",
+    headers: getHeaders({ "Content-Type": "application/json" }, options?.headers),
+    body: JSON.stringify(updateAddonGroupRequestDto),
+  });
+};
+
+export const getAdminAddonGroupsUpdateMutationKey = () => ["adminAddonGroupsUpdate"] as const;
+
+export const getAdminAddonGroupsUpdateMutationOptions = <
+  TError = ErrorType<ProblemDetailsDtoOutput>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof adminAddonGroupsUpdate>>,
+    TError,
+    AdminAddonGroupsUpdateMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof adminAddonGroupsUpdate>>,
+  TError,
+  AdminAddonGroupsUpdateMutationVariables,
+  TContext
+> => {
+  const mutationKey = getAdminAddonGroupsUpdateMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof adminAddonGroupsUpdate>>,
+    AdminAddonGroupsUpdateMutationVariables
+  > = (props) => {
+    const { productId, groupId, data } = props ?? {};
+
+    return adminAddonGroupsUpdate(productId, groupId, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type AdminAddonGroupsUpdateMutationResult = NonNullable<
+  Awaited<ReturnType<typeof adminAddonGroupsUpdate>>
+>;
+export type AdminAddonGroupsUpdateMutationBody = UpdateAddonGroupRequestDto;
+export type AdminAddonGroupsUpdateMutationError = ErrorType<ProblemDetailsDtoOutput>;
+export type AdminAddonGroupsUpdateMutationVariables = {
+  productId: string;
+  groupId: string;
+  data: UpdateAddonGroupRequestDto;
+};
+
+export const useAdminAddonGroupsUpdate = <
+  TError = ErrorType<ProblemDetailsDtoOutput>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof adminAddonGroupsUpdate>>,
+      TError,
+      AdminAddonGroupsUpdateMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof adminAddonGroupsUpdate>>,
+  TError,
+  AdminAddonGroupsUpdateMutationVariables,
+  TContext
+> => {
+  return useMutation(getAdminAddonGroupsUpdateMutationOptions(options), queryClient);
+};
+
+export const getAdminAddonGroupsRemoveUrl = (
+  productId: string,
+  groupId: string,
+  params: AdminAddonGroupsRemoveParams,
+) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : String(value));
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/v1/admin/products/${productId}/addon-groups/${groupId}?${stringifiedParams}`
+    : `/v1/admin/products/${productId}/addon-groups/${groupId}`;
+};
+
+export const adminAddonGroupsRemove = async (
+  productId: string,
+  groupId: string,
+  params: AdminAddonGroupsRemoveParams,
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<AdminProductDtoOutput> => {
+  return apiFetch<AdminProductDtoOutput>(getAdminAddonGroupsRemoveUrl(productId, groupId, params), {
+    ...options,
+    method: "DELETE",
+  });
+};
+
+export const getAdminAddonGroupsRemoveMutationKey = () => ["adminAddonGroupsRemove"] as const;
+
+export const getAdminAddonGroupsRemoveMutationOptions = <
+  TError = ErrorType<ProblemDetailsDtoOutput>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof adminAddonGroupsRemove>>,
+    TError,
+    AdminAddonGroupsRemoveMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof adminAddonGroupsRemove>>,
+  TError,
+  AdminAddonGroupsRemoveMutationVariables,
+  TContext
+> => {
+  const mutationKey = getAdminAddonGroupsRemoveMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof adminAddonGroupsRemove>>,
+    AdminAddonGroupsRemoveMutationVariables
+  > = (props) => {
+    const { productId, groupId, params } = props ?? {};
+
+    return adminAddonGroupsRemove(productId, groupId, params, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type AdminAddonGroupsRemoveMutationResult = NonNullable<
+  Awaited<ReturnType<typeof adminAddonGroupsRemove>>
+>;
+
+export type AdminAddonGroupsRemoveMutationError = ErrorType<ProblemDetailsDtoOutput>;
+export type AdminAddonGroupsRemoveMutationVariables = {
+  productId: string;
+  groupId: string;
+  params: AdminAddonGroupsRemoveParams;
+};
+
+export const useAdminAddonGroupsRemove = <
+  TError = ErrorType<ProblemDetailsDtoOutput>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof adminAddonGroupsRemove>>,
+      TError,
+      AdminAddonGroupsRemoveMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof adminAddonGroupsRemove>>,
+  TError,
+  AdminAddonGroupsRemoveMutationVariables,
+  TContext
+> => {
+  return useMutation(getAdminAddonGroupsRemoveMutationOptions(options), queryClient);
 };
