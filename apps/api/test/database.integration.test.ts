@@ -46,6 +46,17 @@ describe("database (integration)", () => {
     expect(await countAppliedMigrations()).toBe(before);
   });
 
+  it("creates the job queue tables, and nothing on a second run", async () => {
+    const readVersion = () =>
+      withClient(testDatabaseUrl, (client) =>
+        client.query<{ version: number }>("select version from pgboss.version"),
+      );
+    const before = await readVersion();
+    expect(before.rows).toHaveLength(1);
+    await runMigrations(testDatabaseUrl);
+    expect((await readVersion()).rows).toEqual(before.rows);
+  });
+
   it("enables unaccent and pg_trgm", async () => {
     await withClient(testDatabaseUrl, async (client) => {
       const extensions = await client.query<{ extname: string }>(
