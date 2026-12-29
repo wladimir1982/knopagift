@@ -3,6 +3,7 @@ import { Link, useRouter, type ErrorComponentProps } from "@tanstack/react-route
 import { Button } from "@knopagift/ui";
 import { errorMessage } from "../auth/errors";
 import { messages } from "../i18n/messages";
+import { Actions } from "./actions";
 import { ErrorMessage } from "./messages";
 import { PageTitle } from "./page-title";
 
@@ -25,7 +26,9 @@ export function NotFound() {
   return (
     <>
       <PageTitle>{messages.common.notFoundTitle}</PageTitle>
-      <Link to="/">{messages.common.goHome}</Link>
+      <Actions>
+        <Link to="/">{messages.common.goHome}</Link>
+      </Actions>
     </>
   );
 }

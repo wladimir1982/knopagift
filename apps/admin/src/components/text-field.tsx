@@ -16,10 +16,12 @@ export function TextField({ label, hint, error, ...input }: TextFieldProps) {
   const errorId = `${id}-error`;
   const describedBy = [hint && hintId, error && errorId].filter(Boolean).join(" ");
   return (
-    <div className="field">
-      <label htmlFor={id}>{label}</label>
+    <div className="my-4">
+      <label htmlFor={id} className="block font-semibold">
+        {label}
+      </label>
       {hint && (
-        <p id={hintId} className="hint">
+        <p id={hintId} className="my-2 text-text-muted">
           {hint}
         </p>
       )}
@@ -28,9 +30,10 @@ export function TextField({ label, hint, error, ...input }: TextFieldProps) {
         id={id}
         aria-invalid={error ? true : undefined}
         aria-describedby={describedBy || undefined}
+        className="min-h-target w-full rounded-control border border-border-strong bg-surface-raised px-4 py-2 aria-invalid:border-danger"
       />
       {error && (
-        <p id={errorId} role="alert" className="error">
+        <p id={errorId} role="alert" className="text-danger">
           {error}
         </p>
       )}

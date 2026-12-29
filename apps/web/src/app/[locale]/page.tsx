@@ -9,15 +9,16 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
   const dictionary = await getDictionary(locale);
 
   return (
-    <main>
+    <main className="mx-auto max-w-page p-4">
       <nav aria-label={dictionary.localeSwitcher.label}>
-        <ul>
+        <ul className="flex flex-wrap gap-x-4">
           {LOCALES.map((option) => (
             <li key={option}>
               <Link
                 href={`/${option}`}
                 hrefLang={option}
                 lang={option}
+                className="inline-flex min-h-target min-w-target items-center aria-[current=page]:font-bold"
                 aria-current={option === locale ? "page" : undefined}
               >
                 {dictionary.localeSwitcher[option]}

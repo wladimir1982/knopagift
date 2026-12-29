@@ -135,6 +135,7 @@ The background worker (`node dist/worker.js`) is a separate process that needs o
 ## Documentation
 
 - [Project plan](docs/plan.md)
+- [Design tokens, themes and fonts](docs/design-tokens.md)
 - [Media storage](docs/media-storage.md)
 - [Background jobs](docs/background-jobs.md)
 - [Architecture decision records](docs/adr/README.md)

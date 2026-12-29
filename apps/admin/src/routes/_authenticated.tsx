@@ -25,12 +25,20 @@ export const Route = createFileRoute("/_authenticated")({
   component: AuthenticatedLayout,
 });
 
+/** The current page is marked by weight, not by colour alone. */
+const NAV_LINK =
+  "inline-flex min-h-target min-w-target items-center aria-[current=page]:font-semibold";
+
 function AuthenticatedLayout() {
   return (
     <>
-      <nav aria-label={messages.nav.label}>
-        <Link to="/">{messages.nav.home}</Link>
-        <Link to="/settings/security">{messages.nav.security}</Link>
+      <nav aria-label={messages.nav.label} className="flex flex-wrap items-center gap-x-4">
+        <Link to="/" className={NAV_LINK}>
+          {messages.nav.home}
+        </Link>
+        <Link to="/settings/security" className={NAV_LINK}>
+          {messages.nav.security}
+        </Link>
       </nav>
       <Outlet />
     </>

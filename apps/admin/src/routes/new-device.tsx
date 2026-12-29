@@ -19,6 +19,7 @@ import { errorCode, errorMessage } from "../auth/errors";
 import { createPasskey, passkeysSupported } from "../auth/passkeys";
 import { redirectSearch } from "../auth/redirect";
 import { startSession } from "../auth/session";
+import { Actions } from "../components/actions";
 import { ErrorMessage, StatusMessage } from "../components/messages";
 import { PageTitle } from "../components/page-title";
 import { PasskeyForm } from "../components/passkey-form";
@@ -112,14 +113,14 @@ function EmailStep({
           autoCapitalize="none"
         />
         {request.isError && <ErrorMessage>{errorMessage(request.error)}</ErrorMessage>}
-        <div className="actions">
+        <Actions>
           <PendingButton type="submit" pending={request.isPending}>
             {messages.newDevice.sendCode}
           </PendingButton>
           <Link to="/sign-in" search={redirect ? { redirect } : {}}>
             {messages.newDevice.backToSignIn}
           </Link>
-        </div>
+        </Actions>
       </form>
     </>
   );
@@ -184,7 +185,7 @@ function CodeStep({
         />
         {failure && <ErrorMessage>{errorMessage(failure)}</ErrorMessage>}
         <StatusMessage>{resend.isSuccess ? messages.newDevice.resent : undefined}</StatusMessage>
-        <div className="actions">
+        <Actions>
           <PendingButton type="submit" pending={pending}>
             {messages.newDevice.submitCode}
           </PendingButton>
@@ -202,9 +203,9 @@ function CodeStep({
           <PendingButton variant="secondary" pending={pending} onClick={onOtherEmail}>
             {messages.newDevice.otherEmail}
           </PendingButton>
-        </div>
+        </Actions>
       </form>
-      <p className="hint">{messages.newDevice.noMail}</p>
+      <p className="my-2 text-text-muted">{messages.newDevice.noMail}</p>
     </>
   );
 }

@@ -19,6 +19,7 @@ import { PasskeyError, createPasskey } from "../auth/passkeys";
 import { withStepUp } from "../auth/step-up";
 import { format, formatDateTime } from "../i18n/format";
 import { messages } from "../i18n/messages";
+import { Actions } from "./actions";
 import { ErrorMessage, StatusMessage } from "./messages";
 import { PasskeyForm } from "./passkey-form";
 import { PendingButton } from "./pending-button";
@@ -31,6 +32,8 @@ interface SignOutEverywhereProps {
 
 /** What is open in the passkey section: at most one thing, so a phone screen stays short. */
 type Open = { name: "add" } | { name: "rename" | "remove"; id: string } | null;
+
+const CARD = "my-4 rounded-card border border-border bg-surface-raised p-4";
 
 /** Shared by rename, remove and add, so the whole section knows that one of them is running. */
 const CHANGE_KEY = ["passkey-change"];
@@ -111,11 +114,11 @@ export function PasskeySettings({ signingOut, onSignOutEverywhere }: SignOutEver
       )}
 
       {items && (
-        <ul className="passkeys">
+        <ul>
           {items.map((passkey) => (
-            <li key={passkey.id}>
-              <h3>{passkey.label}</h3>
-              <dl>
+            <li key={passkey.id} className={CARD}>
+              <h3 className="my-0">{passkey.label}</h3>
+              <dl className="mt-2 mb-4 grid grid-cols-[auto_1fr] gap-x-3">
                 <dt>{messages.security.created}</dt>
                 <dd>{formatDateTime(passkey.createdAt)}</dd>
                 <dt>{messages.security.lastUsed}</dt>
@@ -145,7 +148,7 @@ export function PasskeySettings({ signingOut, onSignOutEverywhere }: SignOutEver
                   }}
                 />
               ) : (
-                <div className="actions">
+                <Actions>
                   <PendingButton
                     variant="secondary"
                     pending={changing}
@@ -164,13 +167,15 @@ export function PasskeySettings({ signingOut, onSignOutEverywhere }: SignOutEver
                       {messages.security.remove}
                     </PendingButton>
                   )}
-                </div>
+                </Actions>
               )}
             </li>
           ))}
         </ul>
       )}
-      {items?.length === 1 && <p className="hint">{messages.security.lastPasskey}</p>}
+      {items?.length === 1 && (
+        <p className="my-2 text-text-muted">{messages.security.lastPasskey}</p>
+      )}
 
       {open?.name === "add" ? (
         <AddPasskey
@@ -222,14 +227,14 @@ function RenameForm({
         autoComplete="off"
       />
       {rename.isError && <ErrorMessage>{errorMessage(rename.error)}</ErrorMessage>}
-      <div className="actions">
+      <Actions>
         <PendingButton type="submit" pending={rename.isPending}>
           {messages.common.save}
         </PendingButton>
         <PendingButton variant="secondary" pending={rename.isPending} onClick={onCancel}>
           {messages.common.cancel}
         </PendingButton>
-      </div>
+      </Actions>
     </form>
   );
 }
@@ -258,14 +263,14 @@ function RemoveConfirmation({
       </p>
       {remove.isError && <ErrorMessage>{errorMessage(remove.error)}</ErrorMessage>}
       <StatusMessage>{remove.isPending ? messages.security.removing : undefined}</StatusMessage>
-      <div className="actions">
+      <Actions>
         <PendingButton pending={remove.isPending} onClick={() => remove.mutate()}>
           {messages.security.removeConfirm}
         </PendingButton>
         <PendingButton variant="secondary" pending={remove.isPending} onClick={onCancel}>
           {messages.common.cancel}
         </PendingButton>
-      </div>
+      </Actions>
     </div>
   );
 }
@@ -280,19 +285,19 @@ function RemovedNotice({
   const title = useRef<HTMLHeadingElement>(null);
   useEffect(() => title.current?.focus(), []);
   return (
-    <div className="notice">
-      <h3 ref={title} tabIndex={-1}>
+    <div className={CARD}>
+      <h3 ref={title} tabIndex={-1} className="my-0">
         {format(messages.security.removedTitle, { label })}
       </h3>
       <p>{messages.security.removedOffer}</p>
-      <div className="actions">
+      <Actions>
         <PendingButton pending={signingOut} onClick={onSignOutEverywhere}>
           {messages.security.signOutEverywhere}
         </PendingButton>
         <Button variant="secondary" onClick={onDismiss}>
           {messages.security.notNow}
         </Button>
-      </div>
+      </Actions>
     </div>
   );
 }
