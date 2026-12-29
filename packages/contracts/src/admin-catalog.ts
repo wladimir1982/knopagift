@@ -25,7 +25,7 @@ const MAX_MARKDOWN_LENGTH = 10_000;
 export const VersionSchema = z.number().int().min(1).max(2_147_483_647);
 
 /** One value per storefront locale. A new locale fails the type check here until it is added. */
-function perLocale<T extends z.ZodType>(value: T) {
+export function perLocale<T extends z.ZodType>(value: T) {
   return z.object({ pl: value, en: value, uk: value } satisfies Record<Locale, T>);
 }
 
@@ -33,7 +33,7 @@ function perLocale<T extends z.ZodType>(value: T) {
  * Free text: trimmed, with composed letters, so a name pasted as `и` plus a combining mark is found
  * by a search for `й`. PostgreSQL cannot store NUL characters.
  */
-function text(maxLength: number) {
+export function text(maxLength: number) {
   return z
     .string()
     .trim()
@@ -156,7 +156,7 @@ const PublicTranslationChangesSchema = PageTranslationChangesSchema.extend({
 });
 
 /** A new order: every id of the list, each once, in display order. */
-const OrderedIdsSchema = z.array(z.uuid()).min(1).max(MAX_ITEMS);
+export const OrderedIdsSchema = z.array(z.uuid()).min(1).max(MAX_ITEMS);
 
 // ---------------------------------------------------------------------------------------------
 // Categories

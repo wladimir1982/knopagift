@@ -51,6 +51,20 @@ export const ERROR_CODES = [
   "accessory_in_use",
   "addon_choice_not_accessory",
   "addon_choice_duplicate",
+  // Media (#73)
+  "media_type_not_supported",
+  "media_heic_not_supported",
+  "media_too_large",
+  "media_limit_reached",
+  "media_upload_missing",
+  "media_upload_expired",
+  "media_upload_mismatch",
+  "media_not_uploaded",
+  "media_primary_not_allowed",
+  "media_original_not_allowed",
+  "media_original_exists",
+  "media_tag_invalid",
+  "media_purged",
 ] as const;
 
 export const ErrorCodeSchema = z.enum(ERROR_CODES);
@@ -71,10 +85,12 @@ export const ProblemDetailsSchema = z.object({
    * The fields behind the error, as paths in the entity (an RFC 9457 extension member): with
    * `product_not_publishable` everything still missing, such as `translations.pl.name`,
    * `categoryId`, `variants.<variant id>.price`,
-   * `addonGroups.<group id>.labels.en` or `addonGroups.<group id>.choices` (none can be offered); with `one_of_a_kind_limit` what to fix: `variants`
+   * `addonGroups.<group id>.labels.en` or `addonGroups.<group id>.choices` (none can be offered),
+   * `primaryImage` (none, or not ready) or `primaryImage.altTexts.en`; with `one_of_a_kind_limit` what to fix: `variants`
    * (more than one) or `variants.<variant id>.stock` (more than one unit); with `slug_taken` the
    * slug, such as `translations.en.slug`; with `addon_choice_not_accessory` and
-   * `addon_choice_duplicate` the wrong entries of the request, such as `variantIds.0`.
+   * `addon_choice_duplicate` the wrong entries of the request, such as `variantIds.0`;
+   * with the `media_*` codes the files or tags of the request, such as `files.3` or `variantId`.
    */
   fields: z.array(z.string()).optional(),
 });
