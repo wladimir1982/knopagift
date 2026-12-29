@@ -12,6 +12,20 @@ export function redOverBlue(width: number, height: number): Sharp {
   ]);
 }
 
+/** Fine detail, the same every time, so an encoder has something to work on. */
+export async function texturedPng(side: number): Promise<Buffer> {
+  const pixels = Buffer.alloc(side * side * 3);
+  let state = 1;
+  for (let index = 0; index < pixels.length; index++) {
+    state = (Math.imul(state, 1_103_515_245) + 12_345) >>> 0;
+    pixels[index] = state >>> 24;
+  }
+  return sharp(pixels, { raw: { width: side, height: side, channels: 3 } })
+    .blur(3)
+    .png()
+    .toBuffer();
+}
+
 /** A red square in the middle of a transparent picture, like a photo cut out in Photoroom. */
 export async function cutOutPng(side: number): Promise<Buffer> {
   const square = Math.floor(side / 2);

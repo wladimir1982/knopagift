@@ -8,6 +8,7 @@ import {
   cutOutPng,
   jpegWithMetadata,
   redOverBlue,
+  texturedPng,
 } from "../../test/support/image-samples";
 import {
   DEFAULT_AVIF_EFFORT,
@@ -258,15 +259,16 @@ describe("the content hash", () => {
   afterEach(() => configureImageProcessing({ threads: 1, avifEffort: DEFAULT_AVIF_EFFORT }));
 
   it("changes with the AVIF effort, which also changes the file", async () => {
-    const source = await jpegWithMetadata(1200, 1200);
-    const avif320 = async () => {
+    // Not a flat picture: every effort may encode that to the same bytes.
+    const source = await texturedPng(1200);
+    const withEffort = async (avifEffort: number) => {
+      configureImageProcessing({ threads: 1, avifEffort });
       const { files } = await render(source, ({ suffix }) => suffix === "320.avif");
-      return files[0]?.data;
+      return { hash: contentHash(source, 1), data: files[0]?.data };
     };
-    const before = { hash: contentHash(source, 1), data: await avif320() };
-    configureImageProcessing({ threads: 1, avifEffort: 0 });
-    expect(contentHash(source, 1)).not.toBe(before.hash);
-    expect(await avif320()).not.toEqual(before.data);
+    const [fast, slow] = [await withEffort(0), await withEffort(5)];
+    expect(fast.hash).not.toBe(slow.hash);
+    expect(fast.data?.equals(slow.data ?? Buffer.alloc(0))).toBe(false);
   });
 
   it("changes with the photo and the context only", () => {
