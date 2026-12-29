@@ -65,6 +65,8 @@ pnpm lint             # ESLint (type-aware) in every workspace and the repositor
 pnpm typecheck        # tsc --noEmit across workspaces
 pnpm test             # unit tests (Vitest), no database needed
 pnpm test:integration # tests against real PostgreSQL (*.integration.test.ts; needs pnpm db:up and ffmpeg)
+pnpm test:stories     # every story of packages/ui in Chromium, light and dark (axe, 44 px targets, overflow)
+pnpm storybook        # Storybook of packages/ui on http://localhost:6006
 pnpm format           # Prettier (format:check to verify only)
 pnpm generate         # write apps/api/openapi.json and regenerate packages/api-client
 pnpm clean            # remove build output and caches only
@@ -92,4 +94,4 @@ A `PostToolUse` hook (`.claude/hooks/format-and-lint.mjs`) runs ESLint `--fix` a
 
 ## Definition of Done
 
-See `CONTRIBUTING.md`. Before asking to open a PR: lint, typecheck, tests, build and `pnpm format:check` pass; texts exist in every enabled locale; the change works at a phone viewport; run the `code-reviewer` agent on the diff and fix what it finds.
+See `CONTRIBUTING.md`. Before asking to open a PR: lint, typecheck, tests, build and `pnpm format:check` pass; `pnpm test:stories` passes when `packages/ui` changed; texts exist in every enabled locale; the change works at a phone viewport; run the `code-reviewer` agent on the diff and fix what it finds.

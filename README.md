@@ -62,6 +62,8 @@ Each app documents its environment variables in its own `.env.example`; the defa
 | `pnpm lint`             | ESLint in every workspace and the repository root   |
 | `pnpm typecheck`        | Type-check every workspace                          |
 | `pnpm test`             | Run unit and smoke tests (Vitest)                   |
+| `pnpm test:stories`     | Test every story of `packages/ui` in Chromium       |
+| `pnpm storybook`        | Open the components in Storybook on port 6006       |
 | `pnpm test:integration` | Tests with PostgreSQL (`pnpm db:up`) and ffmpeg     |
 | `pnpm format`           | Format with Prettier (`format:check` only checks)   |
 | `pnpm clean`            | Remove build output and caches only                 |
@@ -135,7 +137,7 @@ The background worker (`node dist/worker.js`) is a separate process that needs o
 ## Documentation
 
 - [Project plan](docs/plan.md)
-- [Design tokens, themes and fonts](docs/design-tokens.md)
+- [Design tokens, components, themes and fonts](docs/design-tokens.md)
 - [Media storage](docs/media-storage.md)
 - [Background jobs](docs/background-jobs.md)
 - [Architecture decision records](docs/adr/README.md)
