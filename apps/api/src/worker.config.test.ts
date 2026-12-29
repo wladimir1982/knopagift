@@ -7,23 +7,30 @@ describe("loadWorkerConfig", () => {
   it("has defaults outside production", () => {
     const config = loadWorkerConfig({ NODE_ENV: "development" });
     expect(config.jobs).toEqual({ concurrency: 2, shutdownTimeoutSeconds: 30 });
-    expect(config.images).toEqual({ threads: 1 });
+    expect(config.images).toEqual({ threads: 1, avifEffort: 2 });
     expect(config.mediaStorage.driver).toBe("local");
   });
 
-  it("reads the concurrency, the shutdown limit and the image threads", () => {
+  it("reads the concurrency, the shutdown limit and the image settings", () => {
     const config = loadWorkerConfig({
       WORKER_CONCURRENCY: "4",
       WORKER_SHUTDOWN_TIMEOUT_SECONDS: "120",
       WORKER_IMAGE_THREADS: "3",
+      WORKER_AVIF_EFFORT: "0",
     });
     expect(config.jobs).toEqual({ concurrency: 4, shutdownTimeoutSeconds: 120 });
-    expect(config.images).toEqual({ threads: 3 });
+    expect(config.images).toEqual({ threads: 3, avifEffort: 0 });
   });
 
   it.each(["0", "-1", "1.5", "33", "many"])("refuses WORKER_CONCURRENCY=%s", (value) => {
     expect(() => loadWorkerConfig({ WORKER_CONCURRENCY: value })).toThrow(
       /WORKER_CONCURRENCY must be an integer from 1 to 32/,
+    );
+  });
+
+  it.each(["-1", "10", "fast"])("refuses WORKER_AVIF_EFFORT=%s", (value) => {
+    expect(() => loadWorkerConfig({ WORKER_AVIF_EFFORT: value })).toThrow(
+      /WORKER_AVIF_EFFORT must be an integer from 0 to 9/,
     );
   });
 

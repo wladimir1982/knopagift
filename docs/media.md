@@ -35,7 +35,7 @@ The unedited photo of an `edited` image goes the same way through `POST /v1/admi
 - Keys are `p/<media id>/<content hash>-960.avif`. The hash also covers the encoding settings, so changing them gives new URLs. It does not process existing media again.
 - The rows in `product_media_files` are written before the files, so whatever an interrupted attempt leaves can be deleted. The API returns files of `ready` media only.
 - `image_too_small`, `image_too_many_pixels` and `image_unreadable` fail at once. Everything else (storage, database, timeouts) is retried.
-- Processor use is about `WORKER_CONCURRENCY` × `WORKER_IMAGE_THREADS` cores. Measured peak of a process working on one photo: about 350 MB for 4096 px, 540 MB for 50 megapixels. Each further job at the same time adds to it.
+- Processor use is about `WORKER_CONCURRENCY` × `WORKER_IMAGE_THREADS` cores. On a slow server lower `WORKER_AVIF_EFFORT` (0 to 9, 2 by default): processing gets faster and AVIF files larger, for new photos only. Measured peak of a process working on one photo: about 350 MB for 4096 px, 540 MB for 50 megapixels. Each further job at the same time adds to it.
 
 ## Deleting
 

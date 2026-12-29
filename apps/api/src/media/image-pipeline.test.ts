@@ -1,7 +1,7 @@
 import { IMAGE_WIDTHS, MEDIA_LIMITS } from "@knopagift/contracts";
 import sharp from "sharp";
 import { thumbHashToAverageRGBA } from "thumbhash";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import {
   BLUE,
   RED,
@@ -10,8 +10,10 @@ import {
   redOverBlue,
 } from "../../test/support/image-samples";
 import {
+  DEFAULT_AVIF_EFFORT,
   ProcessedImage,
   commonSize,
+  configureImageProcessing,
   contentHash,
   frameOutputs,
   measureImage,
@@ -253,6 +255,20 @@ describe("refused photos", () => {
 });
 
 describe("the content hash", () => {
+  afterEach(() => configureImageProcessing({ threads: 1, avifEffort: DEFAULT_AVIF_EFFORT }));
+
+  it("changes with the AVIF effort, which also changes the file", async () => {
+    const source = await jpegWithMetadata(1200, 1200);
+    const avif320 = async () => {
+      const { files } = await render(source, ({ suffix }) => suffix === "320.avif");
+      return files[0]?.data;
+    };
+    const before = { hash: contentHash(source, 1), data: await avif320() };
+    configureImageProcessing({ threads: 1, avifEffort: 0 });
+    expect(contentHash(source, 1)).not.toBe(before.hash);
+    expect(await avif320()).not.toEqual(before.data);
+  });
+
   it("changes with the photo and the context only", () => {
     const [a, b] = [Buffer.from("a"), Buffer.from("b")];
     expect(contentHash(a, 1)).toBe(contentHash(Buffer.from("a"), 1));

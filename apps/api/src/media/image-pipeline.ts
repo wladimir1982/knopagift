@@ -22,14 +22,17 @@ import { PermanentJobError } from "../jobs/job-handler";
 export const OG_BACKGROUND = "#ffffff";
 
 /**
- * Part of the content hash: changing a setting gives new URLs. AVIF effort above 2 takes several
- * times longer for files 10–15% smaller.
+ * Effort 4 takes 5 to 8 times longer than 2 for files 10–15% smaller. Changed with
+ * WORKER_AVIF_EFFORT.
  */
-const ENCODING = {
-  avif: { quality: 60, effort: 2 },
+export const DEFAULT_AVIF_EFFORT = 2;
+
+/** Part of the content hash: changing a setting gives new URLs. */
+const encoding = {
+  avif: { quality: 60, effort: DEFAULT_AVIF_EFFORT },
   webp: { quality: 82, effort: 4, smartSubsample: true },
   jpeg: { quality: 85, progressive: true },
-} as const;
+};
 
 /** The highest picture WebP and AVIF encoders take. */
 const MAX_ENCODED_HEIGHT = 16_383;
@@ -59,12 +62,15 @@ export interface Placeholder {
 export interface ImageSettings {
   /** Threads libvips uses for one image. */
   threads: number;
+  /** From 0, the fastest, to 9, the smallest files. */
+  avifEffort: number;
 }
 
 /** For the whole process. Without the cache, libvips keeps no memory between photos. */
-export function configureImageProcessing({ threads }: ImageSettings): void {
+export function configureImageProcessing({ threads, avifEffort }: ImageSettings): void {
   sharp.cache(false);
   sharp.concurrency(threads);
+  encoding.avif.effort = avifEffort;
 }
 
 /** The upright size of a photo from its header. Refuses one the pipeline must not decode. */
@@ -124,7 +130,7 @@ function responsiveOutputs(size: Size, widths: readonly number[]): ImageOutput[]
 /** Changes with the photo, with how it is processed and with `context`. */
 export function contentHash(source: Buffer, context: unknown): string {
   return createHash("sha256")
-    .update(JSON.stringify([ENCODING, OG_BACKGROUND, context]))
+    .update(JSON.stringify([encoding, OG_BACKGROUND, context]))
     .update(source)
     .digest("hex")
     .slice(0, 16);
@@ -158,7 +164,7 @@ export class ProcessedImage {
     } else {
       image.resize({ width, height, fit: "fill" });
     }
-    return image.toFormat(format, ENCODING[format]).toBuffer();
+    return image.toFormat(format, encoding[format]).toBuffer();
   }
 
   async placeholder(): Promise<Placeholder> {
