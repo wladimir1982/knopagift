@@ -1,0 +1,921 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "95d313f5-4979-4cf0-ada4-01e296f911c0",
+  "prevIds": [
+    "920b76b1-4c67-47ce-9cf2-a8bb3394e3a8"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "product_kind"
+      ],
+      "writes": [
+        "s|enum|public.product_kind",
+        "n|enum|public.product_kind",
+        "e|enum|public.product_kind",
+        "n|type|public.product_kind"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "product_addon_choices"
+      ],
+      "writes": [
+        "s|tbl|public.product_addon_choices",
+        "n|tbl|public.product_addon_choices",
+        "e|tbl|public.product_addon_choices",
+        "n|rel|public.product_addon_choices",
+        "n|type|public.product_addon_choices",
+        "n|rel|public.product_addon_choices_pkey",
+        "n|rel|public.product_addon_choices_group_id_variant_id_unique"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "product_addon_group_translations"
+      ],
+      "writes": [
+        "s|tbl|public.product_addon_group_translations",
+        "n|tbl|public.product_addon_group_translations",
+        "e|tbl|public.product_addon_group_translations",
+        "n|rel|public.product_addon_group_translations",
+        "n|type|public.product_addon_group_translations",
+        "n|rel|public.product_addon_group_translations_pkey"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|enum|public.locale"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "product_addon_groups"
+      ],
+      "writes": [
+        "s|tbl|public.product_addon_groups",
+        "n|tbl|public.product_addon_groups",
+        "e|tbl|public.product_addon_groups",
+        "n|rel|public.product_addon_groups",
+        "n|type|public.product_addon_groups",
+        "n|rel|public.product_addon_groups_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "product_translations",
+        "story"
+      ],
+      "writes": [
+        "s|col|public.product_translations.story",
+        "n|col|public.product_translations.story",
+        "e|col|public.product_translations.story"
+      ],
+      "reads": [
+        "n|tbl|public.product_translations",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "products",
+        "kind"
+      ],
+      "writes": [
+        "s|col|public.products.kind",
+        "n|col|public.products.kind",
+        "e|col|public.products.kind"
+      ],
+      "reads": [
+        "n|tbl|public.products",
+        "n|sch|public",
+        "n|enum|public.product_kind"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "product_addon_choices",
+        "product_addon_choices_variant_id_index"
+      ],
+      "writes": [
+        "s|idx|public.product_addon_choices_variant_id_index",
+        "n|idx|public.product_addon_choices_variant_id_index",
+        "e|idx|public.product_addon_choices_variant_id_index",
+        "n|rel|public.product_addon_choices_variant_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.product_addon_choices",
+        "n|sch|public",
+        "n|col|public.product_addon_choices.variant_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "product_addon_groups",
+        "product_addon_groups_product_id_index"
+      ],
+      "writes": [
+        "s|idx|public.product_addon_groups_product_id_index",
+        "n|idx|public.product_addon_groups_product_id_index",
+        "e|idx|public.product_addon_groups_product_id_index",
+        "n|rel|public.product_addon_groups_product_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.product_addon_groups",
+        "n|sch|public",
+        "n|col|public.product_addon_groups.product_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "product_addon_choices"
+      ],
+      "writes": [
+        "s|fk|public.product_addon_choices.product_addon_choices_group_id_product_addon_groups_id_fkey",
+        "n|fk|public.product_addon_choices.product_addon_choices_group_id_product_addon_groups_id_fkey",
+        "e|fk|public.product_addon_choices.product_addon_choices_group_id_product_addon_groups_id_fkey",
+        "n|con|public.product_addon_choices.product_addon_choices_group_id_product_addon_groups_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.product_addon_choices",
+        "n|sch|public",
+        "n|tbl|public.product_addon_groups",
+        "n|sch|public",
+        "n|col|public.product_addon_choices.group_id",
+        "n|col|public.product_addon_groups.id",
+        "e|uniqueness|public.product_addon_groups.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "product_addon_choices"
+      ],
+      "writes": [
+        "s|fk|public.product_addon_choices.product_addon_choices_variant_id_product_variants_id_fkey",
+        "n|fk|public.product_addon_choices.product_addon_choices_variant_id_product_variants_id_fkey",
+        "e|fk|public.product_addon_choices.product_addon_choices_variant_id_product_variants_id_fkey",
+        "n|con|public.product_addon_choices.product_addon_choices_variant_id_product_variants_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.product_addon_choices",
+        "n|sch|public",
+        "n|tbl|public.product_variants",
+        "n|sch|public",
+        "n|col|public.product_addon_choices.variant_id",
+        "n|col|public.product_variants.id",
+        "e|uniqueness|public.product_variants.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "product_addon_group_translations"
+      ],
+      "writes": [
+        "s|fk|public.product_addon_group_translations.product_addon_group_translations_group_id_fkey",
+        "n|fk|public.product_addon_group_translations.product_addon_group_translations_group_id_fkey",
+        "e|fk|public.product_addon_group_translations.product_addon_group_translations_group_id_fkey",
+        "n|con|public.product_addon_group_translations.product_addon_group_translations_group_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.product_addon_group_translations",
+        "n|sch|public",
+        "n|tbl|public.product_addon_groups",
+        "n|sch|public",
+        "n|col|public.product_addon_group_translations.group_id",
+        "n|col|public.product_addon_groups.id",
+        "e|uniqueness|public.product_addon_groups.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "product_addon_groups"
+      ],
+      "writes": [
+        "s|fk|public.product_addon_groups.product_addon_groups_product_id_products_id_fkey",
+        "n|fk|public.product_addon_groups.product_addon_groups_product_id_products_id_fkey",
+        "e|fk|public.product_addon_groups.product_addon_groups_product_id_products_id_fkey",
+        "n|con|public.product_addon_groups.product_addon_groups_product_id_products_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.product_addon_groups",
+        "n|sch|public",
+        "n|tbl|public.products",
+        "n|sch|public",
+        "n|col|public.product_addon_groups.product_id",
+        "n|col|public.products.id",
+        "e|uniqueness|public.products.id"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "product_translations"
+      ],
+      "writes": [
+        "s|ck|public.product_translations.product_translations_story_not_empty",
+        "n|ck|public.product_translations.product_translations_story_not_empty",
+        "e|ck|public.product_translations.product_translations_story_not_empty",
+        "n|con|public.product_translations.product_translations_story_not_empty"
+      ],
+      "reads": [
+        "n|tbl|public.product_translations",
+        "n|sch|public",
+        "n|col|public.product_translations.story"
+      ]
+    },
+    {
+      "statementType": "alter_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "products"
+      ],
+      "writes": [
+        "s|ck|public.products.products_category_unless_draft_or_archived"
+      ],
+      "reads": [
+        "n|tbl|public.products",
+        "n|sch|public",
+        "n|col|public.products.kind",
+        "n|col|public.products.status",
+        "n|col|public.products.category_id",
+        "e|col|public.products.status",
+        "e|col|public.products.category_id"
+      ],
+      "sqlHash": "320535071bc71542"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "product_addon_choices",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "product_addon_group_translations",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "product_addon_groups",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "product_kind",
+        "values": [
+          "product",
+          "accessory"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "product_addon_choices",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "uuidv7()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "product_addon_choices",
+        "name": "group_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "product_addon_choices",
+        "name": "variant_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "product_addon_choices",
+        "name": "position",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "product_addon_choices",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "product_addon_choices",
+        "name": "updated_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "product_addon_group_translations",
+        "name": "group_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "product_addon_group_translations",
+        "name": "locale",
+        "type": "locale",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "product_addon_group_translations",
+        "name": "label",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "product_addon_group_translations",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "product_addon_group_translations",
+        "name": "updated_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "product_addon_groups",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "uuidv7()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "product_addon_groups",
+        "name": "product_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "product_addon_groups",
+        "name": "position",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "product_addon_groups",
+        "name": "max_choices",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "1",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "product_addon_groups",
+        "name": "max_quantity",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "1",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "product_addon_groups",
+        "name": "required",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "product_addon_groups",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "product_addon_groups",
+        "name": "updated_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "product_translations",
+        "name": "story",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "products",
+        "name": "kind",
+        "type": "product_kind",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'product'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "product_addon_choices",
+        "name": "product_addon_choices_variant_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "variant_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "product_addon_groups",
+        "name": "product_addon_groups_product_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "product_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "product_addon_choices",
+        "name": "product_addon_choices_group_id_product_addon_groups_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "group_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "product_addon_groups",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "product_addon_choices",
+        "name": "product_addon_choices_variant_id_product_variants_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "variant_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "product_variants",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "RESTRICT",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "product_addon_group_translations",
+        "name": "product_addon_group_translations_group_id_fkey",
+        "nameExplicit": true,
+        "columns": [
+          "group_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "product_addon_groups",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "product_addon_groups",
+        "name": "product_addon_groups_product_id_products_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "product_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "products",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "product_addon_group_translations",
+        "name": "product_addon_group_translations_pkey",
+        "columns": [
+          "group_id",
+          "locale"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "product_addon_choices",
+        "name": "product_addon_choices_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "product_addon_groups",
+        "name": "product_addon_groups_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "product_addon_choices",
+        "name": "product_addon_choices_group_id_variant_id_unique",
+        "nameExplicit": false,
+        "columns": [
+          "group_id",
+          "variant_id"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "product_addon_choices",
+        "name": "product_addon_choices_position_not_negative",
+        "value": "\"position\" >= 0",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "product_addon_group_translations",
+        "name": "product_addon_group_translations_label_not_empty",
+        "value": "\"label\" <> ''",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "product_addon_groups",
+        "name": "product_addon_groups_position_not_negative",
+        "value": "\"position\" >= 0",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "product_addon_groups",
+        "name": "product_addon_groups_max_choices_positive",
+        "value": "\"max_choices\" >= 1",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "product_addon_groups",
+        "name": "product_addon_groups_max_quantity_positive",
+        "value": "\"max_quantity\" >= 1",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "product_translations",
+        "name": "product_translations_story_not_empty",
+        "value": "\"story\" <> ''",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "checks\u0000[\"public\",\"products\",\"products_category_unless_draft_or_archived\"]",
+      "set": {
+        "value": "\"kind\" = 'accessory' OR \"status\" IN ('draft', 'archived') OR \"category_id\" IS NOT NULL"
+      }
+    }
+  ]
+}
