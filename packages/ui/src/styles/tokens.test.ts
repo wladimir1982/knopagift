@@ -16,7 +16,7 @@ const PAGE_BACKGROUNDS = ["surface", "surface-raised"];
 const PAGE_TEXTS = ["text", "text-muted", "accent", "accent-hover", "danger", "success"];
 const CONTROLS = ["border-strong", "focus"];
 /** Colours that carry no information, so they need no contrast. */
-const DECORATIVE = ["border"];
+const DECORATIVE = ["border", "backdrop"];
 
 const pairs = (foregrounds: string[], backgrounds: string[], minimum: number) =>
   foregrounds.flatMap((foreground) =>
@@ -26,6 +26,9 @@ const pairs = (foregrounds: string[], backgrounds: string[], minimum: number) =>
 const PAIRS = [
   ...pairs(PAGE_TEXTS, PAGE_BACKGROUNDS, TEXT_CONTRAST),
   ...pairs(["on-accent"], ["accent", "accent-hover"], TEXT_CONTRAST),
+  ...pairs(["on-danger"], ["danger", "danger-hover"], TEXT_CONTRAST),
+  ...pairs(["text", "text-muted", "danger"], ["highlight"], TEXT_CONTRAST),
+  ...pairs(["focus"], ["highlight"], NON_TEXT_CONTRAST),
   ...pairs(CONTROLS, PAGE_BACKGROUNDS, NON_TEXT_CONTRAST),
 ];
 

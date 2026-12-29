@@ -1,6 +1,6 @@
+import { Button } from "@knopagift/ui";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { RenameAdminPasskeyRequestSchema } from "@knopagift/contracts";
-import { Button } from "@knopagift/ui";
 import { useIsMutating, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
@@ -20,10 +20,9 @@ import { withStepUp } from "../auth/step-up";
 import { format, formatDateTime } from "../i18n/format";
 import { messages } from "../i18n/messages";
 import { Actions } from "./actions";
+import { FormTextField } from "./form-text-field";
 import { ErrorMessage, StatusMessage } from "./messages";
 import { PasskeyForm } from "./passkey-form";
-import { PendingButton } from "./pending-button";
-import { TextField } from "./text-field";
 
 interface SignOutEverywhereProps {
   signingOut: boolean;
@@ -100,16 +99,17 @@ export function PasskeySettings({ signingOut, onSignOutEverywhere }: SignOutEver
       {passkeys.isLoadingError && (
         <>
           <ErrorMessage>{errorMessage(passkeys.error)}</ErrorMessage>
-          <PendingButton
-            pending={passkeys.isFetching}
-            onClick={() => {
+          <Button
+            isPending={passkeys.isFetching}
+            pendingText={messages.common.pending}
+            onPress={() => {
               // The button disappears while the list loads.
               heading.current?.focus();
               void passkeys.refetch();
             }}
           >
             {messages.common.retry}
-          </PendingButton>
+          </Button>
         </>
       )}
 
@@ -149,23 +149,23 @@ export function PasskeySettings({ signingOut, onSignOutEverywhere }: SignOutEver
                 />
               ) : (
                 <Actions>
-                  <PendingButton
+                  <Button
                     variant="secondary"
-                    pending={changing}
+                    isPending={changing}
                     aria-label={format(messages.security.renameLabel, { label: passkey.label })}
-                    onClick={() => show({ name: "rename", id: passkey.id })}
+                    onPress={() => show({ name: "rename", id: passkey.id })}
                   >
                     {messages.security.rename}
-                  </PendingButton>
+                  </Button>
                   {items.length > 1 && (
-                    <PendingButton
+                    <Button
                       variant="secondary"
-                      pending={changing}
+                      isPending={changing}
                       aria-label={format(messages.security.removeLabel, { label: passkey.label })}
-                      onClick={() => show({ name: "remove", id: passkey.id })}
+                      onPress={() => show({ name: "remove", id: passkey.id })}
                     >
                       {messages.security.remove}
-                    </PendingButton>
+                    </Button>
                   )}
                 </Actions>
               )}
@@ -186,9 +186,9 @@ export function PasskeySettings({ signingOut, onSignOutEverywhere }: SignOutEver
           }}
         />
       ) : (
-        <PendingButton pending={changing} onClick={() => show({ name: "add" })}>
+        <Button isPending={changing} onPress={() => show({ name: "add" })}>
           {messages.security.add}
-        </PendingButton>
+        </Button>
       )}
     </section>
   );
@@ -220,20 +220,21 @@ function RenameForm({
       noValidate
       onSubmit={(event) => void form.handleSubmit((v) => rename.mutate(v.label))(event)}
     >
-      <TextField
-        {...form.register("label")}
+      <FormTextField
+        control={form.control}
+        name="label"
         label={messages.passkeyForm.label}
         error={form.formState.errors.label && messages.passkeyForm.labelInvalid}
         autoComplete="off"
       />
       {rename.isError && <ErrorMessage>{errorMessage(rename.error)}</ErrorMessage>}
       <Actions>
-        <PendingButton type="submit" pending={rename.isPending}>
+        <Button type="submit" isPending={rename.isPending} pendingText={messages.common.pending}>
           {messages.common.save}
-        </PendingButton>
-        <PendingButton variant="secondary" pending={rename.isPending} onClick={onCancel}>
+        </Button>
+        <Button variant="secondary" isPending={rename.isPending} onPress={onCancel}>
           {messages.common.cancel}
-        </PendingButton>
+        </Button>
       </Actions>
     </form>
   );
@@ -264,12 +265,16 @@ function RemoveConfirmation({
       {remove.isError && <ErrorMessage>{errorMessage(remove.error)}</ErrorMessage>}
       <StatusMessage>{remove.isPending ? messages.security.removing : undefined}</StatusMessage>
       <Actions>
-        <PendingButton pending={remove.isPending} onClick={() => remove.mutate()}>
+        <Button
+          isPending={remove.isPending}
+          pendingText={messages.common.pending}
+          onPress={() => remove.mutate()}
+        >
           {messages.security.removeConfirm}
-        </PendingButton>
-        <PendingButton variant="secondary" pending={remove.isPending} onClick={onCancel}>
+        </Button>
+        <Button variant="secondary" isPending={remove.isPending} onPress={onCancel}>
           {messages.common.cancel}
-        </PendingButton>
+        </Button>
       </Actions>
     </div>
   );
@@ -291,10 +296,14 @@ function RemovedNotice({
       </h3>
       <p>{messages.security.removedOffer}</p>
       <Actions>
-        <PendingButton pending={signingOut} onClick={onSignOutEverywhere}>
+        <Button
+          isPending={signingOut}
+          pendingText={messages.common.pending}
+          onPress={onSignOutEverywhere}
+        >
           {messages.security.signOutEverywhere}
-        </PendingButton>
-        <Button variant="secondary" onClick={onDismiss}>
+        </Button>
+        <Button variant="secondary" onPress={onDismiss}>
           {messages.security.notNow}
         </Button>
       </Actions>
@@ -341,9 +350,9 @@ function AddPasskey({
           )
         }
       >
-        <PendingButton variant="secondary" pending={add.isPending} onClick={onCancel}>
+        <Button variant="secondary" isPending={add.isPending} onPress={onCancel}>
           {messages.common.cancel}
-        </PendingButton>
+        </Button>
       </PasskeyForm>
     </div>
   );

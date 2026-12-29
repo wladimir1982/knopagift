@@ -20,28 +20,42 @@
     "dev": "tsc -p tsconfig.build.json --watch --preserveWatchOutput",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
+    "test:stories": "vitest run --config vitest.stories.config.ts",
+    "storybook": "storybook dev --port 6006 --no-open",
+    "build-storybook": "storybook build",
     "lint": "eslint . --max-warnings=0"
   },
   "peerDependencies": {
     "react": "^19.0.0",
     "react-dom": "^19.0.0"
   },
+  "dependencies": {
+    "class-variance-authority": "^0.7.1",
+    "react-aria-components": "^1.23.0",
+    "tailwindcss": "catalog:"
+  },
   "devDependencies": {
     "@knopagift/config": "workspace:*",
+    "@storybook/addon-a11y": "^11.1.2",
+    "@storybook/addon-vitest": "^11.1.2",
+    "@storybook/react-vite": "^11.1.2",
+    "@tailwindcss/vite": "catalog:",
     "@testing-library/dom": "catalog:",
     "@testing-library/react": "catalog:",
     "@testing-library/user-event": "catalog:",
     "@types/node": "catalog:",
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
+    "@vitejs/plugin-react": "catalog:",
+    "@vitest/browser-playwright": "^5.1.2",
     "eslint": "catalog:",
     "jsdom": "catalog:",
+    "playwright": "^1.66.1",
     "react": "catalog:",
     "react-dom": "catalog:",
+    "storybook": "^11.1.2",
     "typescript": "catalog:",
+    "vite": "catalog:",
     "vitest": "catalog:"
-  },
-  "dependencies": {
-    "tailwindcss": "catalog:"
   }
 }

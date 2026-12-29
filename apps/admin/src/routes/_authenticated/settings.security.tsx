@@ -1,3 +1,4 @@
+import { Button } from "@knopagift/ui";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { adminAuthSignOut, adminAuthSignOutEverywhere } from "../../api";
@@ -7,7 +8,6 @@ import { Actions } from "../../components/actions";
 import { ErrorMessage } from "../../components/messages";
 import { PageTitle } from "../../components/page-title";
 import { PasskeySettings } from "../../components/passkey-settings";
-import { PendingButton } from "../../components/pending-button";
 import { format } from "../../i18n/format";
 import { messages } from "../../i18n/messages";
 
@@ -53,17 +53,18 @@ function SecurityPage() {
           </ErrorMessage>
         )}
         <Actions>
-          <PendingButton pending={pending} onClick={startSignOut}>
+          <Button isPending={pending} pendingText={messages.common.pending} onPress={startSignOut}>
             {messages.security.signOut}
-          </PendingButton>
-          <PendingButton
+          </Button>
+          <Button
             variant="secondary"
-            pending={pending}
+            isPending={pending}
+            pendingText={messages.common.pending}
             aria-describedby="sign-out-everywhere-hint"
-            onClick={startSignOutEverywhere}
+            onPress={startSignOutEverywhere}
           >
             {messages.security.signOutEverywhere}
-          </PendingButton>
+          </Button>
         </Actions>
         <p id="sign-out-everywhere-hint" className="my-2 text-text-muted">
           {messages.security.signOutEverywhereHint}

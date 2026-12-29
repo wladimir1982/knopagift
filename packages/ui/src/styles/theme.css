@@ -11,6 +11,8 @@
   /* Colour, light theme. tokens.test.ts checks every pair in both themes. */
   --color-surface: var(--color-neutral-50);
   --color-surface-raised: var(--color-neutral-0);
+  /* The option, menu item or quiet button under the pointer or the focus. */
+  --color-highlight: var(--color-neutral-200);
   --color-text: var(--color-neutral-900);
   --color-text-muted: var(--color-neutral-600);
   --color-accent: var(--color-accent-600);
@@ -21,7 +23,11 @@
   --color-border-strong: var(--color-neutral-500);
   --color-focus: var(--color-accent-600);
   --color-danger: var(--color-red-700);
+  --color-danger-hover: var(--color-red-800);
+  --color-on-danger: var(--color-neutral-0);
   --color-success: var(--color-green-700);
+  /* Covers the page behind a dialog. */
+  --color-backdrop: rgb(0 0 0 / 0.5);
 
   /* Type. An app that loads a web font sets `--font-*-file` (docs/design-tokens.md, Fonts). */
   --font-body: var(--font-body-file, system-ui), system-ui, sans-serif;
@@ -54,6 +60,7 @@
 
   /* Width of a page's content: `max-w-page` */
   --container-page: 40rem;
+  --container-dialog: 28rem;
 
   /* Radii */
   --radius-control: var(--round-1);
@@ -107,6 +114,7 @@
 
     --color-surface: var(--color-neutral-950);
     --color-surface-raised: var(--color-neutral-900);
+    --color-highlight: var(--color-neutral-800);
     --color-text: var(--color-neutral-100);
     --color-text-muted: var(--color-neutral-400);
     --color-accent: var(--color-accent-300);
@@ -116,7 +124,10 @@
     --color-border-strong: var(--color-neutral-500);
     --color-focus: var(--color-accent-300);
     --color-danger: var(--color-red-300);
+    --color-danger-hover: var(--color-red-200);
+    --color-on-danger: var(--color-neutral-950);
     --color-success: var(--color-green-300);
+    --color-backdrop: rgb(0 0 0 / 0.7);
 
     --shade-raised: rgb(0 0 0 / 0.5);
     --shade-overlay: rgb(0 0 0 / 0.6);

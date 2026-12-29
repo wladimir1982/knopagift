@@ -7,6 +7,10 @@ describe("messages", () => {
     expect(messages.stockMovementReasons[reason]).toBeTruthy();
   });
 
+  it("write AI in Latin letters, as docs/plan.md says", () => {
+    expect(JSON.stringify(messages)).not.toContain("ШІ");
+  });
+
   it.each(MEDIA_FAILURE_REASONS)("name the media failure reason %s", (reason) => {
     expect(messages.mediaFailureReasons[reason]).toBeTruthy();
   });

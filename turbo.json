@@ -25,6 +25,10 @@
       "inputs": ["$TURBO_DEFAULT$", ".env*"],
       "env": ["VITE_*"]
     },
+    "test:stories": {
+      "dependsOn": ["^build"],
+      "passThroughEnv": ["PLAYWRIGHT_BROWSERS_PATH"]
+    },
     "test:integration": {
       "dependsOn": ["^build"],
       "cache": false,

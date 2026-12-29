@@ -22,12 +22,10 @@ function HomePage() {
       <PageTitle>{messages.home.title}</PageTitle>
       <p>{messages.home.intro}</p>
       <p role="status">{status}</p>
-      {/* aria-disabled instead of disabled keeps keyboard focus on the button while checking. */}
       <Button
-        aria-disabled={health.isFetching}
-        onClick={() => {
-          if (!health.isFetching) void health.refetch();
-        }}
+        isPending={health.isFetching}
+        pendingText={messages.common.pending}
+        onPress={() => void health.refetch()}
       >
         {messages.apiStatus.retry}
       </Button>

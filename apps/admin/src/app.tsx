@@ -1,4 +1,5 @@
 import { MutationCache, QueryCache, QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { I18nProvider, Toasts } from "@knopagift/ui";
 import { RouterProvider, type RouterHistory } from "@tanstack/react-router";
 import { ApiError } from "./api";
 import { isUnauthenticated } from "./auth/errors";
@@ -53,8 +54,11 @@ export function createApp(history?: RouterHistory) {
 
 export function App({ queryClient, router }: ReturnType<typeof createApp>) {
   return (
-    <QueryClientProvider client={queryClient}>
-      <RouterProvider router={router} />
-    </QueryClientProvider>
+    <I18nProvider locale="uk">
+      <QueryClientProvider client={queryClient}>
+        <RouterProvider router={router} />
+      </QueryClientProvider>
+      <Toasts />
+    </I18nProvider>
   );
 }

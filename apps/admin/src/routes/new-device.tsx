@@ -1,9 +1,9 @@
+import { Button } from "@knopagift/ui";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
   AdminDeviceCodeRequestSchema,
   AdminDeviceCodeVerifyRequestSchema,
 } from "@knopagift/contracts";
-import { Button } from "@knopagift/ui";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link, createFileRoute, useRouter } from "@tanstack/react-router";
 import { useRef, useState } from "react";
@@ -20,11 +20,10 @@ import { createPasskey, passkeysSupported } from "../auth/passkeys";
 import { redirectSearch } from "../auth/redirect";
 import { startSession } from "../auth/session";
 import { Actions } from "../components/actions";
+import { FormTextField } from "../components/form-text-field";
 import { ErrorMessage, StatusMessage } from "../components/messages";
 import { PageTitle } from "../components/page-title";
 import { PasskeyForm } from "../components/passkey-form";
-import { PendingButton } from "../components/pending-button";
-import { TextField } from "../components/text-field";
 import { format } from "../i18n/format";
 import { messages } from "../i18n/messages";
 
@@ -104,8 +103,9 @@ function EmailStep({
         noValidate
         onSubmit={(event) => void form.handleSubmit((v) => request.mutate(v.email))(event)}
       >
-        <TextField
-          {...form.register("email")}
+        <FormTextField
+          control={form.control}
+          name="email"
           type="email"
           label={messages.newDevice.email}
           error={form.formState.errors.email && messages.newDevice.emailInvalid}
@@ -114,9 +114,9 @@ function EmailStep({
         />
         {request.isError && <ErrorMessage>{errorMessage(request.error)}</ErrorMessage>}
         <Actions>
-          <PendingButton type="submit" pending={request.isPending}>
+          <Button type="submit" isPending={request.isPending} pendingText={messages.common.pending}>
             {messages.newDevice.sendCode}
-          </PendingButton>
+          </Button>
           <Link to="/sign-in" search={redirect ? { redirect } : {}}>
             {messages.newDevice.backToSignIn}
           </Link>
@@ -170,9 +170,11 @@ function CodeStep({
           })(event)
         }
       >
-        <TextField
+        <FormTextField
           // Codes are often copied with spaces: "123 456".
-          {...form.register("code", { setValueAs: (value: string) => value.replace(/\s/g, "") })}
+          control={form.control}
+          name="code"
+          parse={(value) => value.replace(/\s/g, "")}
           label={messages.newDevice.code}
           error={
             codeError &&
@@ -186,23 +188,24 @@ function CodeStep({
         {failure && <ErrorMessage>{errorMessage(failure)}</ErrorMessage>}
         <StatusMessage>{resend.isSuccess ? messages.newDevice.resent : undefined}</StatusMessage>
         <Actions>
-          <PendingButton type="submit" pending={pending}>
+          <Button type="submit" isPending={pending} pendingText={messages.common.pending}>
             {messages.newDevice.submitCode}
-          </PendingButton>
-          <PendingButton
+          </Button>
+          <Button
             variant="secondary"
-            pending={pending}
-            onClick={() => {
+            isPending={pending}
+            pendingText={messages.common.pending}
+            onPress={() => {
               verify.reset();
               form.reset();
               resend.mutate();
             }}
           >
             {messages.newDevice.resend}
-          </PendingButton>
-          <PendingButton variant="secondary" pending={pending} onClick={onOtherEmail}>
+          </Button>
+          <Button variant="secondary" isPending={pending} onPress={onOtherEmail}>
             {messages.newDevice.otherEmail}
-          </PendingButton>
+          </Button>
         </Actions>
       </form>
       <p className="my-2 text-text-muted">{messages.newDevice.noMail}</p>
@@ -259,7 +262,7 @@ function PasskeyStep({
         }
       >
         {enrol.isError && (
-          <Button variant="secondary" onClick={onRestart}>
+          <Button variant="secondary" onPress={onRestart}>
             {messages.newDevice.restart}
           </Button>
         )}

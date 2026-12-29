@@ -89,6 +89,14 @@ jobs:
       - name: Build
         run: pnpm build
 
+      # Every story of packages/ui in Chromium, in both themes: accessibility, touch targets, overflow
+      # (ADR-0012). The version of Chromium comes from the `playwright` package.
+      - name: Install Chromium
+        run: pnpm --filter @knopagift/ui exec playwright install --with-deps --only-shell chromium
+
+      - name: Story tests
+        run: pnpm test:stories
+
       # Before the drift check, so its hint is never blamed for a file another step changed.
       - name: Check that no step changed tracked files
         run: |

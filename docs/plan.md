@@ -152,6 +152,7 @@ Category, collection and availability are three independent axes: _what it is_, 
 - Locale is never taken from geolocation; geolocation only suggests shipping country and currency.
 - Locale, shipping country and currency (PLN, EUR) are independent settings.
 - Polish is mandatory: product information for Polish consumers must be in Polish.
+- "AI" is written in Latin letters in every language, never "ШІ".
 - Translations in admin: Anastasiia writes in Ukrainian, AI drafts PL/EN, she reviews and saves. Locales nobody on the team reads (DE) need a separate review decision.
 
 ## 6. Design
