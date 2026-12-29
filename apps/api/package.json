@@ -5,8 +5,9 @@
   "description": "KnopaGift REST API (NestJS): /v1/public, /v1/account, /v1/admin, /v1/webhooks (ADR-0004).",
   "scripts": {
     "build": "nest build",
-    "dev": "nest start --watch",
+    "dev": "nest start --watch --entryFile dev",
     "start": "node dist/main.js",
+    "worker": "node dist/worker.js",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:integration": "vitest run --config vitest.integration.config.mts",
