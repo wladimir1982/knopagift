@@ -7,7 +7,7 @@ Photos, videos and 360° sets of products and accessories ([ADR-0011](adr/0011-i
 1. `POST /v1/admin/media/uploads` creates a `pending` item and returns a URL for each file, valid for 15 minutes.
 2. The browser sends each file with `PUT`.
 3. `POST /v1/admin/media/:id/finalize` copies each file from `incoming/<source id>` to a key no upload URL can write to and checks **the copy**: its size, and its type by the first bytes. Then the item is `processing` and its job is queued, in one transaction. Repeating the request is safe.
-4. The worker generates the public files and makes the item `ready`, or `failed` with a reason (#74 images and 360° sets, #75 videos). It decodes the file anyway, so it also checks what needs decoding: the smallest photo size, the length of a video.
+4. The worker generates the public files and makes the item `ready`, or `failed` with a reason (videos: #75). It decodes the file anyway, so it also checks what needs decoding: the smallest photo size, the length of a video.
 
 If the API dies between the copy and the commit, the copy stays in `masters/` or `originals/` without a row that knows it. It is private and rare, so nothing cleans it up.
 
@@ -22,13 +22,28 @@ The unedited photo of an `edited` image goes the same way through `POST /v1/admi
 - AI-generated media is never primary; the database refuses it too.
 - URLs of generated files are built from the stored keys in one place, `toFiles` in `media.repository.ts`, for the admin and the storefront.
 
+## How photos are processed
+
+`media-image.ts` runs the job, `image-pipeline.ts` makes the files with [sharp](https://sharp.pixelplumbing.com/). A source is decoded once, to upright sRGB pixels, and every file is made from them; pixels carry no metadata, so none can get through.
+
+| Item                | Public files                                                                                |
+| ------------------- | ------------------------------------------------------------------------------------------- |
+| Photo               | `IMAGE_WIDTHS` in AVIF and WebP, never wider than the source                                |
+| Photo, not AI       | also the link preview: a 1200 × 630 JPEG with the whole photo on `OG_BACKGROUND`            |
+| Frame of a 360° set | `SPIN_FRAME_WIDTHS` in AVIF and WebP; all frames are cropped to the size that fits them all |
+
+- Keys are `p/<media id>/<content hash>-960.avif`. The hash also covers the encoding settings, so changing them gives new URLs. It does not process existing media again.
+- The rows in `product_media_files` are written before the files, so whatever an interrupted attempt leaves can be deleted. The API returns files of `ready` media only.
+- `image_too_small`, `image_too_many_pixels` and `image_unreadable` fail at once. Everything else (storage, database, timeouts) is retried.
+- Processor use is about `WORKER_CONCURRENCY` × `WORKER_IMAGE_THREADS` cores. A photo keeps its decoded pixels in memory: about 40 MB for 4096 px, 200 MB at the limit of 50 megapixels.
+
 ## Deleting
 
 Deleting hides an item at once. The job `media-purge` deletes its public files 30 days later, by the keys in the database; until then it can be restored. After 30 days it cannot, even if the job has not run or failed halfway. Private files stay. Deleting a draft product deletes its media the same way, but without a way to restore it.
 
-## For the processing jobs (#74, #75)
+## For the video job (#75)
 
-- Handle `mediaImageJob` and `mediaVideoJob` (`media-jobs.ts`) and call `markMediaFailed` from `onPermanentFailure`. For a new failure reason add it to `MEDIA_FAILURE_REASONS` and a text to the admin translations.
-- Read `product_media_sources` (`master`, or `frame` in order; never `original`), write `product_media_files`.
+- Handle `mediaVideoJob` (`media-jobs.ts`), like `media-image.ts`, and call `markMediaFailed` from `onPermanentFailure`. For a new failure reason add it to `MEDIA_FAILURE_REASONS` and a text to the admin translations.
+- Read `product_media_sources` (`master`; never `original`), write `product_media_files`.
 - pg-boss drops jobs that nobody took for about two weeks. An item whose job was dropped stays `processing`; delete it and upload the file again.
-- When an item of a published product becomes `ready`, its pages have to be refreshed; the worker cannot do that yet.
+- When an item of a published product becomes `ready`, refresh its pages like `media-image.ts` does. Until E3 the tags are only logged.
