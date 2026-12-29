@@ -5,6 +5,7 @@ import { adminAuthEnrol, adminAuthEnrolmentOptions } from "../api";
 import { errorCode, errorMessage } from "../auth/errors";
 import { createPasskey, passkeysSupported } from "../auth/passkeys";
 import { startSession } from "../auth/session";
+import { Actions } from "../components/actions";
 import { ErrorMessage } from "../components/messages";
 import { PageTitle } from "../components/page-title";
 import { PasskeyForm } from "../components/passkey-form";
@@ -48,7 +49,9 @@ function EnrolContent({ token }: { token: string | undefined }) {
     return (
       <>
         <p role="alert">{messages.enrol.missingToken}</p>
-        <Link to="/sign-in">{messages.enrol.goToSignIn}</Link>
+        <Actions>
+          <Link to="/sign-in">{messages.enrol.goToSignIn}</Link>
+        </Actions>
       </>
     );
   }

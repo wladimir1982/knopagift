@@ -8,8 +8,10 @@ export interface ButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement
 }
 
 const VARIANTS: Record<ButtonVariant, string> = {
-  primary: "border-accent bg-accent text-on-accent hover:border-accent-hover hover:bg-accent-hover",
-  secondary: "border-border-strong bg-surface-raised text-text hover:border-text",
+  primary:
+    "border-accent bg-accent text-on-accent not-aria-disabled:enabled:hover:border-accent-hover not-aria-disabled:enabled:hover:bg-accent-hover",
+  secondary:
+    "border-border-strong bg-surface-raised text-text not-aria-disabled:enabled:hover:border-text",
 };
 
 /** Base button. Use `aria-disabled` to keep the keyboard focus on a button that does nothing now. */

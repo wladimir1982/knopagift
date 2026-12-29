@@ -60,9 +60,10 @@
   --radius-card: var(--round-2);
   --radius-full: var(--round-full);
 
-  /* Shadows */
-  --shadow-raised: 0 1px 3px rgb(0 0 0 / 0.16);
-  --shadow-overlay: 0 8px 28px rgb(0 0 0 / 0.24);
+  /* Shadows. Tailwind copies these values into its classes, so what changes with the theme is a
+     variable of its own: `--shade-*`, below. */
+  --shadow-raised: 0 1px 3px var(--shade-raised);
+  --shadow-overlay: 0 8px 28px var(--shade-overlay);
 
   /* Layers: `z-header`, `z-overlay`, `z-toast` */
   --z-index-header: 10;
@@ -98,6 +99,9 @@
 :root {
   color-scheme: light;
 
+  --shade-raised: rgb(0 0 0 / 0.16);
+  --shade-overlay: rgb(0 0 0 / 0.24);
+
   @variant dark {
     color-scheme: dark;
 
@@ -114,8 +118,8 @@
     --color-danger: var(--color-red-300);
     --color-success: var(--color-green-300);
 
-    --shadow-raised: 0 1px 3px rgb(0 0 0 / 0.5);
-    --shadow-overlay: 0 8px 28px rgb(0 0 0 / 0.6);
+    --shade-raised: rgb(0 0 0 / 0.5);
+    --shade-overlay: rgb(0 0 0 / 0.6);
   }
 }
 

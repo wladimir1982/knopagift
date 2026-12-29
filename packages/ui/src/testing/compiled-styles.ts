@@ -66,11 +66,13 @@ export async function themeTokens(): Promise<ThemeTokens> {
   const [system, ...more] = blocksOf(css, "@media (prefers-color-scheme: dark)");
   if (system === undefined || more.length > 0) throw new Error("Expected one system dark block");
   return {
-    // The first declaration of a name is the light one: dark values are nested in a later block.
+    // The first declaration of a name wins: later blocks are for media queries. Dark values are
+    // nested, and cut off.
     light: new Map(
       blocksOf(css, ":root, :host")
         .concat(blocksOf(css, ":root").map((block) => block.split("&:where")[0] ?? ""))
-        .flatMap((block) => [...declarations(block)]),
+        .flatMap((block) => [...declarations(block)])
+        .reverse(),
     ),
     dark: only(EXPLICIT, css),
     systemDark: only(SYSTEM, system),

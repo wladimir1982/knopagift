@@ -1,27 +1,11 @@
-import { THEME_COLORS, THEME_SCRIPT } from "@knopagift/ui";
+import { THEME_COLORS } from "@knopagift/ui";
 import tailwindcss from "@tailwindcss/vite";
 import { tanstackRouter } from "@tanstack/router-plugin/vite";
 import react from "@vitejs/plugin-react";
-import { defineConfig, loadEnv, type Plugin } from "vite";
+import { defineConfig, loadEnv } from "vite";
 import { VitePWA } from "vite-plugin-pwa";
+import { themePlugin } from "./vite-theme";
 import uk from "./src/i18n/uk.json" with { type: "json" };
-
-/** Adds the theme script and the toolbar colours to index.html, from the values in packages/ui. */
-const theme: Plugin = {
-  name: "knopagift:theme",
-  transformIndexHtml: () => [
-    ...(["light", "dark"] as const).map((scheme) => ({
-      tag: "meta",
-      attrs: {
-        name: "theme-color",
-        media: `(prefers-color-scheme: ${scheme})`,
-        content: THEME_COLORS[scheme],
-      },
-      injectTo: "head" as const,
-    })),
-    { tag: "script", children: THEME_SCRIPT, injectTo: "head" },
-  ],
-};
 
 export default defineConfig(({ command, mode }) => {
   if (
@@ -40,7 +24,7 @@ export default defineConfig(({ command, mode }) => {
       tanstackRouter({ target: "react", autoCodeSplitting: true }),
       react(),
       tailwindcss(),
-      theme,
+      themePlugin,
       VitePWA({
         registerType: "autoUpdate",
         includeAssets: ["icon.svg", "apple-touch-icon.png"],

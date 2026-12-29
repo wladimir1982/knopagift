@@ -20,7 +20,7 @@ How the design system's styles work in code. The decision and its reasons: [ADR-
 - Use **semantic** tokens: `bg-surface`, `text-text-muted`, `border-border-strong`, `p-4`, `min-h-target` (44 px), `rounded-control`, `z-overlay`, `duration-fast`.
 - `border` is decorative; the outline of a control is `border-strong`, which has the contrast WCAG asks for.
 - Colours change with the theme by themselves. `dark:` classes exist and follow the same rule, but a component should rarely need them.
-- Prettier sorts the classes. An unknown class is moved to the front of the list: a sign of a typing error.
+- Prettier sorts the classes in `className`, not those in constants. There, an unknown class is moved to the front of the list: a sign of a typing error.
 
 ## Changing or adding a token
 
@@ -32,7 +32,7 @@ How the design system's styles work in code. The decision and its reasons: [ADR-
 
 The system's scheme decides until a person chooses light or dark in `ThemeSwitch`. The choice is stored in `localStorage` (`knopagift-theme`), separately for each app because they have different origins, and set as `data-theme` on `<html>`.
 
-`THEME_SCRIPT` applies a stored choice before the first paint. Both apps have it inline in `<head>`: `ThemeScript` in the storefront, a small Vite plugin in the admin's `vite.config.ts`. The server never knows the theme, so storefront pages stay static (ADR-0002). The text of the script is fixed, so a Content Security Policy can allow it by its hash; the hash changes when the script or a `surface` colour does.
+`THEME_SCRIPT` applies a stored choice before the first paint. Both apps have it inline in `<head>`: `ThemeScript` in the storefront, a small Vite plugin in the admin (`vite-theme.ts`). The server never knows the theme, so storefront pages stay static (ADR-0002). The text of the script is fixed, so a Content Security Policy can allow it by its hash; the hash changes when the script or a `surface` colour does.
 
 ## Adding a font (E1)
 
@@ -40,6 +40,6 @@ Until the font files exist, both families are the system's. At most two families
 
 Components use `font-body` (the default) and `font-heading`. Each token takes the family from a variable that the app sets: `--font-body-file` and `--font-heading-file`.
 
-1. Put the `woff2` files (variable, subsets latin, latin-ext and cyrillic) in `packages/ui/src/fonts/` and add them to the package's `exports`.
-2. **Storefront:** load the file with `next/font/local`, `variable: "--font-body-file"` and `display: "swap"`, and put the returned `variable` class on `<html>` in `app/[locale]/layout.tsx`.
-3. **Admin:** in `src/styles.css`, declare `@font-face` with the same file and `font-display: swap`, and set `:root { --font-body-file: "<family>"; }`.
+1. Put the `woff2` files (variable, subsets latin, latin-ext and cyrillic) in `packages/ui/src/fonts/`.
+2. **Storefront:** load the file with `next/font/local`. Its `src` accepts only a path relative to the calling file, so font files are the one exception to "no paths into another package": `../../../../../packages/ui/src/fonts/<file>` from `app/[locale]/layout.tsx`. Set `variable: "--font-body-file"` and `display: "swap"`, and put the returned `variable` class on `<html>`.
+3. **Admin:** in `src/styles.css`, add the file to the `exports` of `packages/ui`, declare `@font-face` with it and `font-display: swap`, and set `:root { --font-body-file: "<family>"; }`.

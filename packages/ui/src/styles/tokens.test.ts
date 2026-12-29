@@ -89,9 +89,16 @@ describe("dark theme", () => {
 
   it("changes every semantic colour and the browser's own controls", () => {
     expect(semanticColors(tokens.dark).sort()).toEqual(semanticColors(tokens.light).sort());
+    expect([...tokens.dark.keys()]).toEqual(
+      expect.arrayContaining(["--shade-raised", "--shade-overlay"]),
+    );
     expect(tokens.light.get("color-scheme")).toBe("light");
     expect(tokens.dark.get("color-scheme")).toBe("dark");
   });
+});
+
+it("reads the values without media queries as the light theme", () => {
+  expect(tokens.light.get("--transition-duration-fast")).toBe("120ms");
 });
 
 describe("Tailwind classes", () => {
@@ -101,6 +108,8 @@ describe("Tailwind classes", () => {
       "p-4": "var(--spacing-4)",
       "min-h-target": "var(--spacing-target)",
       "rounded-card": "var(--radius-card)",
+      "shadow-raised": "var(--shade-raised)",
+      "shadow-overlay": "var(--shade-overlay)",
       "z-overlay": "var(--z-index-overlay)",
       "duration-fast": "var(--transition-duration-fast)",
       "ease-standard": "var(--ease-standard)",
