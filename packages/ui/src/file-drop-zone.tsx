@@ -1,5 +1,6 @@
 "use client";
 
+import { useId } from "react";
 import { DropZone, FileTrigger, Text, isFileDropItem } from "react-aria-components";
 import { sortFiles, type SortedFiles } from "./accepted-files.js";
 import { Button } from "./button.js";
@@ -14,8 +15,8 @@ export interface FileDropZoneProps {
   allowsMultiple?: boolean;
   isDisabled?: boolean;
   /**
-   * Called once for each choice or drop. `rejected` holds files outside `accept`, and those after the
-   * first when only one is allowed: tell the person about them.
+   * Called once for each choice or drop. `rejected` holds files outside `accept`, and those after
+   * the first when only one is allowed: tell the person about them.
    */
   onFiles: (files: SortedFiles) => void;
 }
@@ -30,6 +31,8 @@ export function FileDropZone({
   isDisabled = false,
   onFiles,
 }: FileDropZoneProps) {
+  const hintId = useId();
+
   function take(files: File[]) {
     if (files.length === 0) return;
     const { accepted, rejected } = sortFiles(files, accept);
@@ -53,13 +56,21 @@ export function FileDropZone({
       <Text slot="label" className="font-semibold">
         {label}
       </Text>
-      {hint && <span className="text-sm text-text-muted">{hint}</span>}
+      {hint && (
+        <span id={hintId} className="text-sm text-text-muted">
+          {hint}
+        </span>
+      )}
       <FileTrigger
         acceptedFileTypes={accept}
         allowsMultiple={allowsMultiple}
         onSelect={(files) => take([...(files ?? [])])}
       >
-        <Button variant="secondary" isDisabled={isDisabled}>
+        <Button
+          variant="secondary"
+          isDisabled={isDisabled}
+          aria-describedby={hint ? hintId : undefined}
+        >
           {buttonLabel}
         </Button>
       </FileTrigger>

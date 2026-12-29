@@ -16,6 +16,7 @@ const heic = file("d.HEIC", "");
 describe("sortFiles", () => {
   it.each([
     { accept: [], accepted: [png, jpeg, text, heic] },
+    { accept: ["*/*"], accepted: [png, jpeg, text, heic] },
     { accept: ["image/png"], accepted: [png] },
     { accept: ["image/*"], accepted: [png, jpeg] },
     { accept: ["image/*", ".heic"], accepted: [png, jpeg, heic] },
@@ -31,6 +32,14 @@ describe("FileDropZone", () => {
   // The file dialog's own filter is off: people can choose "all files" in it.
   const user = userEvent.setup({ applyAccept: false });
   const input = () => document.querySelector<HTMLInputElement>("input[type=file]")!;
+
+  it("reads the hint with the button", () => {
+    render(
+      <FileDropZone label="Photos" hint="Up to 25 MB" buttonLabel="Choose" onFiles={vi.fn()} />,
+    );
+    const id = screen.getByRole("button", { name: "Choose" }).getAttribute("aria-describedby");
+    expect(document.getElementById(id ?? "")?.textContent).toBe("Up to 25 MB");
+  });
 
   it("sorts the files chosen in the dialog", async () => {
     const onFiles = vi.fn();

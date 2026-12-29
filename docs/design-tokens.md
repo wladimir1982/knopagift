@@ -42,7 +42,7 @@ The system's scheme decides until a person chooses light or dark in `ThemeSwitch
 
 - **No `className`:** the look is chosen by props such as `variant` and `tone`. Inside the package variants are written with `cva`; an app adds only the space around a component.
 - **Texts are props**, from the translation files of the app (also the text of `AiLabel`). React Aria's own texts, numbers and dates follow `I18nProvider`; an app that uses the components renders it once, with the language of the page.
-- **Fields** share `label`, `hint` and `error`, and are controlled: `value` and `onChange(value)` (`isSelected` for `Checkbox` and `Switch`). With React Hook Form use `useController`, not `register`. The form validates; the browser's own messages are off.
+- **Fields** share `label`, `hint` and `error`, and are controlled: `value` and `onChange(value)` (`isSelected` for `Checkbox` and `Switch`). With React Hook Form use `useController`, not `register`. React Aria says `isDisabled`, so pass `field.disabled` to it when a form can be disabled. `isRequired` is announced but has no visible mark: say it in `label` or `hint`. The form validates; the browser's own messages are off.
 - **A running action** is `<Button isPending>`: the button does nothing but keeps the focus.
 - **Toasts:** `showToast({ text })` anywhere, `<Toasts />` once in the app. React Aria still exports its toast as `UNSTABLE_*`, so only `toast.tsx` may use it; a test checks that.
 

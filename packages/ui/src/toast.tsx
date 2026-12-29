@@ -63,7 +63,7 @@ export function Toasts() {
   return (
     <AriaToastRegion
       queue={queue}
-      className="fixed inset-x-4 bottom-4 z-toast mx-auto max-w-dialog rounded-card"
+      className="fixed inset-x-4 bottom-4 z-toast mx-auto max-w-dialog rounded-card data-focus-visible:outline-2 data-focus-visible:outline-offset-2 data-focus-visible:outline-focus"
     >
       <AriaToastList<ToastMessage> className="flex flex-col gap-2">
         {({ toast: item }) => {

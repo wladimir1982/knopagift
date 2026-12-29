@@ -48,6 +48,8 @@ export function NumberField({
 }: NumberFieldProps) {
   return (
     <AriaNumberField
+      // Scrolling the page over a focused field must not change a price or a stock.
+      isWheelDisabled
       {...props}
       {...validation(error)}
       // React Aria's empty value is NaN; `undefined` leaves the field uncontrolled.

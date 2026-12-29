@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { createRef } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -55,6 +55,15 @@ describe("NumberField", () => {
     await userEvent.clear(screen.getByRole("textbox"));
     await userEvent.tab();
     expect(onChange).toHaveBeenLastCalledWith(null);
+  });
+
+  it("keeps its value when the page is scrolled over it", async () => {
+    const onChange = vi.fn();
+    render(<NumberField label="Stock" value={3} onChange={onChange} />);
+    const input = screen.getByRole("textbox");
+    await userEvent.click(input);
+    fireEvent.wheel(input, { deltaY: 100 });
+    expect(onChange).not.toHaveBeenCalled();
   });
 
   it("shows null as an empty field", () => {

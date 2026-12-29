@@ -24,7 +24,7 @@ type Shared = FieldTexts &
 
 /**
  * `value` and `onChange(value)` as in every field here, so `{...field}` of React Hook Form's
- * `useController` fits (`register` does not: it needs an uncontrolled input).
+ * `useController` fits; a disabled form also needs `isDisabled={field.disabled}` (`register` does not: it needs an uncontrolled input).
  */
 export interface TextFieldProps extends Shared {
   placeholder?: string;

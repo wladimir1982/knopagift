@@ -24,9 +24,9 @@ export interface DialogProps extends Pick<ModalOverlayProps, "isOpen" | "onOpenC
 }
 
 /**
- * A window over the page; higher than the screen, it scrolls as a whole. It holds the focus and gives it back to the button that opened it. Escape
- * closes it; always give people a button for that too, in `actions`. Open it with `DialogTrigger`,
- * or with `isOpen` and `onOpenChange`.
+ * A window over the page; higher than the screen, it scrolls as a whole. It holds the focus and gives
+ * it back to the button that opened it. Escape closes it; always give people a button for that too,
+ * in `actions`. Open it with `DialogTrigger`, or with `isOpen` and `onOpenChange`.
  */
 export function Dialog({
   title,

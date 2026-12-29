@@ -39,9 +39,19 @@ function smallTargets(): string[] {
 
 function overflow(): string[] {
   const { scrollWidth, clientWidth } = document.documentElement;
-  return scrollWidth > clientWidth
-    ? [`The page is ${scrollWidth} px wide in a ${clientWidth} px viewport`]
-    : [];
+  const page =
+    scrollWidth > clientWidth
+      ? [`The page is ${scrollWidth} px wide in a ${clientWidth} px viewport`]
+      : [];
+  // Lists, menus and dialogs scroll by themselves, so the page does not show that they are too wide.
+  const boxes = [...document.body.querySelectorAll("*")].filter(
+    (element) =>
+      isVisible(element) &&
+      !element.matches("input, textarea") &&
+      /auto|scroll/.test(getComputedStyle(element).overflowX) &&
+      element.scrollWidth > element.clientWidth,
+  );
+  return [...page, ...boxes.map((element) => `${describe(element)} scrolls sideways`)];
 }
 
 /** Touch targets and horizontal scrolling. Throws with everything it found. */

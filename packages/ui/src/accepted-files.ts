@@ -13,6 +13,7 @@ export function sortFiles(files: readonly File[], accept: readonly string[]): So
     accept.length === 0 ||
     accept.some((entry) => {
       const rule = entry.toLowerCase();
+      if (rule === "*/*") return true;
       if (rule.startsWith(".")) return file.name.toLowerCase().endsWith(rule);
       const type = file.type.toLowerCase();
       return rule.endsWith("/*") ? type.startsWith(rule.slice(0, -1)) : type === rule;
