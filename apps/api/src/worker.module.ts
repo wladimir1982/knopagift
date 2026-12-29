@@ -1,0 +1,41 @@
+import { Module, type DynamicModule, type Type } from "@nestjs/common";
+import { DatabaseModule } from "./db/database.module";
+import type { JobHandler } from "./jobs/job-handler";
+import { JobQueueModule } from "./jobs/job-queue.module";
+import { JOB_HANDLERS, JOB_WORKER_OPTIONS, JobWorker } from "./jobs/job-worker";
+import { MediaStorageModule } from "./media-storage/media-storage.module";
+import type { WorkerConfig } from "./worker.config";
+
+/** Every job the worker runs. The first ones come with the media records (#73). */
+const HANDLERS: Type<JobHandler>[] = [];
+
+export interface WorkerModuleOptions {
+  config: WorkerConfig;
+  /** Tests run their own jobs. */
+  handlers?: Type<JobHandler>[];
+}
+
+/** The worker process: the API's code base without HTTP. */
+@Module({})
+export class WorkerModule {
+  static forRoot({ config, handlers = HANDLERS }: WorkerModuleOptions): DynamicModule {
+    return {
+      module: WorkerModule,
+      imports: [
+        DatabaseModule.forRoot({ url: config.databaseUrl }),
+        MediaStorageModule.forRoot(config.mediaStorage),
+        JobQueueModule,
+      ],
+      providers: [
+        ...handlers,
+        {
+          provide: JOB_HANDLERS,
+          inject: handlers,
+          useFactory: (...instances: JobHandler[]): JobHandler[] => instances,
+        },
+        { provide: JOB_WORKER_OPTIONS, useValue: config.jobs },
+        JobWorker,
+      ],
+    };
+  }
+}

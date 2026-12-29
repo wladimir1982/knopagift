@@ -68,7 +68,7 @@ export class DatabaseModule {
         PoolShutdown,
         DatabaseReadiness,
       ],
-      exports: [DATABASE, DatabaseReadiness],
+      exports: [DATABASE, PG_POOL, DatabaseReadiness],
     };
   }
 }
