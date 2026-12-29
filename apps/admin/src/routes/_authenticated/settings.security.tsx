@@ -3,6 +3,7 @@ import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { adminAuthSignOut, adminAuthSignOutEverywhere } from "../../api";
 import { errorMessage } from "../../auth/errors";
 import { endSession } from "../../auth/session";
+import { Actions } from "../../components/actions";
 import { ErrorMessage } from "../../components/messages";
 import { PageTitle } from "../../components/page-title";
 import { PasskeySettings } from "../../components/passkey-settings";
@@ -51,7 +52,7 @@ function SecurityPage() {
             {errorMessage(error)}
           </ErrorMessage>
         )}
-        <div className="actions">
+        <Actions>
           <PendingButton pending={pending} onClick={startSignOut}>
             {messages.security.signOut}
           </PendingButton>
@@ -63,8 +64,8 @@ function SecurityPage() {
           >
             {messages.security.signOutEverywhere}
           </PendingButton>
-        </div>
-        <p id="sign-out-everywhere-hint" className="hint">
+        </Actions>
+        <p id="sign-out-everywhere-hint" className="my-2 text-text-muted">
           {messages.security.signOutEverywhereHint}
         </p>
       </section>

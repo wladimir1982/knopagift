@@ -8,7 +8,7 @@ export function ErrorMessage({ children }: { children: string }) {
   const ref = useRef<HTMLParagraphElement>(null);
   useEffect(() => ref.current?.focus(), []);
   return (
-    <p ref={ref} role="alert" tabIndex={-1} className="error">
+    <p ref={ref} role="alert" tabIndex={-1} className="text-danger">
       {children}
     </p>
   );
@@ -17,7 +17,7 @@ export function ErrorMessage({ children }: { children: string }) {
 /** A live region for progress and success. Keep it mounted: only changes of its text are read. */
 export function StatusMessage({ children }: { children?: string | undefined }) {
   return (
-    <p role="status" className="status">
+    <p role="status" className="empty:my-0">
       {children}
     </p>
   );

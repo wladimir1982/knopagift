@@ -5,6 +5,7 @@ import { errorMessage } from "../auth/errors";
 import { confirmWithPasskey, passkeysSupported } from "../auth/passkeys";
 import { redirectSearch } from "../auth/redirect";
 import { startSession } from "../auth/session";
+import { Actions } from "../components/actions";
 import { ErrorMessage, StatusMessage } from "../components/messages";
 import { PageTitle } from "../components/page-title";
 import { PendingButton } from "../components/pending-button";
@@ -36,14 +37,14 @@ function SignInPage() {
           <StatusMessage>
             {signIn.isPending ? messages.passkeyPrompt.waiting : undefined}
           </StatusMessage>
-          <div className="actions">
+          <Actions>
             <PendingButton pending={signIn.isPending} onClick={() => signIn.mutate()}>
               {messages.signIn.submit}
             </PendingButton>
             <Link to="/new-device" search={redirect ? { redirect } : {}}>
               {messages.signIn.newDevice}
             </Link>
-          </div>
+          </Actions>
         </>
       ) : (
         <p role="alert">{messages.passkeyPrompt.unsupported}</p>

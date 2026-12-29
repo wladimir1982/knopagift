@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { useForm } from "react-hook-form";
 import { isAndroid, suggestPasskeyLabel } from "../auth/passkey-label";
 import { messages } from "../i18n/messages";
+import { Actions } from "./actions";
 import { StatusMessage } from "./messages";
 import { PendingButton } from "./pending-button";
 import { TextField } from "./text-field";
@@ -32,15 +33,17 @@ export function PasskeyForm({ pending, onSubmit, error, children }: PasskeyFormP
         error={form.formState.errors.label && messages.passkeyForm.labelInvalid}
         autoComplete="off"
       />
-      {isAndroid(navigator.userAgent) && <p className="hint">{messages.passkeyForm.androidHint}</p>}
+      {isAndroid(navigator.userAgent) && (
+        <p className="my-2 text-text-muted">{messages.passkeyForm.androidHint}</p>
+      )}
       {error}
       <StatusMessage>{pending ? messages.passkeyPrompt.waiting : undefined}</StatusMessage>
-      <div className="actions">
+      <Actions>
         <PendingButton type="submit" pending={pending}>
           {messages.passkeyForm.submit}
         </PendingButton>
         {children}
-      </div>
+      </Actions>
     </form>
   );
 }
