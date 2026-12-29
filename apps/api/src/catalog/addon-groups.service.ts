@@ -209,7 +209,7 @@ async function replaceChoices(
         target: [productAddonChoices.groupId, productAddonChoices.variantId],
         set: { position: sql`excluded.position` },
       }),
-    // A variant deleted while this request waited for its accessory.
+    // A safety net: the locked accessories cannot lose a variant between the check and this insert.
     SqlState.foreignKeyViolation,
     () => notAccessory(["variantIds"]),
   );
