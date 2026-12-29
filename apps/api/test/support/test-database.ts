@@ -5,6 +5,7 @@
 import { randomBytes } from "node:crypto";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
+import { setTimeout } from "node:timers/promises";
 import { Client } from "pg";
 import { loadDatabaseUrl } from "../../src/config";
 import { runMigrations } from "../../src/db/migrations";
@@ -15,7 +16,7 @@ if (existsSync(ENV_FILE)) process.loadEnvFile(ENV_FILE);
 export interface TestDatabase {
   /** Connection string of the test database. */
   url: string;
-  /** Drops the database, closing any connection still open. */
+  /** Drops the database, closing any connection still open after a few seconds. */
   drop(): Promise<void>;
 }
 
@@ -43,9 +44,25 @@ export async function createTestDatabase(options: { migrate: boolean }): Promise
   return {
     url: url.href,
     drop: async () => {
-      await withClient(serverUrl, (client) =>
-        client.query(`DROP DATABASE IF EXISTS "${name}" WITH (FORCE)`),
-      );
+      await withClient(serverUrl, async (client) => {
+        await waitForDisconnects(client, name);
+        await client.query(`DROP DATABASE IF EXISTS "${name}" WITH (FORCE)`);
+      });
     },
   };
+}
+
+/**
+ * `pool.end()` resolves before its connections are closed. Dropping the database by force at that
+ * moment terminates them, and the test run fails with an uncaught error although every test passed.
+ */
+async function waitForDisconnects(client: Client, database: string): Promise<void> {
+  const deadline = Date.now() + 5_000;
+  while (Date.now() < deadline) {
+    const { rowCount } = await client.query("SELECT 1 FROM pg_stat_activity WHERE datname = $1", [
+      database,
+    ]);
+    if (!rowCount) return;
+    await setTimeout(20);
+  }
 }
