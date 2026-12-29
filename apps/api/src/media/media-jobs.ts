@@ -1,5 +1,5 @@
-// The jobs finalize queues. Photos and 360° sets are handled in media-image.ts; the handler of videos
-// comes with #75, until then its jobs wait in the queue.
+// The jobs finalize queues. Photos and 360° sets are handled in media-image.ts, videos in
+// media-video.ts.
 import type { MediaType } from "@knopagift/contracts";
 import { z } from "zod";
 import { defineJob, type JobDefinition } from "../jobs/job-definition";
@@ -20,6 +20,8 @@ export const mediaVideoJob = defineJob({
   name: "media-video",
   schema: MediaJobSchema,
   exclusive: true,
+  // A minute of 4K on a small server.
+  timeoutSeconds: 60 * 60,
 });
 
 export const JOB_BY_MEDIA_TYPE: Record<MediaType, JobDefinition<MediaJobData>> = {

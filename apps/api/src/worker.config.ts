@@ -2,6 +2,12 @@ import { loadDatabaseUrl, loadPort } from "./config";
 import type { JobWorkerOptions } from "./jobs/job-worker";
 import { DEFAULT_AVIF_EFFORT, type ImageSettings } from "./media/image-pipeline";
 import {
+  DEFAULT_VIDEO_SETTINGS,
+  VIDEO_PRESETS,
+  type VideoPreset,
+  type VideoSettings,
+} from "./media/video-pipeline";
+import {
   loadMediaStorageConfig,
   type MediaStorageConfig,
 } from "./media-storage/media-storage.config";
@@ -12,6 +18,7 @@ export interface WorkerConfig {
   mediaStorage: MediaStorageConfig;
   jobs: JobWorkerOptions;
   images: ImageSettings;
+  videos: VideoSettings;
 }
 
 export function loadWorkerConfig(env: NodeJS.ProcessEnv = process.env): WorkerConfig {
@@ -36,7 +43,28 @@ export function loadWorkerConfig(env: NodeJS.ProcessEnv = process.env): WorkerCo
         max: 9,
       }),
     },
+    videos: {
+      ffmpegPath: env.FFMPEG_PATH?.trim() || DEFAULT_VIDEO_SETTINGS.ffmpegPath,
+      ffprobePath: env.FFPROBE_PATH?.trim() || DEFAULT_VIDEO_SETTINGS.ffprobePath,
+      threads: loadInteger(env, "WORKER_VIDEO_THREADS", {
+        fallback: DEFAULT_VIDEO_SETTINGS.threads,
+        max: 32,
+      }),
+      preset: loadPreset(env),
+    },
   };
+}
+
+function loadPreset(env: NodeJS.ProcessEnv): VideoPreset {
+  const value = env.WORKER_VIDEO_PRESET?.trim();
+  if (!value) return DEFAULT_VIDEO_SETTINGS.preset;
+  const preset = VIDEO_PRESETS.find((name) => name === value);
+  if (!preset) {
+    throw new Error(
+      `WORKER_VIDEO_PRESET must be one of ${VIDEO_PRESETS.join(", ")}, got "${value}"`,
+    );
+  }
+  return preset;
 }
 
 function loadInteger(

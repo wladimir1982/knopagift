@@ -8,6 +8,12 @@ describe("loadWorkerConfig", () => {
     const config = loadWorkerConfig({ NODE_ENV: "development" });
     expect(config.jobs).toEqual({ concurrency: 2, shutdownTimeoutSeconds: 30 });
     expect(config.images).toEqual({ threads: 1, avifEffort: 2 });
+    expect(config.videos).toEqual({
+      ffmpegPath: "ffmpeg",
+      ffprobePath: "ffprobe",
+      threads: 2,
+      preset: "medium",
+    });
     expect(config.mediaStorage.driver).toBe("local");
   });
 
@@ -31,6 +37,27 @@ describe("loadWorkerConfig", () => {
   it.each(["-1", "10", "fast"])("refuses WORKER_AVIF_EFFORT=%s", (value) => {
     expect(() => loadWorkerConfig({ WORKER_AVIF_EFFORT: value })).toThrow(
       /WORKER_AVIF_EFFORT must be an integer from 0 to 9/,
+    );
+  });
+
+  it("reads the video settings", () => {
+    const config = loadWorkerConfig({
+      FFMPEG_PATH: "/opt/ffmpeg",
+      FFPROBE_PATH: "/opt/ffprobe",
+      WORKER_VIDEO_THREADS: "4",
+      WORKER_VIDEO_PRESET: "veryfast",
+    });
+    expect(config.videos).toEqual({
+      ffmpegPath: "/opt/ffmpeg",
+      ffprobePath: "/opt/ffprobe",
+      threads: 4,
+      preset: "veryfast",
+    });
+  });
+
+  it("refuses an unknown WORKER_VIDEO_PRESET", () => {
+    expect(() => loadWorkerConfig({ WORKER_VIDEO_PRESET: "quick" })).toThrow(
+      /WORKER_VIDEO_PRESET must be one of ultrafast/,
     );
   });
 
