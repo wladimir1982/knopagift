@@ -18,7 +18,7 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
                 href={`/${option}`}
                 hrefLang={option}
                 lang={option}
-                className="inline-flex min-h-target items-center aria-[current=page]:font-bold"
+                className="inline-flex min-h-target min-w-target items-center aria-[current=page]:font-bold"
                 aria-current={option === locale ? "page" : undefined}
               >
                 {dictionary.localeSwitcher[option]}

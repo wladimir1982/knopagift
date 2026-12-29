@@ -11,11 +11,17 @@ export const THEME_STORAGE_KEY = "knopagift-theme";
 export const THEME_COLORS = { light: "#faf9f7", dark: "#161412" } as const;
 
 /**
+ * The same colours for the tag of an explicit choice, written differently on purpose: React finds
+ * its own tags by `name` and `content` when it hydrates, and would take this one for one of them.
+ */
+const CHOSEN_COLORS = { light: `${THEME_COLORS.light}ff`, dark: `${THEME_COLORS.dark}ff` } as const;
+
+/**
  * Runs in <head> before the first paint and applies the stored choice, as `applyTheme` does later.
  * It is a fixed text: a Content Security Policy can allow it by its hash. Written by hand, because
  * the source of a function changes with every bundler.
  */
-export const THEME_SCRIPT = `(function(){try{var t=localStorage.getItem("${THEME_STORAGE_KEY}");if(t==="light"||t==="dark"){document.documentElement.setAttribute("data-theme",t);var m=document.createElement("meta");m.name="theme-color";m.setAttribute("data-chosen","");m.content=t==="dark"?"${THEME_COLORS.dark}":"${THEME_COLORS.light}";document.head.prepend(m)}}catch(e){}})()`;
+export const THEME_SCRIPT = `(function(){try{var t=localStorage.getItem("${THEME_STORAGE_KEY}");if(t==="light"||t==="dark"){document.documentElement.setAttribute("data-theme",t);var m=document.createElement("meta");m.name="theme-color";m.setAttribute("data-chosen","");m.content=t==="dark"?"${CHOSEN_COLORS.dark}":"${CHOSEN_COLORS.light}";document.head.prepend(m)}}catch(e){}})()`;
 
 /**
  * Applies a theme to the document. An app has two `theme-color` tags, one for each system scheme; an
@@ -37,7 +43,7 @@ export function applyTheme(theme: Theme): void {
     meta.setAttribute("data-chosen", "");
     document.head.prepend(meta);
   }
-  meta.content = THEME_COLORS[theme];
+  meta.content = CHOSEN_COLORS[theme];
 }
 
 function storedTheme(): Theme {

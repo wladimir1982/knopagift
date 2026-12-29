@@ -8,7 +8,7 @@ import { THEME_COLORS, THEME_SCRIPT, THEME_STORAGE_KEY } from "./theme.js";
 const labels = { legend: "Theme", light: "Light", dark: "Dark", system: "System" };
 const radio = (name: string) => screen.getByRole<HTMLInputElement>("radio", { name });
 
-/** What the CSS and the browser's toolbar see. */
+/** What the CSS and the browser's toolbar see. The toolbar's colour ends in `ff`: see CHOSEN_COLORS. */
 const applied = () => ({
   attribute: document.documentElement.getAttribute("data-theme"),
   toolbar: [...document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')].map(
@@ -16,7 +16,7 @@ const applied = () => ({
   ),
 });
 const SYSTEM = { attribute: null, toolbar: [] };
-const DARK = { attribute: "dark", toolbar: [THEME_COLORS.dark] };
+const DARK = { attribute: "dark", toolbar: [`${THEME_COLORS.dark}ff`] };
 
 function anotherTabStores(theme: string | null) {
   if (theme === null) localStorage.clear();
@@ -57,7 +57,7 @@ describe("ThemeSwitch", () => {
     expect(localStorage.getItem(THEME_STORAGE_KEY)).toBe("dark");
 
     await userEvent.click(radio("Light"));
-    expect(applied()).toEqual({ attribute: "light", toolbar: [THEME_COLORS.light] });
+    expect(applied()).toEqual({ attribute: "light", toolbar: [`${THEME_COLORS.light}ff`] });
 
     await userEvent.click(radio("System"));
     expect(applied()).toEqual(SYSTEM);
@@ -102,7 +102,7 @@ describe("THEME_SCRIPT", () => {
   it.each(["light", "dark"] as const)("applies a stored %s theme before React starts", (theme) => {
     localStorage.setItem(THEME_STORAGE_KEY, theme);
     run();
-    expect(applied()).toEqual({ attribute: theme, toolbar: [THEME_COLORS[theme]] });
+    expect(applied()).toEqual({ attribute: theme, toolbar: [`${THEME_COLORS[theme]}ff`] });
   });
 
   it.each([null, "system", "constructor"])("leaves the theme to the system for %s", (stored) => {

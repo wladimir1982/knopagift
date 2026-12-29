@@ -26,7 +26,8 @@ export const Route = createFileRoute("/_authenticated")({
 });
 
 /** The current page is marked by weight, not by colour alone. */
-const NAV_LINK = "inline-flex min-h-target items-center aria-[current=page]:font-semibold";
+const NAV_LINK =
+  "inline-flex min-h-target min-w-target items-center aria-[current=page]:font-semibold";
 
 function AuthenticatedLayout() {
   return (

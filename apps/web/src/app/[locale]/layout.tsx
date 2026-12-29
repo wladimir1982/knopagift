@@ -1,8 +1,9 @@
 import { LOCALES, isLocale } from "@knopagift/contracts";
-import { THEME_COLORS, THEME_SCRIPT, ThemeSwitch } from "@knopagift/ui";
+import { THEME_COLORS, ThemeSwitch } from "@knopagift/ui";
 import type { Metadata, Viewport } from "next";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
+import { ThemeScript } from "../../components/theme-script";
 import { getDictionary } from "../../i18n/get-dictionary";
 import { SITE_URL } from "../../site";
 import "../globals.css";
@@ -49,7 +50,7 @@ export default async function LocaleLayout({
     // The script sets `data-theme` before React starts, so the server's <html> differs from the page's.
     <html lang={locale} suppressHydrationWarning>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+        <ThemeScript />
       </head>
       <body>
         {children}
