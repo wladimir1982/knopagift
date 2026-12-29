@@ -24,8 +24,15 @@ const withLocale: Decorator = (Story, { globals }) => (
   </I18nProvider>
 );
 
+/** The space around the content of a page, as in the apps. */
+const withPadding: Decorator = (Story) => (
+  <div style={{ padding: "1rem" }}>
+    <Story />
+  </div>
+);
+
 const preview: Preview = {
-  decorators: [withTheme, withLocale],
+  decorators: [withTheme, withLocale, withPadding],
   globalTypes: {
     theme: {
       description: "Theme",
@@ -53,7 +60,7 @@ const preview: Preview = {
   },
   initialGlobals: { theme: "light", locale: "pl" },
   parameters: {
-    layout: "padded",
+    layout: "fullscreen",
     // A violation fails `pnpm test:stories`.
     a11y: { test: "error" },
     viewport: {

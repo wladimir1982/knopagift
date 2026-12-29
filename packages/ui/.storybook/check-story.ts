@@ -14,7 +14,13 @@ function targetOf(element: Element): Element {
 
 function isVisible(element: Element): boolean {
   const { width, height } = element.getBoundingClientRect();
-  return width > 1 && height > 1 && element.checkVisibility({ visibilityProperty: true });
+  return (
+    width > 1 &&
+    height > 1 &&
+    element.checkVisibility({ visibilityProperty: true }) &&
+    // The hidden `<select>` of React Aria for autofill, and the page behind an open overlay.
+    !element.closest("[aria-hidden=true]")
+  );
 }
 
 const describe = (element: Element) =>
