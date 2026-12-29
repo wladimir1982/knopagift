@@ -18,7 +18,10 @@ import {
   type StorefrontRevalidator,
 } from "./storefront-revalidator";
 
-/** The catalog (#54) and its media (#73). Its admin routes are behind the global AdminAuthGuard (ADR-0006). */
+/**
+ * The catalog (#54) and its media (#73). The admin routes are behind the global AdminAuthGuard
+ * (ADR-0006).
+ */
 @Module({})
 export class CatalogModule {
   static forRoot(options: { revalidator: StorefrontRevalidator }): DynamicModule {

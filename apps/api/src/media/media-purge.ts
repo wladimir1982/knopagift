@@ -8,8 +8,7 @@ import { productMedia, productMediaFiles } from "../db/schema";
 import { defineJob } from "../jobs/job-definition";
 import type { JobContext, JobHandler } from "../jobs/job-handler";
 import { MEDIA_STORAGE, type MediaStorage } from "../media-storage/media-storage";
-
-export const PURGE_AFTER_DAYS = 30;
+import { purgeDue } from "./media.repository";
 
 const PurgeJobSchema = z.object({});
 
@@ -37,7 +36,12 @@ export class MediaPurgeHandler implements JobHandler<z.infer<typeof PurgeJobSche
   async run(_data: object, { signal }: JobContext): Promise<void> {
     await this.db
       .delete(productMedia)
-      .where(and(eq(productMedia.status, "pending"), olderThan(productMedia.createdAt, 1)));
+      .where(
+        and(
+          eq(productMedia.status, "pending"),
+          lt(productMedia.createdAt, sql`now() - interval '1 day'`),
+        ),
+      );
 
     const due = await this.db.select({ id: productMedia.id }).from(productMedia).where(purgeable());
     const errors: unknown[] = [];
@@ -80,13 +84,5 @@ export class MediaPurgeHandler implements JobHandler<z.infer<typeof PurgeJobSche
 }
 
 function purgeable(): SQL | undefined {
-  return and(isNull(productMedia.purgedAt), olderThan(productMedia.deletedAt, PURGE_AFTER_DAYS));
-}
-
-/** NULL is never older. */
-function olderThan(
-  column: typeof productMedia.createdAt | typeof productMedia.deletedAt,
-  days: number,
-): SQL {
-  return lt(column, sql`now() - make_interval(days => ${days})`);
+  return and(isNull(productMedia.purgedAt), purgeDue());
 }

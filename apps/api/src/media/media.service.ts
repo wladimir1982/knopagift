@@ -32,6 +32,7 @@ import {
   loadOneAdminMedia,
   loadPrimaryImage,
   lockMedia,
+  purgeDue,
   restorableIds,
   visibleMedia,
   visiblePositions,
@@ -133,8 +134,12 @@ export class MediaService {
     const productId = await this.edit(
       async (tx) => lockMedia(tx, id),
       async (tx, { media, product }) => {
-        if (media.purgedAt) throw new ProblemException(HttpStatus.CONFLICT, "media_purged");
         if (!media.deletedAt) return;
+        // Not only `purgedAt`: a purge that failed halfway has deleted some of the files.
+        const due = await tx.$count(productMedia, and(eq(productMedia.id, id), purgeDue()));
+        if (media.purgedAt || due > 0) {
+          throw new ProblemException(HttpStatus.CONFLICT, "media_purged");
+        }
         const gallery = await visiblePositions(tx, product.id);
         assertBelowLimit(gallery, media.type);
         await tx

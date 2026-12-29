@@ -9,6 +9,7 @@ import { createDatabase } from "../src/db/database";
 import type { Database } from "../src/db/database.tokens";
 import { productMedia, productMediaFiles, productMediaSources } from "../src/db/schema";
 import { MediaPurgeHandler, mediaPurgeJob } from "../src/media/media-purge";
+import { restorableIds } from "../src/media/media.repository";
 import { LocalMediaStorage } from "../src/media-storage/local-media-storage";
 import { createProduct } from "./support/catalog-fixtures";
 import { createTestDatabase, type TestDatabase } from "./support/test-database";
@@ -108,6 +109,8 @@ it("goes on after a file that cannot be deleted, and is retried", async () => {
   storage.delete = remove;
   expect((await fine.state()).purged).toBe(true);
   expect(await broken.state()).toMatchObject({ file: true, files: 1, purged: false });
+  // Some of its files may be gone, so it is no longer offered for restoring.
+  expect(await restorableIds(db, productId)).not.toContain(broken.id);
   await purge();
   expect((await broken.state()).purged).toBe(true);
 });

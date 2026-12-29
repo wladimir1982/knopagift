@@ -1,7 +1,7 @@
 // Reading and locking media, and turning rows into the contract's shapes. The URLs of generated
 // files are built in one place, `toFiles`, for the admin and the storefront.
 import type { AdminMedia, Locale, MediaFile, MediaType, PublicMedia } from "@knopagift/contracts";
-import { and, desc, eq, isNotNull, isNull, ne, or, sql } from "drizzle-orm";
+import { and, desc, eq, isNotNull, isNull, ne, not, or, sql, type SQL } from "drizzle-orm";
 import { requireFound } from "../catalog/edits";
 import { assertNotArchived, lockProduct } from "../catalog/product.repository";
 import type { Database, Transaction } from "../db/database.tokens";
@@ -24,6 +24,17 @@ type ProductRow = typeof products.$inferSelect;
  */
 export const UPLOAD_ABANDONED_AFTER_MINUTES = 60;
 
+export const PURGE_AFTER_DAYS = 30;
+
+/**
+ * Deleted so long ago that the purge job may have deleted some of its files already: it can no longer
+ * be restored, purged or not. Like visibleMedia() it reads the clock, not now(): a transaction that
+ * waited for a lock must not decide by the time it started.
+ */
+export function purgeDue(): SQL {
+  return sql`${productMedia.deletedAt} < clock_timestamp() - make_interval(days => ${PURGE_AFTER_DAYS})`;
+}
+
 /** Items of the gallery: not deleted, and not an abandoned upload. */
 export function visibleMedia(productId: string) {
   return and(
@@ -31,7 +42,7 @@ export function visibleMedia(productId: string) {
     isNull(productMedia.deletedAt),
     or(
       ne(productMedia.status, "pending"),
-      sql`${productMedia.createdAt} > now() - make_interval(mins => ${UPLOAD_ABANDONED_AFTER_MINUTES})`,
+      sql`${productMedia.createdAt} > clock_timestamp() - make_interval(mins => ${UPLOAD_ABANDONED_AFTER_MINUTES})`,
     ),
   );
 }
@@ -130,6 +141,7 @@ export async function restorableIds(db: Database, productId: string): Promise<st
         eq(productMedia.productId, productId),
         isNotNull(productMedia.deletedAt),
         isNull(productMedia.purgedAt),
+        not(purgeDue()),
       ),
     )
     .orderBy(desc(productMedia.deletedAt), desc(productMedia.id));

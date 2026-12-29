@@ -103,8 +103,8 @@ export function assertNoGaps(gaps: readonly string[]): void {
 }
 
 /**
- * The last gate before the storefront: the publishing rules, the primary image and the one-of-a-kind limit (#59), so a
- * product that an import or a migration broke is never published. Edits of a published product check
+ * The last gate before the storefront: the publishing rules, the primary image and the one-of-a-kind
+ * limit (#59), so a product that an import or a migration broke is never published. Edits of a published product check
  * `assertPublishable` only: removing extra variants one by one must stay possible.
  */
 export function assertReadyForStorefront(

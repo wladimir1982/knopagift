@@ -15,7 +15,7 @@ import {
   type UploadFile,
 } from "@knopagift/contracts";
 import { HttpStatus, Inject, Injectable, Logger } from "@nestjs/common";
-import { and, eq } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import { requireFound } from "../catalog/edits";
 import { assertNotArchived, lockProduct } from "../catalog/product.repository";
 import { DATABASE, type Database, type Transaction } from "../db/database.tokens";
@@ -102,14 +102,21 @@ export class MediaUploadsService {
     if (media.status === "pending") {
       assertNotAbandoned(media.createdAt);
       const sources = media.sources.filter(({ role }) => role !== "original");
+      const job = JOB_BY_MEDIA_TYPE[media.type];
+      // Not under the product's lock: requests waiting for it may hold every other connection.
+      await this.jobs.prepare(job);
       await this.adopt(sources, media.type, async (tx, checked) => {
-        const { media: current } = await lockMedia(tx, id);
+        const { media: current, product } = await lockMedia(tx, id);
         if (current.deletedAt) requireFound(undefined);
         // Finalized by another request in the meantime.
         if (current.status !== "pending") return false;
+        // Abandoned while its files were copied: its place may be taken.
+        if (!(await visiblePositions(tx, product.id)).some((item) => item.id === id)) {
+          throw uploadExpired();
+        }
         await saveChecked(tx, checked);
         await tx.update(productMedia).set({ status: "processing" }).where(eq(productMedia.id, id));
-        await this.jobs.enqueue(JOB_BY_MEDIA_TYPE[media.type], { mediaId: id }, { tx });
+        await this.jobs.enqueue(job, { mediaId: id }, { tx });
         return true;
       });
     }
@@ -203,7 +210,7 @@ export class MediaUploadsService {
     commit: (tx: Transaction, checked: CheckedSource[]) => Promise<boolean>,
   ): Promise<void> {
     const copies: MediaObjectRef[] = [];
-    let used = false;
+    let keep = false;
     try {
       const checked: CheckedSource[] = [];
       for (let start = 0; start < sources.length; start += PARALLEL_CHECKS) {
@@ -221,9 +228,28 @@ export class MediaUploadsService {
           checked.push(result.value);
         }
       }
-      used = await this.db.transaction((tx) => commit(tx, checked));
+      try {
+        keep = await this.db.transaction((tx) => commit(tx, checked));
+      } catch (error) {
+        // A connection lost during COMMIT looks like a failure although the rows may be saved.
+        if (!(error instanceof ProblemException)) keep = await this.mayBeSaved(checked);
+        throw error;
+      }
     } finally {
-      if (!used) await this.discard(copies);
+      if (!keep) await this.discard(copies);
+    }
+  }
+
+  /** Whether the database has any of these keys; also true when it cannot tell. */
+  private async mayBeSaved(checked: readonly CheckedSource[]): Promise<boolean> {
+    const keys = checked.map(({ key }) => key);
+    try {
+      return (
+        (await this.db.$count(productMediaSources, inArray(productMediaSources.key, keys))) > 0
+      );
+    } catch {
+      this.logger.warn(`Media copies are kept, they may be in use: ${keys.join(", ")}`);
+      return true;
     }
   }
 
@@ -313,8 +339,12 @@ function assertAllowedSize(size: number, type: MediaType, path: string): void {
 
 function assertNotAbandoned(createdAt: Date): void {
   if (Date.now() - createdAt.getTime() > UPLOAD_ABANDONED_AFTER_MINUTES * 60_000) {
-    throw new ProblemException(HttpStatus.CONFLICT, "media_upload_expired");
+    throw uploadExpired();
   }
+}
+
+function uploadExpired(): ProblemException {
+  return new ProblemException(HttpStatus.CONFLICT, "media_upload_expired");
 }
 
 function refused(
