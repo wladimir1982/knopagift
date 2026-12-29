@@ -18,7 +18,7 @@ export const Secondary: Story = { args: { variant: "secondary" } };
 export const Danger: Story = { args: { variant: "danger", children: "Usuń" } };
 export const Ghost: Story = { args: { variant: "ghost" } };
 export const Disabled: Story = { args: { isDisabled: true } };
-export const Pending: Story = { args: { isPending: true } };
+export const Pending: Story = { args: { isPending: true, pendingText: "W toku…" } };
 export const LongPolish: Story = { args: { children: PL.action } };
 export const LongUkrainian: Story = {
   args: { children: UK.action, variant: "secondary" },

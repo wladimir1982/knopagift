@@ -22,7 +22,11 @@ function HomePage() {
       <PageTitle>{messages.home.title}</PageTitle>
       <p>{messages.home.intro}</p>
       <p role="status">{status}</p>
-      <Button isPending={health.isFetching} onPress={() => void health.refetch()}>
+      <Button
+        isPending={health.isFetching}
+        pendingText={messages.common.pending}
+        onPress={() => void health.refetch()}
+      >
         {messages.apiStatus.retry}
       </Button>
     </>

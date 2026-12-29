@@ -101,6 +101,7 @@ export function PasskeySettings({ signingOut, onSignOutEverywhere }: SignOutEver
           <ErrorMessage>{errorMessage(passkeys.error)}</ErrorMessage>
           <Button
             isPending={passkeys.isFetching}
+            pendingText={messages.common.pending}
             onPress={() => {
               // The button disappears while the list loads.
               heading.current?.focus();
@@ -228,7 +229,7 @@ function RenameForm({
       />
       {rename.isError && <ErrorMessage>{errorMessage(rename.error)}</ErrorMessage>}
       <Actions>
-        <Button type="submit" isPending={rename.isPending}>
+        <Button type="submit" isPending={rename.isPending} pendingText={messages.common.pending}>
           {messages.common.save}
         </Button>
         <Button variant="secondary" isPending={rename.isPending} onPress={onCancel}>
@@ -264,7 +265,11 @@ function RemoveConfirmation({
       {remove.isError && <ErrorMessage>{errorMessage(remove.error)}</ErrorMessage>}
       <StatusMessage>{remove.isPending ? messages.security.removing : undefined}</StatusMessage>
       <Actions>
-        <Button isPending={remove.isPending} onPress={() => remove.mutate()}>
+        <Button
+          isPending={remove.isPending}
+          pendingText={messages.common.pending}
+          onPress={() => remove.mutate()}
+        >
           {messages.security.removeConfirm}
         </Button>
         <Button variant="secondary" isPending={remove.isPending} onPress={onCancel}>
@@ -291,7 +296,11 @@ function RemovedNotice({
       </h3>
       <p>{messages.security.removedOffer}</p>
       <Actions>
-        <Button isPending={signingOut} onPress={onSignOutEverywhere}>
+        <Button
+          isPending={signingOut}
+          pendingText={messages.common.pending}
+          onPress={onSignOutEverywhere}
+        >
           {messages.security.signOutEverywhere}
         </Button>
         <Button variant="secondary" onPress={onDismiss}>

@@ -114,7 +114,7 @@ function EmailStep({
         />
         {request.isError && <ErrorMessage>{errorMessage(request.error)}</ErrorMessage>}
         <Actions>
-          <Button type="submit" isPending={request.isPending}>
+          <Button type="submit" isPending={request.isPending} pendingText={messages.common.pending}>
             {messages.newDevice.sendCode}
           </Button>
           <Link to="/sign-in" search={redirect ? { redirect } : {}}>
@@ -188,12 +188,13 @@ function CodeStep({
         {failure && <ErrorMessage>{errorMessage(failure)}</ErrorMessage>}
         <StatusMessage>{resend.isSuccess ? messages.newDevice.resent : undefined}</StatusMessage>
         <Actions>
-          <Button type="submit" isPending={pending}>
+          <Button type="submit" isPending={pending} pendingText={messages.common.pending}>
             {messages.newDevice.submitCode}
           </Button>
           <Button
             variant="secondary"
             isPending={pending}
+            pendingText={messages.common.pending}
             onPress={() => {
               verify.reset();
               form.reset();

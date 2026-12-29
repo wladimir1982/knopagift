@@ -53,12 +53,13 @@ function SecurityPage() {
           </ErrorMessage>
         )}
         <Actions>
-          <Button isPending={pending} onPress={startSignOut}>
+          <Button isPending={pending} pendingText={messages.common.pending} onPress={startSignOut}>
             {messages.security.signOut}
           </Button>
           <Button
             variant="secondary"
             isPending={pending}
+            pendingText={messages.common.pending}
             aria-describedby="sign-out-everywhere-hint"
             onPress={startSignOutEverywhere}
           >

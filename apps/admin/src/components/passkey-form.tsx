@@ -40,7 +40,7 @@ export function PasskeyForm({ pending, onSubmit, error, children }: PasskeyFormP
       {error}
       <StatusMessage>{pending ? messages.passkeyPrompt.waiting : undefined}</StatusMessage>
       <Actions>
-        <Button type="submit" isPending={pending}>
+        <Button type="submit" isPending={pending} pendingText={messages.common.pending}>
           {messages.passkeyForm.submit}
         </Button>
         {children}

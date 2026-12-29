@@ -32,6 +32,20 @@ describe("Button", () => {
     expect(document.activeElement).toBe(button);
   });
 
+  it("says that its action is running", () => {
+    const save = (isPending: boolean) => (
+      <Button isPending={isPending} pendingText="Виконуємо…">
+        Зберегти
+      </Button>
+    );
+    const { rerender } = render(save(false));
+    expect(screen.queryByRole("progressbar")).toBeNull();
+    rerender(save(true));
+    // React Aria announces the content of the button, so the progress must be inside it.
+    const progress = screen.getByRole("progressbar", { name: "Виконуємо…" });
+    expect(screen.getByRole("button").contains(progress)).toBe(true);
+  });
+
   it("does not let Enter submit the form again while it is pending", async () => {
     const onSubmit = vi.fn((event: FormEvent) => event.preventDefault());
     const form = (isPending: boolean) => (
@@ -47,7 +61,7 @@ describe("Button", () => {
     expect(onSubmit).toHaveBeenCalledTimes(1);
 
     rerender(form(true));
-    await userEvent.type(screen.getByLabelText("Name"), "b{Enter}");
+    await userEvent.type(screen.getByLabelText("Name"), "b{Enter}{Enter}{Enter}");
     expect(onSubmit).toHaveBeenCalledTimes(1);
   });
 });

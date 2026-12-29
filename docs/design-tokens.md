@@ -43,7 +43,7 @@ The system's scheme decides until a person chooses light or dark in `ThemeSwitch
 - **No `className`:** the look is chosen by props such as `variant` and `tone`. Inside the package variants are written with `cva`; an app adds only the space around a component.
 - **Texts are props**, from the translation files of the app (also the text of `AiLabel`). React Aria's own texts, numbers and dates follow `I18nProvider`; an app that uses the components renders it once, with the language of the page.
 - **Fields** share `label`, `hint` and `error`, and are controlled: `value` and `onChange(value)` (`isSelected` for `Checkbox` and `Switch`). With React Hook Form use `useController`, not `register`. React Aria says `isDisabled`, so pass `field.disabled` to it when a form can be disabled. `requiredText="…"` makes a field required: an asterisk for the eyes, the text for screen readers. Explain the asterisk once at the top of the form. The form validates; the browser's own messages are off.
-- **A running action** is `<Button isPending>`: the button does nothing but keeps the focus.
+- **A running action** is `<Button isPending>`: the button does nothing but keeps the focus, and `pendingText` tells screen readers that it is working.
 - **Toasts:** `showToast({ text })` anywhere, `<Toasts />` once in the app. React Aria still exports its toast as `UNSTABLE_*`, so only `toast.tsx` may use it; a test checks that.
 
 `pnpm storybook` opens every component; the toolbar switches the theme and the language. Each component has stories with long Polish and Ukrainian texts (`src/testing/story-texts.ts`), and overlays have stories in which they are open.

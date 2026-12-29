@@ -38,7 +38,11 @@ function SignInPage() {
             {signIn.isPending ? messages.passkeyPrompt.waiting : undefined}
           </StatusMessage>
           <Actions>
-            <Button isPending={signIn.isPending} onPress={() => signIn.mutate()}>
+            <Button
+              isPending={signIn.isPending}
+              pendingText={messages.common.pending}
+              onPress={() => signIn.mutate()}
+            >
               {messages.signIn.submit}
             </Button>
             <Link to="/new-device" search={redirect ? { redirect } : {}}>
