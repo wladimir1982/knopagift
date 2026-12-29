@@ -139,6 +139,22 @@ export {
 } from "./health.js";
 export { DEFAULT_LOCALE, LOCALES, LocaleSchema, isLocale, type Locale } from "./locale.js";
 export {
+  MARKDOWN_ERROR_REASONS,
+  parseMarkdown,
+  type MarkdownBlock,
+  type MarkdownBold,
+  type MarkdownBulletList,
+  type MarkdownDocument,
+  type MarkdownError,
+  type MarkdownErrorReason,
+  type MarkdownInline,
+  type MarkdownItalic,
+  type MarkdownNumberedList,
+  type MarkdownParagraph,
+  type MarkdownParseResult,
+  type MarkdownText,
+} from "./markdown.js";
+export {
   ERROR_CODES,
   ErrorCodeSchema,
   ProblemDetailsSchema,
