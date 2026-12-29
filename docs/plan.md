@@ -131,6 +131,17 @@ Category, collection and availability are three independent axes: _what it is_, 
 - **Versions:** categories, collections and products carry a `version`; an update based on an older one is refused. A product's version covers its translations and variants, but not stock.
 - **Deleting** a category, collection, draft or variant needs a recent passkey confirmation (ADR-0006, irreversible deletes). Deleting a whole category, collection or draft does not check its version; the step-up is the safeguard.
 
+**Accessories and add-on groups (#70, ADR-0017):**
+
+- **Kind** is set when a product is created and never changes. An accessory needs no category, belongs to no collections, has no add-on groups, and is `in_stock` or `made_to_order` only; a unique accessory is `in_stock` with a stock of 1.
+- **Groups** are edited under the product's `version`. A draft may have incomplete groups. A published or hidden product needs a label in every enabled locale on every group; anything missing is listed in `product_not_publishable`.
+- **Live choices** (accessory published, variant priced and not archived) are checked in every group when the product is published, and in one group when that group of a published or hidden product is added or changed. So archiving an accessory never blocks other edits of a published product. A group left without live choices is not shown on the storefront.
+- **A choice** can be added for a live variant of a draft, published or hidden accessory; customers see it once the accessory is published. A variant that is offered cannot be deleted (`accessory_in_use`): remove the choice first. With stock history it is archived as usual, which hides the choice.
+- **Removing a group** needs no passkey confirmation: the accessories stay.
+- **Cache tags:** changing an accessory, its variants or its stock refreshes `product:{id}` of every published product that offers it.
+- **Description and story** of a product are checked by the parser in `packages/contracts` (`parseMarkdown`), and the storefront renders the tree it returns. Each is at most 10,000 characters per locale. Descriptions of categories and collections stay plain text.
+- **The public catalog API** belongs to E3, designed together with routing, caching and SEO.
+
 **Listing:** a "Show more" button that updates `?page=N`; every page is reachable on its own for SEO; filters and sorting live in the URL. Search: PostgreSQL full-text first, Meilisearch later.
 
 ## 5. Localisation

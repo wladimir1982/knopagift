@@ -1922,6 +1922,18 @@
             }
           },
           {
+            "name": "kind",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "product",
+                "accessory"
+              ]
+            }
+          },
+          {
             "name": "status",
             "required": false,
             "in": "query",
@@ -3213,6 +3225,418 @@
           "admin"
         ]
       }
+    },
+    "/v1/admin/products/{productId}/addon-groups": {
+      "post": {
+        "operationId": "adminAddonGroupsAdd",
+        "parameters": [
+          {
+            "name": "productId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateAddonGroupRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The product.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminProductDto_Output"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request (problem details; see `code`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto_Output"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized (problem details; see `code`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto_Output"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden (problem details; see `code`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto_Output"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found (problem details; see `code`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto_Output"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict (problem details; see `code`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto_Output"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity (problem details; see `code`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto_Output"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/v1/admin/products/{productId}/addon-groups/order": {
+      "put": {
+        "operationId": "adminAddonGroupsReorder",
+        "parameters": [
+          {
+            "name": "productId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReorderAddonGroupsRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The product.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminProductDto_Output"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request (problem details; see `code`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto_Output"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized (problem details; see `code`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto_Output"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden (problem details; see `code`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto_Output"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found (problem details; see `code`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto_Output"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict (problem details; see `code`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto_Output"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity (problem details; see `code`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto_Output"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/v1/admin/products/{productId}/addon-groups/{groupId}": {
+      "patch": {
+        "operationId": "adminAddonGroupsUpdate",
+        "parameters": [
+          {
+            "name": "productId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "groupId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateAddonGroupRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The product.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminProductDto_Output"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request (problem details; see `code`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto_Output"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized (problem details; see `code`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto_Output"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden (problem details; see `code`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto_Output"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found (problem details; see `code`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto_Output"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict (problem details; see `code`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto_Output"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity (problem details; see `code`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto_Output"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "admin"
+        ]
+      },
+      "delete": {
+        "operationId": "adminAddonGroupsRemove",
+        "parameters": [
+          {
+            "name": "productId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "groupId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "version",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The product.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminProductDto_Output"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request (problem details; see `code`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto_Output"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized (problem details; see `code`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto_Output"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden (problem details; see `code`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto_Output"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found (problem details; see `code`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto_Output"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict (problem details; see `code`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto_Output"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity (problem details; see `code`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto_Output"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "admin"
+        ]
+      }
     }
   },
   "info": {
@@ -3307,7 +3731,13 @@
               "last_variant",
               "stock_not_tracked",
               "not_enough_stock",
-              "one_of_a_kind_limit"
+              "one_of_a_kind_limit",
+              "accessory_availability_not_allowed",
+              "accessory_collections_not_allowed",
+              "accessory_addon_groups_not_allowed",
+              "accessory_in_use",
+              "addon_choice_not_accessory",
+              "addon_choice_duplicate"
             ]
           },
           "detail": {
@@ -5645,6 +6075,13 @@
                   "format": "uuid",
                   "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                 },
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "product",
+                    "accessory"
+                  ]
+                },
                 "status": {
                   "type": "string",
                   "enum": [
@@ -5766,6 +6203,7 @@
               },
               "required": [
                 "id",
+                "kind",
                 "status",
                 "availability",
                 "categoryId",
@@ -5808,6 +6246,13 @@
             "type": "string",
             "format": "uuid",
             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "product",
+              "accessory"
+            ]
           },
           "status": {
             "type": "string",
@@ -5870,6 +6315,10 @@
                   "seoDescription": {
                     "type": "string",
                     "nullable": true
+                  },
+                  "story": {
+                    "type": "string",
+                    "nullable": true
                   }
                 },
                 "required": [
@@ -5877,7 +6326,8 @@
                   "slug",
                   "description",
                   "seoTitle",
-                  "seoDescription"
+                  "seoDescription",
+                  "story"
                 ],
                 "additionalProperties": false
               },
@@ -5901,6 +6351,10 @@
                   "seoDescription": {
                     "type": "string",
                     "nullable": true
+                  },
+                  "story": {
+                    "type": "string",
+                    "nullable": true
                   }
                 },
                 "required": [
@@ -5908,7 +6362,8 @@
                   "slug",
                   "description",
                   "seoTitle",
-                  "seoDescription"
+                  "seoDescription",
+                  "story"
                 ],
                 "additionalProperties": false
               },
@@ -5932,6 +6387,10 @@
                   "seoDescription": {
                     "type": "string",
                     "nullable": true
+                  },
+                  "story": {
+                    "type": "string",
+                    "nullable": true
                   }
                 },
                 "required": [
@@ -5939,7 +6398,8 @@
                   "slug",
                   "description",
                   "seoTitle",
-                  "seoDescription"
+                  "seoDescription",
+                  "story"
                 ],
                 "additionalProperties": false
               }
@@ -6015,6 +6475,145 @@
               "additionalProperties": false
             }
           },
+          "addonGroups": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                },
+                "labels": {
+                  "type": "object",
+                  "properties": {
+                    "pl": {
+                      "type": "string"
+                    },
+                    "en": {
+                      "type": "string"
+                    },
+                    "uk": {
+                      "type": "string"
+                    }
+                  },
+                  "additionalProperties": false
+                },
+                "maxChoices": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "maxQuantity": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "required": {
+                  "type": "boolean"
+                },
+                "choices": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                      },
+                      "variantId": {
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                      },
+                      "accessoryId": {
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                      },
+                      "accessoryNames": {
+                        "type": "object",
+                        "properties": {
+                          "pl": {
+                            "type": "string"
+                          },
+                          "en": {
+                            "type": "string"
+                          },
+                          "uk": {
+                            "type": "string"
+                          }
+                        },
+                        "additionalProperties": false
+                      },
+                      "variantLabels": {
+                        "type": "object",
+                        "properties": {
+                          "pl": {
+                            "type": "string"
+                          },
+                          "en": {
+                            "type": "string"
+                          },
+                          "uk": {
+                            "type": "string"
+                          }
+                        },
+                        "additionalProperties": false
+                      },
+                      "price": {
+                        "type": "object",
+                        "properties": {
+                          "amount": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 100000000
+                          },
+                          "currency": {
+                            "type": "string",
+                            "enum": [
+                              "PLN",
+                              "EUR"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "amount",
+                          "currency"
+                        ],
+                        "additionalProperties": false,
+                        "nullable": true
+                      },
+                      "offered": {
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "variantId",
+                      "accessoryId",
+                      "accessoryNames",
+                      "variantLabels",
+                      "price",
+                      "offered"
+                    ],
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "required": [
+                "id",
+                "labels",
+                "maxChoices",
+                "maxQuantity",
+                "required",
+                "choices"
+              ],
+              "additionalProperties": false
+            }
+          },
           "archivedAt": {
             "type": "string",
             "format": "date-time",
@@ -6039,6 +6638,7 @@
         },
         "required": [
           "id",
+          "kind",
           "status",
           "availability",
           "leadTimeDays",
@@ -6046,6 +6646,7 @@
           "collectionIds",
           "translations",
           "variants",
+          "addonGroups",
           "archivedAt",
           "version",
           "createdAt",
@@ -6056,6 +6657,14 @@
       "CreateProductRequestDto": {
         "type": "object",
         "properties": {
+          "kind": {
+            "default": "product",
+            "type": "string",
+            "enum": [
+              "product",
+              "accessory"
+            ]
+          },
           "availability": {
             "type": "string",
             "enum": [
@@ -6117,6 +6726,11 @@
                     "type": "string",
                     "maxLength": 500,
                     "nullable": true
+                  },
+                  "story": {
+                    "type": "string",
+                    "maxLength": 10000,
+                    "nullable": true
                   }
                 },
                 "required": [
@@ -6151,6 +6765,11 @@
                     "type": "string",
                     "maxLength": 500,
                     "nullable": true
+                  },
+                  "story": {
+                    "type": "string",
+                    "maxLength": 10000,
+                    "nullable": true
                   }
                 },
                 "required": [
@@ -6184,6 +6803,11 @@
                   "seoDescription": {
                     "type": "string",
                     "maxLength": 500,
+                    "nullable": true
+                  },
+                  "story": {
+                    "type": "string",
+                    "maxLength": 10000,
                     "nullable": true
                   }
                 },
@@ -6328,6 +6952,11 @@
                     "type": "string",
                     "maxLength": 500,
                     "nullable": true
+                  },
+                  "story": {
+                    "type": "string",
+                    "maxLength": 10000,
+                    "nullable": true
                   }
                 },
                 "required": [
@@ -6363,6 +6992,11 @@
                     "type": "string",
                     "maxLength": 500,
                     "nullable": true
+                  },
+                  "story": {
+                    "type": "string",
+                    "maxLength": 10000,
+                    "nullable": true
                   }
                 },
                 "required": [
@@ -6397,6 +7031,11 @@
                   "seoDescription": {
                     "type": "string",
                     "maxLength": 500,
+                    "nullable": true
+                  },
+                  "story": {
+                    "type": "string",
+                    "maxLength": 10000,
                     "nullable": true
                   }
                 },
@@ -6613,6 +7252,146 @@
           "stock"
         ],
         "additionalProperties": false
+      },
+      "CreateAddonGroupRequestDto": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2147483647
+          },
+          "labels": {
+            "type": "object",
+            "properties": {
+              "pl": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100,
+                "nullable": true
+              },
+              "en": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100,
+                "nullable": true
+              },
+              "uk": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100,
+                "nullable": true
+              }
+            }
+          },
+          "maxChoices": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          },
+          "maxQuantity": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          },
+          "required": {
+            "type": "boolean"
+          },
+          "variantIds": {
+            "maxItems": 500,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        },
+        "required": [
+          "version"
+        ]
+      },
+      "ReorderAddonGroupsRequestDto": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2147483647
+          },
+          "ids": {
+            "minItems": 1,
+            "maxItems": 500,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        },
+        "required": [
+          "version",
+          "ids"
+        ]
+      },
+      "UpdateAddonGroupRequestDto": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2147483647
+          },
+          "labels": {
+            "type": "object",
+            "properties": {
+              "pl": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100,
+                "nullable": true
+              },
+              "en": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100,
+                "nullable": true
+              },
+              "uk": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100,
+                "nullable": true
+              }
+            }
+          },
+          "maxChoices": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          },
+          "maxQuantity": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          },
+          "required": {
+            "type": "boolean"
+          },
+          "variantIds": {
+            "maxItems": 500,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        },
+        "required": [
+          "version"
+        ]
       }
     }
   }

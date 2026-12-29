@@ -8,6 +8,9 @@ import {
   type PageTranslation,
   type PageTranslationChanges,
   type PageTranslations,
+  type ProductTranslation,
+  type ProductTranslationChanges,
+  type ProductTranslations,
 } from "@knopagift/contracts";
 import { HttpStatus } from "@nestjs/common";
 import { and, eq, like, ne, or, type AnyColumn } from "drizzle-orm";
@@ -52,7 +55,7 @@ export const collectionTranslationStore: TranslationStore = {
       }),
 };
 
-export const productTranslationStore: TranslationStore = {
+const productTranslationStore: TranslationStore = {
   table: productTranslations,
   owner: productTranslations.productId,
   upsert: (tx, productId, row) =>
@@ -123,6 +126,25 @@ export async function savePageTranslations(
   }
 }
 
+/** `savePageTranslations` for a product, whose translations also have a story. */
+export async function saveProductTranslations(
+  tx: Transaction,
+  productId: string,
+  changes: ProductTranslationChanges,
+): Promise<void> {
+  await savePageTranslations(tx, productTranslationStore, productId, changes);
+  for (const locale of LOCALES) {
+    const story = emptyToNull(changes[locale]?.story);
+    if (story === undefined) continue;
+    await tx
+      .update(productTranslations)
+      .set({ story })
+      .where(
+        and(eq(productTranslations.productId, productId), eq(productTranslations.locale, locale)),
+      );
+  }
+}
+
 /** `base`, or `base-2`, `base-3`, … when other entities already use it in this locale. */
 async function freeSlug(
   tx: Transaction,
@@ -155,6 +177,17 @@ export function toPageTranslations(rows: readonly TranslationRow[]): PageTransla
     rows.map(({ locale, name, slug, description, seoTitle, seoDescription }) => [
       locale,
       { name, slug, description, seoTitle, seoDescription },
+    ]),
+  );
+}
+
+export function toProductTranslations(
+  rows: readonly (ProductTranslation & { locale: Locale })[],
+): ProductTranslations {
+  return Object.fromEntries(
+    rows.map(({ locale, name, slug, description, story, seoTitle, seoDescription }) => [
+      locale,
+      { name, slug, description, story, seoTitle, seoDescription },
     ]),
   );
 }

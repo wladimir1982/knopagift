@@ -1,16 +1,20 @@
 // Reading, locking and writing products and their variants; shared by the product and variant services.
 import {
   LOCALES,
+  type AdminAddonGroup,
   type AdminProduct,
   type AdminProductListItem,
   type AdminProductVariant,
   type Locale,
+  type ProductStatus,
   type ProductVariantInput,
 } from "@knopagift/contracts";
 import { HttpStatus } from "@nestjs/common";
-import { and, eq } from "drizzle-orm";
+import { and, eq, inArray, type SQLWrapper } from "drizzle-orm";
 import type { Database, Transaction } from "../db/database.tokens";
 import {
+  productAddonChoices,
+  productAddonGroups,
   productTranslations,
   productVariants,
   productVariantTranslations,
@@ -19,18 +23,51 @@ import {
 import { SqlState, onSqlState } from "../db/sql-state";
 import { ProblemException } from "../http/problem";
 import { emptyToNull, requireFound, requireVersion } from "./edits";
-import { toPageTranslations } from "./page-translations";
+import { toProductTranslations } from "./page-translations";
 
 type ProductRow = typeof products.$inferSelect;
 type VariantRow = typeof productVariants.$inferSelect & {
   translations: { locale: Locale; label: string }[];
 };
+type AddonGroupRow = typeof productAddonGroups.$inferSelect & {
+  translations: { locale: Locale; label: string }[];
+  choices: (typeof productAddonChoices.$inferSelect & {
+    variant: VariantRow & {
+      product: { status: ProductStatus; translations: { locale: Locale; name: string }[] };
+    };
+  })[];
+};
+
+/** The generated name of the foreign key behind `product_addon_choices.variant_id`. */
+const ADDON_CHOICE_VARIANT_KEY = "product_addon_choices_variant_id_product_variants_id_fkey";
 
 /** Live variants in display order; archived ones are never shown. */
 const LIVE_VARIANTS = {
   where: { archivedAt: { isNull: true } },
   orderBy: { position: "asc", id: "asc" },
   with: { translations: true },
+} as const;
+
+/** Groups and choices in display order, each choice with its variant and accessory. */
+const ADDON_GROUPS = {
+  orderBy: { position: "asc", id: "asc" },
+  with: {
+    translations: true,
+    choices: {
+      orderBy: { position: "asc", id: "asc" },
+      with: {
+        variant: {
+          with: {
+            translations: true,
+            product: {
+              columns: { status: true },
+              with: { translations: { columns: { locale: true, name: true } } },
+            },
+          },
+        },
+      },
+    },
+  },
 } as const;
 
 /**
@@ -53,6 +90,34 @@ export async function lockProductForEdit(
   return product;
 }
 
+/**
+ * Locks accessories against changes until the transaction ends, for a product that starts to show
+ * them: a new choice, or publishing. Otherwise a change of an accessory that runs at the same time
+ * would not find this product, and would not refresh its page (`productTags`). Lock the product
+ * first; a change of an accessory never locks the products that offer it, so there is no deadlock.
+ */
+export async function lockAccessories(tx: Transaction, ids: SQLWrapper): Promise<void> {
+  await tx
+    .select({ id: products.id })
+    .from(products)
+    .where(and(inArray(products.id, ids), eq(products.kind, "accessory")))
+    .orderBy(products.id)
+    .for("share");
+}
+
+/** Locks the accessories the product offers (`lockAccessories`). */
+export async function lockOfferedAccessories(tx: Transaction, productId: string): Promise<void> {
+  await lockAccessories(
+    tx,
+    tx
+      .select({ id: productVariants.productId })
+      .from(productAddonGroups)
+      .innerJoin(productAddonChoices, eq(productAddonChoices.groupId, productAddonGroups.id))
+      .innerJoin(productVariants, eq(productVariants.id, productAddonChoices.variantId))
+      .where(eq(productAddonGroups.productId, productId)),
+  );
+}
+
 export function assertNotArchived(product: Pick<ProductRow, "status">): void {
   if (product.status === "archived") {
     throw new ProblemException(HttpStatus.CONFLICT, "product_archived");
@@ -66,18 +131,21 @@ export async function loadProduct(db: Database | Transaction, id: string): Promi
       translations: true,
       collections: { columns: { id: true }, orderBy: { position: "asc", id: "asc" } },
       variants: LIVE_VARIANTS,
+      addonGroups: ADDON_GROUPS,
     },
   });
   const product = requireFound(row);
   return {
     id: product.id,
+    kind: product.kind,
     status: product.status,
     availability: product.availability,
     leadTimeDays: product.leadTimeDays,
     categoryId: product.categoryId,
     collectionIds: product.collections.map((collection) => collection.id),
-    translations: toPageTranslations(product.translations),
+    translations: toProductTranslations(product.translations),
     variants: product.variants.map(toVariant),
+    addonGroups: product.addonGroups.map(toAddonGroup),
     archivedAt: product.archivedAt?.toISOString() ?? null,
     version: product.version,
     createdAt: product.createdAt.toISOString(),
@@ -101,15 +169,27 @@ export async function loadProductListItems(
     if (!row) return []; // Deleted since the ids were read.
     return {
       id: row.id,
+      kind: row.kind,
       status: row.status,
       availability: row.availability,
       categoryId: row.categoryId,
-      names: Object.fromEntries(row.translations.map(({ locale, name }) => [locale, name])),
+      names: namesOf(row.translations),
       variants: row.variants.map(toVariant),
       version: row.version,
       updatedAt: row.updatedAt.toISOString(),
     };
   });
+}
+
+/**
+ * The answer to deleting a variant, alone or with its product, when another table still references it:
+ * an add-on choice, or the append-only stock log.
+ */
+export function variantInUse(constraint: string | undefined): ProblemException {
+  return new ProblemException(
+    HttpStatus.CONFLICT,
+    constraint === ADDON_CHOICE_VARIANT_KEY ? "accessory_in_use" : "product_has_stock_history",
+  );
 }
 
 /** Whether the product has a translation in any locale: the admin finds it by its name. */
@@ -208,8 +288,43 @@ function toVariant(row: VariantRow): AdminProductVariant {
   return {
     id: row.id,
     sku: row.sku,
-    price: row.priceAmount === null ? null : { amount: row.priceAmount, currency: row.currency },
+    price: priceOf(row),
     stock: row.stock,
-    labels: Object.fromEntries(row.translations.map(({ locale, label }) => [locale, label])),
+    labels: labelsOf(row.translations),
   };
+}
+
+function toAddonGroup(row: AddonGroupRow): AdminAddonGroup {
+  return {
+    id: row.id,
+    labels: labelsOf(row.translations),
+    maxChoices: row.maxChoices,
+    maxQuantity: row.maxQuantity,
+    required: row.required,
+    choices: row.choices.map(({ id, variant }) => {
+      const price = priceOf(variant);
+      return {
+        id,
+        variantId: variant.id,
+        accessoryId: variant.productId,
+        accessoryNames: namesOf(variant.product.translations),
+        variantLabels: labelsOf(variant.translations),
+        price,
+        offered:
+          variant.product.status === "published" && variant.archivedAt === null && price !== null,
+      };
+    }),
+  };
+}
+
+function priceOf({ priceAmount, currency }: Pick<VariantRow, "priceAmount" | "currency">) {
+  return priceAmount === null ? null : { amount: priceAmount, currency };
+}
+
+function labelsOf(rows: readonly { locale: Locale; label: string }[]) {
+  return Object.fromEntries(rows.map(({ locale, label }) => [locale, label]));
+}
+
+function namesOf(rows: readonly { locale: Locale; name: string }[]) {
+  return Object.fromEntries(rows.map(({ locale, name }) => [locale, name]));
 }

@@ -221,7 +221,7 @@ describe("request bodies", () => {
     const response = await request(server(app))
       .post("/v1/admin/auth/sign-in/verify")
       .set("Origin", ADMIN_ORIGIN)
-      .send({ padding: "x".repeat(200_000) })
+      .send({ padding: "x".repeat(300_000) })
       .expect(413);
     expect((response.body as { code: string }).code).toBe("payload_too_large");
   });

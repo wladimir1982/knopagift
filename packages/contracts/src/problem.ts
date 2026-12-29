@@ -44,6 +44,13 @@ export const ERROR_CODES = [
   "stock_not_tracked",
   "not_enough_stock",
   "one_of_a_kind_limit",
+  // Accessories and add-on groups (#70)
+  "accessory_availability_not_allowed",
+  "accessory_collections_not_allowed",
+  "accessory_addon_groups_not_allowed",
+  "accessory_in_use",
+  "addon_choice_not_accessory",
+  "addon_choice_duplicate",
 ] as const;
 
 export const ErrorCodeSchema = z.enum(ERROR_CODES);
@@ -63,9 +70,11 @@ export const ProblemDetailsSchema = z.object({
   /**
    * The fields behind the error, as paths in the entity (an RFC 9457 extension member): with
    * `product_not_publishable` everything still missing, such as `translations.pl.name`,
-   * `categoryId` or `variants.<variant id>.price`; with `one_of_a_kind_limit` what to fix: `variants`
+   * `categoryId`, `variants.<variant id>.price`,
+   * `addonGroups.<group id>.labels.en` or `addonGroups.<group id>.choices` (none can be offered); with `one_of_a_kind_limit` what to fix: `variants`
    * (more than one) or `variants.<variant id>.stock` (more than one unit); with `slug_taken` the
-   * slug, such as `translations.en.slug`.
+   * slug, such as `translations.en.slug`; with `addon_choice_not_accessory` and
+   * `addon_choice_duplicate` the wrong entries of the request, such as `variantIds.0`.
    */
   fields: z.array(z.string()).optional(),
 });
