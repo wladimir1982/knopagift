@@ -31,6 +31,14 @@ export const MEDIA_FAILURE_REASONS = [
   "image_too_many_pixels",
   /** The file is damaged or incomplete. */
   "image_unreadable",
+  /** Longer than `MEDIA_LIMITS.maxVideoSeconds` and the tolerance; found by the worker (#75). */
+  "video_too_long",
+  /** More than `MEDIA_LIMITS.maxVideoBytes`. */
+  "video_too_large",
+  /** The file has no moving picture, such as a sound recording. */
+  "video_no_stream",
+  /** The file is damaged, incomplete or in a format the worker cannot decode. */
+  "video_unreadable",
   /** The last attempt timed out or its worker stopped. */
   "interrupted",
   /** Anything else; the details are in the worker's log. */
@@ -55,6 +63,11 @@ export const MEDIA_LIMITS = {
   /** Width × height. The admin reduces photos to 4096 px, which is under 17 million. */
   maxImagePixels: 50_000_000,
   maxVideoSeconds: 60,
+  /** Accepted on top: a phone stopped at 60 s often records 60.1 s. */
+  videoToleranceSeconds: 0.5,
+  /** Pixels on the short side of a generated video, so a vertical one is 1080 × 1920. */
+  maxVideoSide: 1080,
+  maxVideoFrameRate: 30,
   minSpinFrames: 8,
   maxSpinFrames: 72,
   /** Items of each type one product can have. */

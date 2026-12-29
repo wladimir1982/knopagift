@@ -2719,6 +2719,10 @@ export const AdminProductMediaResponseDtoOutputItemsItemFailureReason = {
   image_too_small: "image_too_small",
   image_too_many_pixels: "image_too_many_pixels",
   image_unreadable: "image_unreadable",
+  video_too_long: "video_too_long",
+  video_too_large: "video_too_large",
+  video_no_stream: "video_no_stream",
+  video_unreadable: "video_unreadable",
   interrupted: "interrupted",
   unexpected_error: "unexpected_error",
 } as const;
@@ -2897,6 +2901,10 @@ export const AdminProductMediaResponseDtoOutputDeletedItemFailureReason = {
   image_too_small: "image_too_small",
   image_too_many_pixels: "image_too_many_pixels",
   image_unreadable: "image_unreadable",
+  video_too_long: "video_too_long",
+  video_too_large: "video_too_large",
+  video_no_stream: "video_no_stream",
+  video_unreadable: "video_unreadable",
   interrupted: "interrupted",
   unexpected_error: "unexpected_error",
 } as const;
@@ -3129,6 +3137,10 @@ export const CreateMediaUploadResponseDtoOutputMediaFailureReason = {
   image_too_small: "image_too_small",
   image_too_many_pixels: "image_too_many_pixels",
   image_unreadable: "image_unreadable",
+  video_too_long: "video_too_long",
+  video_too_large: "video_too_large",
+  video_no_stream: "video_no_stream",
+  video_unreadable: "video_unreadable",
   interrupted: "interrupted",
   unexpected_error: "unexpected_error",
 } as const;
@@ -3330,6 +3342,10 @@ export const AdminMediaDtoOutputFailureReason = {
   image_too_small: "image_too_small",
   image_too_many_pixels: "image_too_many_pixels",
   image_unreadable: "image_unreadable",
+  video_too_long: "video_too_long",
+  video_too_large: "video_too_large",
+  video_no_stream: "video_no_stream",
+  video_unreadable: "video_unreadable",
   interrupted: "interrupted",
   unexpected_error: "unexpected_error",
 } as const;

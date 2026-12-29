@@ -8513,6 +8513,10 @@
                     "image_too_small",
                     "image_too_many_pixels",
                     "image_unreadable",
+                    "video_too_long",
+                    "video_too_large",
+                    "video_no_stream",
+                    "video_unreadable",
                     "interrupted",
                     "unexpected_error",
                     null
@@ -8769,6 +8773,10 @@
                     "image_too_small",
                     "image_too_many_pixels",
                     "image_unreadable",
+                    "video_too_long",
+                    "video_too_large",
+                    "video_no_stream",
+                    "video_unreadable",
                     "interrupted",
                     "unexpected_error",
                     null
@@ -9106,6 +9114,10 @@
                   "image_too_small",
                   "image_too_many_pixels",
                   "image_unreadable",
+                  "video_too_long",
+                  "video_too_large",
+                  "video_no_stream",
+                  "video_unreadable",
                   "interrupted",
                   "unexpected_error",
                   null
@@ -9407,6 +9419,10 @@
               "image_too_small",
               "image_too_many_pixels",
               "image_unreadable",
+              "video_too_long",
+              "video_too_large",
+              "video_no_stream",
+              "video_unreadable",
               "interrupted",
               "unexpected_error",
               null
