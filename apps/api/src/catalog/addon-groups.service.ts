@@ -19,7 +19,7 @@ import {
 import { SqlState, onSqlState } from "../db/sql-state";
 import { ProblemException } from "../http/problem";
 import { reorder, requireFound } from "./edits";
-import { loadProduct, lockProductForEdit } from "./product.repository";
+import { loadProduct, lockAccessories, lockProductForEdit } from "./product.repository";
 import { assertPublishable, mustStayPublishable } from "./publishing";
 import { StorefrontCache } from "./storefront-revalidator";
 import { addTags, productTags } from "./storefront-tags";
@@ -219,12 +219,18 @@ async function replaceChoices(
  * Which of the variants can be offered: live ones of accessories that are not archived. A draft
  * accessory is fine; customers see the choice once it is published.
  *
- * The accessories stay locked against changes until the transaction ends. Otherwise a change of an
- * accessory that runs at the same time would not see the new choice, and would not refresh the page
- * of this product (`productTags`).
+ * The accessories are locked first and read in a second statement, which sees what a change that held
+ * the lock has committed.
  */
 async function lockAccessoryVariants(tx: Transaction, ids: string[]): Promise<string[]> {
   if (ids.length === 0) return [];
+  await lockAccessories(
+    tx,
+    tx
+      .select({ id: productVariants.productId })
+      .from(productVariants)
+      .where(inArray(productVariants.id, ids)),
+  );
   const rows = await tx
     .select({ id: productVariants.id })
     .from(productVariants)
@@ -236,9 +242,7 @@ async function lockAccessoryVariants(tx: Transaction, ids: string[]): Promise<st
         eq(products.kind, "accessory"),
         ne(products.status, "archived"),
       ),
-    )
-    .orderBy(products.id)
-    .for("share", { of: products });
+    );
   return rows.map(({ id }) => id);
 }
 

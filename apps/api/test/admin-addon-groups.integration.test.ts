@@ -1,8 +1,9 @@
 // Accessories, add-on groups and stories in the admin API (#70, ADR-0017) against a real PostgreSQL.
 import type { AdminProduct, AdminProductListResponse } from "@knopagift/contracts";
-import { eq } from "drizzle-orm";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { products } from "../src/db/schema";
+import { eq, sql } from "drizzle-orm";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import type { Transaction } from "../src/db/database.tokens";
+import { products, productVariants } from "../src/db/schema";
 import { CatalogApi, UNKNOWN_ID, uniqueName, variantId, variantPath } from "./support/catalog-api";
 
 const PRICE = { amount: 100, currency: "PLN" };
@@ -491,22 +492,83 @@ describe("cache tags", () => {
     expect(tags).toContain(`product:${product.id}`);
   });
 
-  it("are not lost when an accessory changes while a product starts to offer it", async () => {
-    const bed = await accessory();
-    const product = await api.published();
-    let answered = false;
-    let adding: Promise<unknown> = Promise.resolve();
+  it("follow an accessory on and off the storefront", async () => {
+    const bed = await accessoryDraft();
+    const glasses = await accessory();
+    const product = await api.act(
+      await addGroup(await api.completeDraft(), [variantId(bed), variantId(glasses)]),
+      "publish",
+    );
+    const tags = [`product:${product.id}`];
+    let current = bed;
+    for (const action of ["publish", "hide"] as const) {
+      const change = async () => {
+        current = await api.act(current, action);
+      };
+      expect(await api.tagsOf(change)).toEqual(tags);
+    }
+  });
+});
+
+describe("a change of an accessory at the same time", () => {
+  /** Runs `request` while `change` holds the accessory; it must wait for that change to commit. */
+  async function during<T>(
+    accessoryId: string,
+    change: (tx: Transaction) => Promise<unknown>,
+    request: () => Promise<T>,
+  ): Promise<T> {
+    let running: Promise<T> | undefined;
     await api.db.transaction(async (tx) => {
-      // What every change of the accessory does first (`lockProduct`).
-      await tx.select().from(products).where(eq(products.id, bed.id)).for("update");
-      adding = addGroup(product, [variantId(bed)]).then(() => {
-        answered = true;
-      });
-      await new Promise((resolve) => setTimeout(resolve, 300));
-      expect(answered).toBe(false);
+      // What every change of an accessory does first (`lockProduct`).
+      await tx.select().from(products).where(eq(products.id, accessoryId)).for("update");
+      await change(tx);
+      running = request();
+      running.catch(() => undefined); // Awaited below, after the commit.
+      await vi.waitFor(
+        async () => {
+          const waiting = sql`datname = current_database() AND wait_event_type = 'Lock'`;
+          expect(await api.db.$count(sql`pg_stat_activity`, waiting)).toBe(1);
+        },
+        { timeout: 5_000 },
+      );
     });
-    await adding;
-    expect(answered).toBe(true);
+    if (!running) throw new Error("The request did not start");
+    return running;
+  }
+
+  it("is seen by a new choice: an archived variant is refused", async () => {
+    const bed = await accessory({ variants: [{ price: PRICE }, { price: PRICE }] });
+    const product = await addGroup(await api.completeDraft(), []);
+    await during(
+      bed.id,
+      (tx) =>
+        tx
+          .update(productVariants)
+          .set({ archivedAt: new Date() })
+          .where(eq(productVariants.id, variantId(bed))),
+      () =>
+        api.refuse("patch", groupPath(product), 422, "addon_choice_not_accessory", {
+          version: product.version,
+          variantIds: [variantId(bed)],
+        }),
+    );
+  });
+
+  it("is seen by publishing: an archived accessory is no live choice", async () => {
+    const bed = await accessory();
+    const draft = await addGroup(await api.completeDraft(), [variantId(bed)]);
+    await during(
+      bed.id,
+      (tx) =>
+        tx
+          .update(products)
+          .set({ status: "archived", archivedAt: new Date() })
+          .where(eq(products.id, bed.id)),
+      () =>
+        api.refuse("post", `/products/${draft.id}/publish`, 422, "product_not_publishable", {
+          version: draft.version,
+        }),
+    );
   });
 });
 

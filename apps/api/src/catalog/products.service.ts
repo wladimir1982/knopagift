@@ -23,6 +23,7 @@ import {
   insertVariant,
   loadProduct,
   loadProductListItems,
+  lockOfferedAccessories,
   lockProduct,
   lockProductForEdit,
   variantInUse,
@@ -181,6 +182,7 @@ export class ProductsService {
       }
       addTags(tags, await productTags(tx, id));
 
+      if (action === "publish") await lockOfferedAccessories(tx, id);
       const status = statusAfter(action, await loadProduct(tx, id));
       await tx
         .update(products)

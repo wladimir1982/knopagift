@@ -10,11 +10,11 @@ import {
   type ProductVariantInput,
 } from "@knopagift/contracts";
 import { HttpStatus } from "@nestjs/common";
-import { and, eq } from "drizzle-orm";
+import { and, eq, inArray, type SQLWrapper } from "drizzle-orm";
 import type { Database, Transaction } from "../db/database.tokens";
 import {
-  type productAddonChoices,
-  type productAddonGroups,
+  productAddonChoices,
+  productAddonGroups,
   productTranslations,
   productVariants,
   productVariantTranslations,
@@ -88,6 +88,34 @@ export async function lockProductForEdit(
   const product = requireVersion(await lockProduct(tx, id), version);
   assertNotArchived(product);
   return product;
+}
+
+/**
+ * Locks accessories against changes until the transaction ends, for a product that starts to show
+ * them: a new choice, or publishing. Otherwise a change of an accessory that runs at the same time
+ * would not find this product, and would not refresh its page (`productTags`). Lock the product
+ * first; a change of an accessory never locks the products that offer it, so there is no deadlock.
+ */
+export async function lockAccessories(tx: Transaction, ids: SQLWrapper): Promise<void> {
+  await tx
+    .select({ id: products.id })
+    .from(products)
+    .where(and(inArray(products.id, ids), eq(products.kind, "accessory")))
+    .orderBy(products.id)
+    .for("share");
+}
+
+/** Locks the accessories the product offers (`lockAccessories`). */
+export async function lockOfferedAccessories(tx: Transaction, productId: string): Promise<void> {
+  await lockAccessories(
+    tx,
+    tx
+      .select({ id: productVariants.productId })
+      .from(productAddonGroups)
+      .innerJoin(productAddonChoices, eq(productAddonChoices.groupId, productAddonGroups.id))
+      .innerJoin(productVariants, eq(productVariants.id, productAddonChoices.variantId))
+      .where(eq(productAddonGroups.productId, productId)),
+  );
 }
 
 export function assertNotArchived(product: Pick<ProductRow, "status">): void {

@@ -75,8 +75,8 @@ export class ProductVariantsService {
 
   /**
    * Deletes a variant without stock movements and archives one that has them, after writing off its
-   * units left (#59). A variant offered as an add-on choice is archived too, which hides the choice,
-   * but never deleted: remove the choice first (#70). Deleting is irreversible, so it needs a recent passkey confirmation (ADR-0006).
+   * units left (#59). Archiving hides the add-on choices that use the variant; one without movements
+   * is not deleted while a product offers it (#70). Deleting is irreversible, so it needs a recent passkey confirmation (ADR-0006).
    */
   async remove(
     session: AdminSession,
