@@ -8,6 +8,9 @@ import {
   categories,
   categoryTranslations,
   collections,
+  productAddonChoices,
+  productAddonGroups,
+  productAddonGroupTranslations,
   productCollections,
   products,
   productTranslations,
@@ -33,6 +36,18 @@ async function countRows(table: string, column: string, id: string): Promise<num
     [id],
   );
   return Number(result.rows[0]?.count);
+}
+
+async function createAddonGroup(
+  productId: string,
+  values: Partial<typeof productAddonGroups.$inferInsert> = {},
+): Promise<string> {
+  const [group] = await db
+    .insert(productAddonGroups)
+    .values({ productId, ...values })
+    .returning({ id: productAddonGroups.id });
+  if (!group) throw new Error("No add-on group was created");
+  return group.id;
 }
 
 describe("catalog schema (integration)", () => {
@@ -143,6 +158,18 @@ describe("catalog schema (integration)", () => {
       await createProduct(db, { status: "published", categoryId });
     });
 
+    it("is a product unless it is created as an accessory", async () => {
+      const { productId } = await createProduct(db);
+      const [product] = await db.select().from(products).where(eq(products.id, productId));
+      expect(product?.kind).toBe("product");
+    });
+
+    it("needs no category as an accessory, also when published or hidden", async () => {
+      for (const status of ["published", "hidden"] as const) {
+        await createProduct(db, { kind: "accessory", status });
+      }
+    });
+
     it("archives a draft without a category that has stock movements", async () => {
       const { productId } = await createProduct(db, { status: "draft", stock: 2 });
       // It cannot be deleted (its variant has movements), so archiving is the way out.
@@ -233,6 +260,19 @@ describe("catalog schema (integration)", () => {
       );
     });
 
+    it("reject an empty story; NULL means no story", async () => {
+      const { productId } = await createProduct(db);
+      const translation = { productId, name: "Test product S", slug: "test-product-s" };
+      await db.insert(productTranslations).values({ ...translation, locale: "pl", story: null });
+      await db
+        .insert(productTranslations)
+        .values({ ...translation, locale: "en", story: "Test story" });
+      await expectDatabaseError(
+        db.insert(productTranslations).values({ ...translation, locale: "uk", story: "" }),
+        { code: SqlState.checkViolation, constraint: "product_translations_story_not_empty" },
+      );
+    });
+
     it("accept only Latin slugs, in every locale", async () => {
       const categoryId = await createCategory(db);
       for (const slug of ["", "ляльки", "Dolls", "two--hyphens", "-dolls", "dolls-"]) {
@@ -243,6 +283,91 @@ describe("catalog schema (integration)", () => {
           { code: SqlState.checkViolation, constraint: "category_translations_slug_format" },
         );
       }
+    });
+  });
+
+  describe("add-on groups", () => {
+    it("allow one choice and one item by default, nothing required", async () => {
+      const { productId } = await createProduct(db);
+      const groupId = await createAddonGroup(productId);
+      const [group] = await db
+        .select()
+        .from(productAddonGroups)
+        .where(eq(productAddonGroups.id, groupId));
+      expect(group).toMatchObject({ position: 0, maxChoices: 1, maxQuantity: 1, required: false });
+    });
+
+    it("reject a limit below one and a negative position", async () => {
+      const { productId } = await createProduct(db);
+      const cases = [
+        [{ maxChoices: 0 }, "product_addon_groups_max_choices_positive"],
+        [{ maxQuantity: 0 }, "product_addon_groups_max_quantity_positive"],
+        [{ position: -1 }, "product_addon_groups_position_not_negative"],
+      ] as const;
+      for (const [values, constraint] of cases) {
+        await expectDatabaseError(createAddonGroup(productId, values), {
+          code: SqlState.checkViolation,
+          constraint,
+        });
+      }
+    });
+
+    it("have one non-empty label per locale", async () => {
+      const { productId } = await createProduct(db);
+      const groupId = await createAddonGroup(productId);
+      await db
+        .insert(productAddonGroupTranslations)
+        .values({ groupId, locale: "pl", label: "Test group A" });
+      await expectDatabaseError(
+        db
+          .insert(productAddonGroupTranslations)
+          .values({ groupId, locale: "pl", label: "Test group B" }),
+        { code: SqlState.uniqueViolation, constraint: "product_addon_group_translations_pkey" },
+      );
+      await expectDatabaseError(
+        db.insert(productAddonGroupTranslations).values({ groupId, locale: "en", label: "" }),
+        {
+          code: SqlState.checkViolation,
+          constraint: "product_addon_group_translations_label_not_empty",
+        },
+      );
+    });
+
+    it("offer an accessory variant once per group, in any number of groups", async () => {
+      const { productId } = await createProduct(db);
+      const accessory = await createProduct(db, { kind: "accessory" });
+      const first = await createAddonGroup(productId);
+      const second = await createAddonGroup(productId, { position: 1 });
+      await db
+        .insert(productAddonChoices)
+        .values({ groupId: first, variantId: accessory.variantId });
+      await db
+        .insert(productAddonChoices)
+        .values({ groupId: second, variantId: accessory.variantId });
+      await expectDatabaseError(
+        db
+          .insert(productAddonChoices)
+          .values({ groupId: first, variantId: accessory.variantId, position: 1 }),
+        {
+          code: SqlState.uniqueViolation,
+          constraint: "product_addon_choices_group_id_variant_id_unique",
+        },
+      );
+    });
+
+    it("reject a negative choice position", async () => {
+      const { productId } = await createProduct(db);
+      const accessory = await createProduct(db, { kind: "accessory" });
+      const groupId = await createAddonGroup(productId);
+      await expectDatabaseError(
+        db
+          .insert(productAddonChoices)
+          .values({ groupId, variantId: accessory.variantId, position: -1 }),
+        {
+          code: SqlState.checkViolation,
+          constraint: "product_addon_choices_position_not_negative",
+        },
+      );
     });
   });
 
@@ -272,6 +397,43 @@ describe("catalog schema (integration)", () => {
       expect(await countRows("product_variant_translations", "variant_id", variantId)).toBe(0);
       expect(await countRows("product_collections", "product_id", productId)).toBe(0);
       expect(await countRows("collections", "id", collection.id)).toBe(1);
+    });
+
+    it("deletes a draft's add-on groups, not the accessories they offer", async () => {
+      const { productId } = await createProduct(db);
+      const accessory = await createProduct(db, { kind: "accessory" });
+      const groupId = await createAddonGroup(productId);
+      await db
+        .insert(productAddonGroupTranslations)
+        .values({ groupId, locale: "pl", label: "Test group D" });
+      await db.insert(productAddonChoices).values({ groupId, variantId: accessory.variantId });
+
+      await db.delete(products).where(eq(products.id, productId));
+
+      expect(await countRows("product_addon_groups", "id", groupId)).toBe(0);
+      expect(await countRows("product_addon_group_translations", "group_id", groupId)).toBe(0);
+      expect(await countRows("product_addon_choices", "group_id", groupId)).toBe(0);
+      expect(await countRows("product_variants", "id", accessory.variantId)).toBe(1);
+    });
+
+    it("keeps an accessory whose variant is offered", async () => {
+      const { productId } = await createProduct(db);
+      const accessory = await createProduct(db, { kind: "accessory" });
+      const groupId = await createAddonGroup(productId);
+      await db.insert(productAddonChoices).values({ groupId, variantId: accessory.variantId });
+
+      await expectDatabaseError(
+        db.delete(productVariants).where(eq(productVariants.id, accessory.variantId)),
+        {
+          code: SqlState.restrictViolation,
+          constraint: "product_addon_choices_variant_id_product_variants_id_fkey",
+        },
+      );
+      await expectDatabaseError(db.delete(products).where(eq(products.id, accessory.productId)), {
+        code: SqlState.restrictViolation,
+        constraint: "product_addon_choices_variant_id_product_variants_id_fkey",
+      });
+      expect(await countRows("products", "id", accessory.productId)).toBe(1);
     });
 
     it("keeps a product whose variant has stock movements", async () => {
