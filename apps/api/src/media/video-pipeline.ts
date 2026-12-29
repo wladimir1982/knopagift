@@ -191,6 +191,8 @@ export async function writePoster(
   output: string,
   signal: AbortSignal,
 ): Promise<void> {
+  // Browsers read colours that are not declared as BT.709; ffmpeg would not.
+  const matrix = info.matrix === undefined ? "bt709" : "auto";
   const at = Math.min(POSTER_AT_SECONDS, (info.seconds ?? 0) / 2);
   await run(
     settings.ffmpegPath,
@@ -198,8 +200,7 @@ export async function writePoster(
       ...FFMPEG_QUIET,
       ...input(video),
       // The last frame up to that time, so that a video of a single frame has a poster too.
-      // Browsers read colours that are not declared as BT.709.
-      ...["-vf", `trim=end=${at + 0.001},reverse,scale=in_color_matrix=${info.matrix ?? "bt709"}`],
+      ...["-vf", `trim=end=${at + 0.001},reverse,scale=in_color_matrix=${matrix}`],
       ...["-frames:v", "1", "-pix_fmt", "rgb24", "-c:v", "png", "-f", "image2", output],
     ],
     signal,

@@ -165,6 +165,15 @@ it("reads a WebM that does not say how long it is", async () => {
   expect(result.seconds).toBeCloseTo(1, 1);
 });
 
+it.each(["bt470bg", "smpte170m", "bt2020nc"])("keeps the colours of %s", async (matrix) => {
+  const name = `${matrix}.mp4`;
+  const picture = `color=c=0xc81e1e:s=320x240:d=0.2,scale=out_color_matrix=${matrix === "bt2020nc" ? "bt2020" : "bt601"},format=yuv420p,setparams=colorspace=${matrix}`;
+  await ffmpeg("-f", "lavfi", "-i", picture, ...HEVC, "-colorspace", matrix, file(name));
+  const { info, poster } = await convert(name);
+  expect(info.matrix).toBe(matrix);
+  expectNear(await pixelAt(poster, 0.5, 0.5), RED);
+});
+
 it("has a poster for a video of one frame", async () => {
   await writeVideo(file("frame.mp4"), { rate: 1, seconds: 1, sound: false });
   const { poster } = await convert("frame.mp4");
