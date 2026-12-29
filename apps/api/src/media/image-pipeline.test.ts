@@ -136,11 +136,25 @@ describe("the image pipeline", () => {
   });
 
   it("reads grey and 16-bit pictures", async () => {
-    const grey = await redOverBlue(1200, 1200).greyscale().png().toBuffer();
+    // In two steps: sharp would turn grey first and draw the red half after that.
+    const colour = await redOverBlue(1200, 1200).png().toBuffer();
+    const grey = await sharp(colour).removeAlpha().toColourspace("b-w").png().toBuffer();
+    expect(await sharp(grey).metadata()).toMatchObject({ space: "b-w", channels: 1 });
     const deep = await redOverBlue(1200, 1200).toColourspace("rgb16").png().toBuffer();
-    for (const source of [grey, deep]) {
+    expect(await sharp(deep).metadata()).toMatchObject({ depth: "ushort" });
+    for (const [source, top] of [
+      [grey, undefined],
+      [deep, RED],
+    ] as const) {
       const { files, image } = await render(source, smallest);
       expect(files).toHaveLength(3);
+      for (const { output, data } of files) {
+        if (output.kind === "og") continue;
+        const pixel = await pixelAt(data, 0.5, 0.2);
+        if (top) expectColor(pixel, top);
+        else
+          expect(Math.max(...pixel.slice(0, 3)) - Math.min(...pixel.slice(0, 3))).toBeLessThan(4);
+      }
       expect((await image.placeholder()).dominantColor).toMatch(/^#[0-9a-f]{6}$/);
     }
   });
@@ -172,6 +186,11 @@ describe("the planned files", () => {
       expect(outputs.filter((o) => o.format === format).map((o) => o.width)).toEqual(expected);
     }
     expect(outputs).toHaveLength(expected.length * 2);
+  });
+
+  it("leave out sizes too tall for the encoders", () => {
+    const outputs = photoOutputs({ width: 1200, height: 21_000 }, { og: false });
+    expect(outputs.at(-1)).toMatchObject({ width: 640, height: 11_200 });
   });
 
   it("of a 360° frame are six at most", () => {

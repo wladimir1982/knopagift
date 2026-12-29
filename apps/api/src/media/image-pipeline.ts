@@ -31,6 +31,9 @@ const ENCODING = {
   jpeg: { quality: 85, progressive: true },
 } as const;
 
+/** The highest picture WebP and AVIF encoders take. */
+const MAX_ENCODED_HEIGHT = 16_383;
+
 /** ThumbHash takes at most 100 × 100 pixels. */
 const THUMB_SIDE = 100;
 
@@ -100,18 +103,22 @@ export function frameOutputs(size: Size): ImageOutput[] {
 }
 
 function responsiveOutputs(size: Size, widths: readonly number[]): ImageOutput[] {
-  return widths
-    .filter((width) => width <= size.width)
-    .flatMap((width) => {
-      const height = Math.max(1, Math.round((size.height * width) / size.width));
-      return (["avif", "webp"] as const).map((format) => ({
-        kind: "image" as const,
-        format,
-        suffix: `${width}.${format}`,
-        width,
-        height,
-      }));
-    });
+  return (
+    widths
+      .filter((width) => width <= size.width)
+      .flatMap((width) => {
+        const height = Math.max(1, Math.round((size.height * width) / size.width));
+        return (["avif", "webp"] as const).map((format) => ({
+          kind: "image" as const,
+          format,
+          suffix: `${width}.${format}`,
+          width,
+          height,
+        }));
+      })
+      // Only an extremely tall picture, such as a long screenshot, loses its large widths.
+      .filter(({ height }) => height <= MAX_ENCODED_HEIGHT)
+  );
 }
 
 /** Changes with the photo, with how it is processed and with `context`. */
@@ -127,7 +134,7 @@ export function contentHash(source: Buffer, context: unknown): string {
 export class ProcessedImage {
   private constructor(private readonly pixels: Sharp) {}
 
-  /** Decodes a photo that measureImage() accepted, cropped around its centre to `size`. */
+  /** Decodes a photo that measureImage() accepted, scaled down to cover `size`, then cropped to it. */
   static async decode(source: Buffer, size: Size): Promise<ProcessedImage> {
     const { data, info } = await readable(() =>
       // "error": a phone photo with a harmless warning is fine, an incomplete file is not.
@@ -202,6 +209,8 @@ async function readable<T>(read: () => Promise<T>): Promise<T> {
     return await read();
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
+    // Not the photo's fault: the job is retried.
+    if (/memory|allocat/i.test(message)) throw error;
     throw imageFailure("image_unreadable", message, error);
   }
 }

@@ -62,9 +62,9 @@ function run(mediaId: string, signal = new AbortController().signal): Promise<vo
 /** An item as finalize leaves it: its files are in the private bucket, its job is queued. */
 async function uploaded(
   files: readonly Buffer[],
-  options: { type?: MediaType; provenance?: MediaProvenance; deleted?: boolean } = {},
+  options: { type?: MediaType; provenance?: MediaProvenance } = {},
 ): Promise<string> {
-  const { type = "image", provenance = "photo", deleted = false } = options;
+  const { type = "image", provenance = "photo" } = options;
   const [media] = await db
     .insert(productMedia)
     .values({
@@ -72,7 +72,6 @@ async function uploaded(
       type,
       provenance,
       status: "processing",
-      deletedAt: deleted ? sql`now()` : null,
     })
     .returning();
   if (!media) throw new Error("No media was created");
@@ -94,6 +93,14 @@ async function uploaded(
 const load = (id: string) => loadOneAdminMedia(db, storage, id);
 const fileRows = (id: string) =>
   db.select().from(productMediaFiles).where(eq(productMediaFiles.mediaId, id));
+
+async function addFile(mediaId: string, key: string): Promise<void> {
+  await storage.put({ bucket: "media", key }, Buffer.from("old"), { contentType: "image/webp" });
+  const size = { width: 320, height: 320 };
+  await db
+    .insert(productMediaFiles)
+    .values({ mediaId, key, kind: "image", format: "webp", ...size });
+}
 
 async function publicObject(key: string) {
   return storage.head({ bucket: "media", key });
@@ -179,27 +186,78 @@ it("continues after a storage error, and shows no files until all exist", async 
 it("deletes files of an earlier version of the settings", async () => {
   const id = await uploaded([photo]);
   const key = `p/${id}/old-320.webp`;
-  await storage.put({ bucket: "media", key }, Buffer.from("old"), { contentType: "image/webp" });
-  const size = { width: 320, height: 320 };
-  await db
-    .insert(productMediaFiles)
-    .values({ mediaId: id, key, kind: "image", format: "webp", ...size });
+  await addFile(id, key);
   await run(id);
   expect((await fileRows(id)).map((row) => row.key)).not.toContain(key);
   expect(await publicObject(key)).toBeUndefined();
 });
 
+/** Runs `change` during the second upload of the next attempt. */
+function duringUpload(change: () => Promise<unknown>) {
+  const put = storage.put.bind(storage);
+  const spy = vi.spyOn(storage, "put").mockImplementation(async (...args) => {
+    if (spy.mock.calls.length === 2) await change();
+    await put(...args);
+  });
+  return spy;
+}
+
 it("stops when the attempt is aborted", async () => {
   const id = await uploaded([photo]);
-  await expect(run(id, AbortSignal.abort())).rejects.toThrow();
+  const controller = new AbortController();
+  const put = duringUpload(() => Promise.resolve(controller.abort()));
+  await expect(run(id, controller.signal)).rejects.toThrow();
+  expect(put).toHaveBeenCalledTimes(2);
   expect((await load(id)).status).toBe("processing");
 });
 
 it("finishes media deleted in the meantime, so that it can be restored", async () => {
-  const id = await uploaded([photo], { deleted: true });
+  const id = await uploaded([photo]);
+  duringUpload(() =>
+    db
+      .update(productMedia)
+      .set({ deletedAt: sql`now()` })
+      .where(eq(productMedia.id, id)),
+  );
   await run(id);
   expect((await load(id)).status).toBe("ready");
   expect(revalidate).not.toHaveBeenCalled();
+});
+
+it("leaves the files alone when another attempt has finished the item", async () => {
+  const id = await uploaded([photo]);
+  const key = `p/${id}/other-320.webp`;
+  duringUpload(async () => {
+    // Another version of the worker: its keys differ.
+    await db.delete(productMediaFiles).where(eq(productMediaFiles.mediaId, id));
+    await addFile(id, key);
+    await db
+      .update(productMedia)
+      .set({ status: "ready", width: 1200, height: 1300, contentHash: "other" })
+      .where(eq(productMedia.id, id));
+  });
+  await run(id);
+  expect((await fileRows(id)).map((row) => row.key)).toEqual([key]);
+  expect(await publicObject(key)).toBeDefined();
+  const row = await db.query.productMedia.findFirst({ where: { id } });
+  expect(row?.contentHash).toBe("other");
+});
+
+it("adds no files of further frames once the item is purged", async () => {
+  const id = await uploaded(
+    Array.from({ length: 8 }, () => photo),
+    { type: "spin" },
+  );
+  duringUpload(async () => {
+    await db.delete(productMediaFiles).where(eq(productMediaFiles.mediaId, id));
+    await db
+      .update(productMedia)
+      .set({ deletedAt: sql`now()`, purgedAt: sql`now()` })
+      .where(eq(productMedia.id, id));
+  });
+  await run(id);
+  expect(await fileRows(id)).toEqual([]);
+  expect((await load(id)).status).toBe("processing");
 });
 
 it("stays ready when the storefront cannot be told", async () => {
@@ -209,7 +267,7 @@ it("stays ready when the storefront cannot be told", async () => {
   expect((await load(id)).status).toBe("ready");
 });
 
-it("refuses a set with one bad frame before any file is public", async () => {
+it("refuses a set with one unreadable frame before any file is public", async () => {
   const frames = [...Array.from({ length: 7 }, () => photo), Buffer.from("not a photo")];
   const id = await uploaded(frames, { type: "spin" });
   await expect(run(id)).rejects.toMatchObject({ code: "image_unreadable" });

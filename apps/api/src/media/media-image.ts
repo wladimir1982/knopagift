@@ -8,7 +8,7 @@ import {
   type StorefrontRevalidator,
 } from "../catalog/storefront-revalidator";
 import { productTags } from "../catalog/storefront-tags";
-import { DATABASE, type Database } from "../db/database.tokens";
+import { DATABASE, type Database, type Transaction } from "../db/database.tokens";
 import { productMedia, productMediaFiles } from "../db/schema";
 import type { JobContext, JobFailure, JobHandler } from "../jobs/job-handler";
 import { MEDIA_STORAGE, type MediaStorage } from "../media-storage/media-storage";
@@ -25,7 +25,7 @@ import {
 } from "./image-pipeline";
 import { markMediaFailed } from "./media-failure";
 import { mediaImageJob, type MediaJobData } from "./media-jobs";
-import type { SourceRow } from "./media.repository";
+import type { MediaRow, SourceRow } from "./media.repository";
 
 /** The keys contain a content hash, so a file never changes. */
 const PUBLIC_CACHE_CONTROL = "public, max-age=31536000, immutable";
@@ -35,6 +35,9 @@ interface PublishedImage {
   keys: string[];
   placeholder: Placeholder;
 }
+
+/** Another attempt has finished the item, or it was purged: there is nothing left to do. */
+class SupersededError extends Error {}
 
 /** What product_media gets when the item becomes ready. */
 interface Result extends Size, Placeholder {
@@ -58,6 +61,19 @@ export class MediaImageHandler implements JobHandler<MediaJobData> {
   ) {}
 
   async run({ mediaId }: MediaJobData, { signal }: JobContext): Promise<void> {
+    try {
+      await this.process(mediaId, signal);
+    } catch (error) {
+      if (!(error instanceof SupersededError)) throw error;
+      this.logger.warn(error.message);
+    }
+  }
+
+  async onPermanentFailure({ mediaId }: MediaJobData, failure: JobFailure): Promise<void> {
+    await markMediaFailed(this.db, mediaId, failure);
+  }
+
+  private async process(mediaId: string, signal: AbortSignal): Promise<void> {
     const startedAt = performance.now();
     const media = await this.db.query.productMedia.findFirst({
       where: { id: mediaId, status: "processing", purgedAt: { isNull: true } },
@@ -78,14 +94,9 @@ export class MediaImageHandler implements JobHandler<MediaJobData> {
       result = await this.processPhoto(master, og, keys, signal);
     }
     signal.throwIfAborted();
-    await this.deleteOtherFiles(mediaId, keys);
-    await this.markReady(mediaId, result);
+    await this.finish(mediaId, keys, result);
     const seconds = ((performance.now() - startedAt) / 1000).toFixed(1);
     this.logger.log(`Processed ${media.type} ${mediaId}: ${keys.length} files in ${seconds} s`);
-  }
-
-  async onPermanentFailure({ mediaId }: MediaJobData, failure: JobFailure): Promise<void> {
-    await markMediaFailed(this.db, mediaId, failure);
   }
 
   private async processPhoto(
@@ -107,8 +118,9 @@ export class MediaImageHandler implements JobHandler<MediaJobData> {
     keys: string[],
     signal: AbortSignal,
   ): Promise<Result> {
-    // All frames are measured first: their common size is needed, and a set with a bad frame is
-    // refused before anything is public. Read twice instead of kept: 72 frames do not fit in memory.
+    // All frames are measured first: their common size is needed, and a set with a frame
+    // that is too small is refused before anything is public. (An incomplete file has a good header
+    // and fails later.) Read twice instead of kept: 72 frames do not fit in memory.
     const sizes: Size[] = [];
     for (const frame of frames) {
       signal.throwIfAborted();
@@ -153,20 +165,22 @@ export class MediaImageHandler implements JobHandler<MediaJobData> {
       output,
       key: `p/${mediaId}/${hash}-${output.suffix}`,
     }));
-    await this.db
-      .insert(productMediaFiles)
-      .values(
-        files.map(({ key, output: { kind, format, width, height } }) => ({
-          key,
-          mediaId,
-          frameId: role === "frame" ? row.id : null,
-          kind,
-          format,
-          width,
-          height,
-        })),
-      )
-      .onConflictDoNothing();
+    await this.whileProcessing(mediaId, (tx) =>
+      tx
+        .insert(productMediaFiles)
+        .values(
+          files.map(({ key, output: { kind, format, width, height } }) => ({
+            key,
+            mediaId,
+            frameId: role === "frame" ? row.id : null,
+            kind,
+            format,
+            width,
+            height,
+          })),
+        )
+        .onConflictDoNothing(),
+    );
     for (const { key, output } of files) {
       signal.throwIfAborted();
       await this.storage.put({ bucket: "media", key }, await image.encode(output), {
@@ -177,36 +191,26 @@ export class MediaImageHandler implements JobHandler<MediaJobData> {
     return { hash, keys: files.map(({ key }) => key), placeholder };
   }
 
-  /** Files of an attempt that ran before a deploy changed the settings: their keys differ. */
-  private async deleteOtherFiles(mediaId: string, keys: readonly string[]): Promise<void> {
-    const others = and(
-      eq(productMediaFiles.mediaId, mediaId),
-      notInArray(productMediaFiles.key, [...keys]),
-    );
-    const rows = await this.db
-      .select({ key: productMediaFiles.key })
-      .from(productMediaFiles)
-      .where(others);
-    for (const { key } of rows) await this.storage.delete({ bucket: "media", key });
-    if (rows.length > 0) await this.db.delete(productMediaFiles).where(others);
-  }
-
-  private async markReady(mediaId: string, result: Result): Promise<void> {
-    const tags = await this.db.transaction(async (tx) => {
-      // Deleted media becomes ready too: it can still be restored.
-      const [media] = await tx
+  /** Deletes files the result does not have and makes the item ready, unless another attempt has. */
+  private async finish(mediaId: string, keys: readonly string[], result: Result): Promise<void> {
+    const tags = await this.whileProcessing(mediaId, async (tx, { productId, deletedAt }) => {
+      // Left by an attempt that ran before a deploy changed the settings: their keys differ.
+      const others = and(
+        eq(productMediaFiles.mediaId, mediaId),
+        notInArray(productMediaFiles.key, [...keys]),
+      );
+      const rows = await tx
+        .select({ key: productMediaFiles.key })
+        .from(productMediaFiles)
+        .where(others);
+      for (const { key } of rows) await this.storage.delete({ bucket: "media", key });
+      await tx.delete(productMediaFiles).where(others);
+      await tx
         .update(productMedia)
         .set({ status: "ready", ...result })
-        .where(
-          and(
-            eq(productMedia.id, mediaId),
-            eq(productMedia.status, "processing"),
-            isNull(productMedia.purgedAt),
-          ),
-        )
-        .returning({ productId: productMedia.productId, deletedAt: productMedia.deletedAt });
-      if (!media?.productId || media.deletedAt) return [];
-      return productTags(tx, media.productId);
+        .where(eq(productMedia.id, mediaId));
+      // Deleted media becomes ready too: it can still be restored.
+      return productId && !deletedAt ? productTags(tx, productId) : [];
     });
     if (tags.length === 0) return;
     try {
@@ -215,6 +219,31 @@ export class MediaImageHandler implements JobHandler<MediaJobData> {
       // The media is ready, so another attempt would do nothing. Cached pages expire on their own.
       this.logger.error(`Storefront revalidation failed for media ${mediaId}: ${String(error)}`);
     }
+  }
+
+  /**
+   * Changes the item's files under its lock. An attempt that stalled may go on after another one has
+   * finished the item, or after it was purged; it must not touch the files then.
+   */
+  private whileProcessing<T>(
+    mediaId: string,
+    change: (tx: Transaction, media: MediaRow) => Promise<T>,
+  ): Promise<T> {
+    return this.db.transaction(async (tx) => {
+      const [media] = await tx
+        .select()
+        .from(productMedia)
+        .where(
+          and(
+            eq(productMedia.id, mediaId),
+            eq(productMedia.status, "processing"),
+            isNull(productMedia.purgedAt),
+          ),
+        )
+        .for("update");
+      if (!media) throw new SupersededError(`Media ${mediaId} is not being processed any more`);
+      return change(tx, media);
+    });
   }
 
   private async read({ id, key }: SourceRow): Promise<Buffer> {

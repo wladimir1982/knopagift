@@ -26,16 +26,16 @@ The unedited photo of an `edited` image goes the same way through `POST /v1/admi
 
 `media-image.ts` runs the job, `image-pipeline.ts` makes the files with [sharp](https://sharp.pixelplumbing.com/). A source is decoded once, to upright sRGB pixels, and every file is made from them; pixels carry no metadata, so none can get through.
 
-| Item                | Public files                                                                                |
-| ------------------- | ------------------------------------------------------------------------------------------- |
-| Photo               | `IMAGE_WIDTHS` in AVIF and WebP, never wider than the source                                |
-| Photo, not AI       | also the link preview: a 1200 × 630 JPEG with the whole photo on `OG_BACKGROUND`            |
-| Frame of a 360° set | `SPIN_FRAME_WIDTHS` in AVIF and WebP; all frames are cropped to the size that fits them all |
+| Item                | Public files                                                                                           |
+| ------------------- | ------------------------------------------------------------------------------------------------------ |
+| Photo               | `IMAGE_WIDTHS` in AVIF and WebP, never wider than the source                                           |
+| Photo, not AI       | also the link preview: a 1200 × 630 JPEG with the whole photo on `OG_BACKGROUND`                       |
+| Frame of a 360° set | `SPIN_FRAME_WIDTHS` in AVIF and WebP; all frames are scaled and cropped to the size that fits them all |
 
 - Keys are `p/<media id>/<content hash>-960.avif`. The hash also covers the encoding settings, so changing them gives new URLs. It does not process existing media again.
 - The rows in `product_media_files` are written before the files, so whatever an interrupted attempt leaves can be deleted. The API returns files of `ready` media only.
 - `image_too_small`, `image_too_many_pixels` and `image_unreadable` fail at once. Everything else (storage, database, timeouts) is retried.
-- Processor use is about `WORKER_CONCURRENCY` × `WORKER_IMAGE_THREADS` cores. A photo keeps its decoded pixels in memory: about 40 MB for 4096 px, 200 MB at the limit of 50 megapixels.
+- Processor use is about `WORKER_CONCURRENCY` × `WORKER_IMAGE_THREADS` cores. Measured peak of a process working on one photo: about 350 MB for 4096 px, 540 MB for 50 megapixels. Each further job at the same time adds to it.
 
 ## Deleting
 
