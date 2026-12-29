@@ -34,6 +34,7 @@ With `MEDIA_STORAGE=local` the API has two more routes, which stand in for R2. T
 
 - CORS allows the admin origins (`ADMIN_ORIGIN`), like the rule for the R2 bucket below.
 - URLs are signed with `MEDIA_LOCAL_SECRET`. When it is not set, the API generates one at start-up, so URLs issued before a restart stop working.
+- An upload declared as `application/json` does not work locally, because the API parses JSON bodies first. No media type is affected.
 - `apps/api/.media/` is data, not a cache: git ignores it and `pnpm clean` keeps it. To start over, stop the API and delete the folder.
 
 ## R2 settings
@@ -64,4 +65,5 @@ The S3 adapter is tested against a fake HTTP handler only. Once the buckets exis
 - [ ] A browser upload to a presigned URL succeeds. The AWS SDK adds a checksum of the empty body to presigned URLs by default, which has broken uploads to S3-compatible stores; the adapter turns this off with `requestChecksumCalculation: "WHEN_REQUIRED"`. Repeat this check after larger SDK updates.
 - [ ] What happens when the `Content-Type` or the size differs from the declared one. Whatever R2 does, the `head()` check stays.
 - [ ] `put` from a stream, `get`, `head`, `copy` between the buckets and `delete` work with the token.
+- [ ] Both bucket names are right: `get()` of a missing key reports a missing object, not a missing bucket (`head()` cannot tell them apart).
 - [ ] Files in `media-private` cannot be opened without a signature.

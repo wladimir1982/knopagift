@@ -1,16 +1,19 @@
 // Media on the local disk, for development, tests and CI; refused in production (ADR-0011).
-//   <directory>/<bucket>/objects/<key>       the file
-//   <directory>/<bucket>/meta/<key>.json     its content type and cache control
-//   <directory>/tmp/                         files being written
+//   <directory>/<bucket>/keys/<key>.json   type, cache control and the name of the file
+//   <directory>/<bucket>/files/<uuid>      the content; never changed once written
+//   <directory>/tmp/                       descriptions being written
 import { randomUUID } from "node:crypto";
 import { createWriteStream } from "node:fs";
 import { mkdir, open, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
-import { Readable, Transform } from "node:stream";
+import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
+import { setTimeout } from "node:timers/promises";
+import { exactSize } from "./exact-size";
 import {
   MediaObjectNotFoundError,
   type MediaBody,
+  type MediaBucket,
   type MediaObject,
   type MediaObjectInfo,
   type MediaObjectRef,
@@ -34,12 +37,15 @@ export interface LocalMediaStorageOptions {
   secret: string;
 }
 
-export class MediaSizeMismatchError extends Error {
-  override readonly name = "MediaSizeMismatchError";
+/** What keys/<key>.json contains. */
+interface StoredKey extends PutOptions {
+  file: string;
+}
 
-  constructor(expected: number) {
-    super(`The media body is not ${expected} bytes long`);
-  }
+/** An object and where its content is, for sendFile. */
+export interface LocalMediaFile extends MediaObjectInfo {
+  directory: string;
+  file: string;
 }
 
 export class LocalMediaStorage implements MediaStorage {
@@ -78,66 +84,68 @@ export class LocalMediaStorage implements MediaStorage {
     );
   }
 
-  /** An object appears complete or not at all: it is written elsewhere, then renamed. */
+  /**
+   * The rename of the description is the single step that creates or replaces an object, so readers
+   * see the old object or the new one, never a mix.
+   */
   async put(ref: MediaObjectRef, body: MediaBody, options: PutOptions): Promise<void> {
-    const objectPath = this.objectPath(ref);
-    const metaPath = this.metaPath(ref);
+    const source = body instanceof Uint8Array ? Readable.from([body]) : body.stream;
+    const file = randomUUID();
+    const path = join(this.filesDirectory(ref.bucket), file);
     const tmpDirectory = join(this.options.directory, "tmp");
-    const tmpObject = join(tmpDirectory, randomUUID());
-    const tmpMeta = `${tmpObject}.json`;
+    const tmpDescription = join(tmpDirectory, `${file}.json`);
     const { contentType, cacheControl } = options;
-    await Promise.all(
-      [tmpDirectory, dirname(objectPath), dirname(metaPath)].map((path) =>
-        mkdir(path, { recursive: true }),
-      ),
-    );
+    let replaced: StoredKey | undefined;
     try {
-      await pipeline(
-        body instanceof Uint8Array ? Readable.from([body]) : body.stream,
-        exactSize(bodySize(body)),
-        createWriteStream(tmpObject, { flags: "wx" }),
-      );
-      await writeFile(tmpMeta, JSON.stringify({ contentType, cacheControl }));
-      // The object last: it exists only once its metadata does.
-      await rename(tmpMeta, metaPath);
-      await rename(tmpObject, objectPath);
-    } finally {
-      await Promise.all([rm(tmpObject, { force: true }), rm(tmpMeta, { force: true })]);
+      const descriptionPath = this.descriptionPath(ref);
+      for (const directory of [tmpDirectory, dirname(path), dirname(descriptionPath)]) {
+        await mkdir(directory, { recursive: true });
+      }
+      await pipeline(source, exactSize(bodySize(body)), createWriteStream(path, { flags: "wx" }));
+      const description: StoredKey = {
+        file,
+        contentType,
+        ...(cacheControl === undefined ? {} : { cacheControl }),
+      };
+      await writeFile(tmpDescription, JSON.stringify(description));
+      replaced = await this.describe(ref);
+      await renameOver(tmpDescription, descriptionPath);
+    } catch (error) {
+      // The pipeline does this itself, but the failure may have come before it.
+      source.destroy();
+      await Promise.all([rm(path, { force: true }), rm(tmpDescription, { force: true })]);
+      throw error;
     }
+    if (replaced) await rm(join(this.filesDirectory(ref.bucket), replaced.file), { force: true });
   }
 
   async get(ref: MediaObjectRef): Promise<MediaObject> {
-    const info = await this.head(ref);
-    if (!info) throw new MediaObjectNotFoundError(ref);
-    const file = await open(this.objectPath(ref)).catch((error: unknown) => {
+    const found = await this.find(ref);
+    if (!found) throw new MediaObjectNotFoundError(ref);
+    const { directory, file, ...info } = found;
+    const handle = await open(join(directory, file)).catch((error: unknown) => {
       throw isMissing(error) ? new MediaObjectNotFoundError(ref, { cause: error }) : error;
     });
-    return { ...info, stream: file.createReadStream() };
+    return { ...info, stream: handle.createReadStream() };
   }
 
   async head(ref: MediaObjectRef): Promise<MediaObjectInfo | undefined> {
-    const objectPath = this.objectPath(ref);
-    try {
-      const file = await stat(objectPath);
-      if (!file.isFile()) return undefined;
-      const meta = JSON.parse(await readFile(this.metaPath(ref), "utf8")) as PutOptions;
-      return { size: file.size, ...meta };
-    } catch (error) {
-      if (isMissing(error)) return undefined;
-      throw error;
-    }
+    const found = await this.find(ref);
+    if (!found) return undefined;
+    const { directory: _directory, file: _file, ...info } = found;
+    return info;
   }
 
   async delete(ref: MediaObjectRef): Promise<void> {
-    const objectPath = this.objectPath(ref);
-    await rm(objectPath, { force: true });
-    await rm(this.metaPath(ref), { force: true });
+    const description = await this.describe(ref);
+    if (!description) return;
+    await rm(this.descriptionPath(ref), { force: true });
+    await rm(join(this.filesDirectory(ref.bucket), description.file), { force: true });
   }
 
   async copy(from: MediaObjectRef, to: MediaObjectRef): Promise<void> {
-    // Before opening the source, which put() would leave open if it refused the target.
-    assertMediaKey(to.key);
     const { stream, size, contentType, cacheControl } = await this.get(from);
+    // put() destroys the stream when it fails.
     await this.put(
       to,
       { stream, size },
@@ -150,39 +158,52 @@ export class LocalMediaStorage implements MediaStorage {
     return new URL(`/v1/${LOCAL_MEDIA_ROUTE}/public/${key}`, this.options.origin).href;
   }
 
-  /** The folder of the public files, for the route that serves them. */
-  get publicDirectory(): string {
-    return this.objectsDirectory("media");
+  /** An object with the location of its content; undefined when there is none. */
+  async find(ref: MediaObjectRef): Promise<LocalMediaFile | undefined> {
+    const description = await this.describe(ref);
+    if (!description) return undefined;
+    const directory = this.filesDirectory(ref.bucket);
+    try {
+      const { size } = await stat(join(directory, description.file));
+      return { ...description, size, directory };
+    } catch (error) {
+      if (isMissing(error)) return undefined;
+      throw error;
+    }
   }
 
-  private objectsDirectory(bucket: string): string {
-    return join(this.options.directory, bucket, "objects");
+  private async describe(ref: MediaObjectRef): Promise<StoredKey | undefined> {
+    const path = this.descriptionPath(ref);
+    try {
+      return JSON.parse(await readFile(path, "utf8")) as StoredKey;
+    } catch (error) {
+      if (isMissing(error)) return undefined;
+      throw error;
+    }
   }
 
-  private objectPath({ bucket, key }: MediaObjectRef): string {
+  private filesDirectory(bucket: MediaBucket): string {
+    return join(this.options.directory, bucket, "files");
+  }
+
+  private descriptionPath({ bucket, key }: MediaObjectRef): string {
     assertMediaKey(key);
-    return join(this.objectsDirectory(bucket), key);
-  }
-
-  private metaPath({ bucket, key }: MediaObjectRef): string {
-    assertMediaKey(key);
-    return join(this.options.directory, bucket, "meta", `${key}.json`);
+    return join(this.options.directory, bucket, "keys", `${key}.json`);
   }
 }
 
-/** Passes the data through and fails unless it is exactly this long. */
-function exactSize(expected: number): Transform {
-  let received = 0;
-  return new Transform({
-    transform(chunk: Buffer, _encoding, callback) {
-      received += chunk.byteLength;
-      if (received > expected) callback(new MediaSizeMismatchError(expected));
-      else callback(null, chunk);
-    },
-    flush(callback) {
-      callback(received === expected ? null : new MediaSizeMismatchError(expected));
-    },
-  });
+/** Windows refuses to replace a file while someone reads it; descriptions are read in an instant. */
+async function renameOver(from: string, to: string): Promise<void> {
+  for (let attempt = 1; ; attempt += 1) {
+    try {
+      await rename(from, to);
+      return;
+    } catch (error) {
+      const code = (error as NodeJS.ErrnoException).code ?? "";
+      if (attempt === 10 || !["EPERM", "EACCES", "EBUSY"].includes(code)) throw error;
+      await setTimeout(20);
+    }
+  }
 }
 
 function isMissing(error: unknown): boolean {

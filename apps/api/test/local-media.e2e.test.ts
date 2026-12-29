@@ -1,11 +1,13 @@
 // The local media adapter through the API (#71): what a browser does with the URLs it is given.
 // No database is needed.
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdtemp, readdir, rm } from "node:fs/promises";
+import { request as httpRequest } from "node:http";
+import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { NestExpressApplication } from "@nestjs/platform-express";
 import request from "supertest";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import {
   MEDIA_STORAGE,
   type MediaObjectRef,
@@ -47,10 +49,14 @@ function pathOf(url: string): string {
   return pathname + search;
 }
 
-async function newUpload(size = DATA.length, contentType = PNG, expiresInSeconds = 900) {
+async function newUpload(size = DATA.length, contentType = PNG) {
   uploads += 1;
   const ref: MediaObjectRef = { bucket: "media-private", key: `incoming/test-${uploads}` };
-  const { url, headers } = await storage.presignPut(ref, { contentType, size, expiresInSeconds });
+  const { url, headers } = await storage.presignPut(ref, {
+    contentType,
+    size,
+    expiresInSeconds: 900,
+  });
   return { ref, headers, path: pathOf(url) };
 }
 
@@ -105,8 +111,9 @@ describe("uploading to a presigned URL", () => {
 
   it("refuses a changed, unsigned or expired URL", async () => {
     const { ref, headers, path } = await newUpload();
-    const expired = await newUpload(DATA.length, PNG, 1);
-    await new Promise((resolve) => setTimeout(resolve, 1100));
+    const clock = vi.spyOn(Date, "now").mockReturnValue(Date.now() - 901_000);
+    const expired = await newUpload();
+    clock.mockRestore();
     for (const wrong of [
       path.replace(ref.key, "incoming/other"),
       path.replace("/media-private/", "/media/"),
@@ -123,6 +130,30 @@ describe("uploading to a presigned URL", () => {
       .set(headers)
       .send(DATA)
       .expect(404);
+    expect(await storage.head(ref)).toBeUndefined();
+  });
+});
+
+describe("a cancelled upload", () => {
+  it("stores nothing", async () => {
+    const { ref, headers, path } = await newUpload(1_000_000);
+    const files = () => readdir(join(directory, ".media", "media-private", "files"));
+    const before = await files();
+    await app.listen(0, "127.0.0.1");
+    const { port } = (server(app) as unknown as { address(): AddressInfo }).address();
+    const upload = httpRequest({
+      host: "127.0.0.1",
+      port,
+      path,
+      method: "PUT",
+      headers: { ...headers, "Content-Length": 1_000_000 },
+    });
+    upload.on("error", () => undefined);
+    upload.write(Buffer.alloc(1000));
+    // The API has started writing the file, then removes it.
+    await vi.waitFor(async () => expect((await files()).length).toBe(before.length + 1));
+    upload.destroy();
+    await vi.waitFor(async () => expect(await files()).toEqual(before));
     expect(await storage.head(ref)).toBeUndefined();
   });
 });
@@ -160,10 +191,10 @@ describe("public files", () => {
       secret.key,
       "missing.png",
       "p/test",
-      "..%2f..%2fmedia-private%2fobjects%2foriginals%2ftest.png",
-      "%2e%2e/%2e%2e/media-private/objects/originals/test.png",
-      "..%5c..%5cmedia-private%5cobjects%5coriginals%5ctest.png",
-      "..%2fmeta%2fp%2ftest%2fa.png.json",
+      "..%2f..%2fmedia-private%2fkeys%2foriginals%2ftest.png",
+      "%2e%2e/%2e%2e/media-private/keys/originals/test.png",
+      "..%5c..%5cmedia-private%5ckeys%5coriginals%5ctest.png",
+      "..%2fkeys%2fp%2ftest%2fa.png.json",
     ]) {
       const response = await request(server(app)).get(`/v1/dev/media/public/${key}`);
       expect(response.status, key).toBe(404);

@@ -1,6 +1,6 @@
 // Media in S3-compatible object storage: Cloudflare R2 in production (ADR-0011). The bucket
 // settings it relies on are in docs/media-storage.md.
-import { Readable } from "node:stream";
+import { Readable, pipeline } from "node:stream";
 import {
   CopyObjectCommand,
   DeleteObjectCommand,
@@ -13,6 +13,7 @@ import {
   type S3ClientConfig,
 } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
+import { exactSize } from "./exact-size";
 import {
   MediaObjectNotFoundError,
   type MediaBody,
@@ -25,7 +26,7 @@ import {
   type PresignedPut,
   type PutOptions,
 } from "./media-storage";
-import { assertMediaKey, assertPresignPutOptions, bodySize } from "./validation";
+import { assertMediaKey, assertPresignPutOptions } from "./validation";
 
 export interface S3MediaStorageOptions {
   /** Such as `https://<account id>.r2.cloudflarestorage.com`. */
@@ -41,13 +42,19 @@ export interface S3MediaStorageOptions {
 /** Signed, so an upload with another type or length does not match the signature. */
 const SIGNED_UPLOAD_HEADERS = new Set(["content-type", "content-length"]);
 
+/**
+ * The SDK waits forever by default. The socket timeout counts inactivity, not the whole transfer,
+ * so it does not limit large videos.
+ */
+const TIMEOUTS = { connectionTimeout: 5_000, socketTimeout: 30_000 };
+
 export class S3MediaStorage implements MediaStorage {
   private readonly client: S3Client;
 
   constructor(
     private readonly options: S3MediaStorageOptions,
     /** Tests answer requests themselves. */
-    requestHandler?: S3ClientConfig["requestHandler"],
+    requestHandler: S3ClientConfig["requestHandler"] = TIMEOUTS,
   ) {
     this.client = new S3Client({
       // R2 has no regions; the SDK needs one for the signature.
@@ -62,7 +69,7 @@ export class S3MediaStorage implements MediaStorage {
       // checksum of an empty body, so a store that verifies it refuses the real upload.
       requestChecksumCalculation: "WHEN_REQUIRED",
       responseChecksumValidation: "WHEN_REQUIRED",
-      ...(requestHandler ? { requestHandler } : {}),
+      requestHandler,
     });
   }
 
@@ -85,27 +92,45 @@ export class S3MediaStorage implements MediaStorage {
   }
 
   async put(ref: MediaObjectRef, body: MediaBody, options: PutOptions): Promise<void> {
-    await this.client.send(
-      new PutObjectCommand({
-        ...this.target(ref),
-        Body: body instanceof Uint8Array ? body : body.stream,
-        ContentLength: bodySize(body),
-        ContentType: options.contentType,
-        CacheControl: options.cacheControl,
-      }),
-    );
+    if (body instanceof Uint8Array) {
+      await this.client.send(this.putCommand(ref, body, body.byteLength, options));
+      return;
+    }
+    // The SDK does not notice when the source fails or ends early: it would wait for the rest of
+    // the declared length. So the request is aborted here, and the caller gets the real reason.
+    const abort = new AbortController();
+    const checked = exactSize(body.size);
+    let bodyError: Error | undefined;
+    pipeline(body.stream, checked, (error) => {
+      if (!error) return;
+      bodyError = error;
+      abort.abort();
+    });
+    try {
+      await this.client.send(this.putCommand(ref, checked, body.size, options), {
+        abortSignal: abort.signal,
+      });
+    } catch (error) {
+      throw bodyError ?? error;
+    } finally {
+      checked.destroy();
+    }
   }
 
   async get(ref: MediaObjectRef): Promise<MediaObject> {
     const target = this.target(ref);
+    let body: unknown;
     try {
       const output = await this.client.send(new GetObjectCommand(target));
+      body = output.Body;
       // Node's HTTP handler always answers with a Readable; the SDK type also covers browsers.
       if (!(output.Body instanceof Readable)) {
         throw new TypeError(`Unexpected body of ${ref.bucket}/${ref.key}`);
       }
       return { ...objectInfo(ref, output), stream: output.Body };
     } catch (error) {
+      // Not handed to the caller: release the connection.
+      if (body instanceof Readable) body.destroy();
       if (error instanceof NoSuchKey) throw new MediaObjectNotFoundError(ref, { cause: error });
       throw error;
     }
@@ -145,6 +170,21 @@ export class S3MediaStorage implements MediaStorage {
   publicUrl(key: string): string {
     assertMediaKey(key);
     return `${this.options.publicUrl}/${key}`;
+  }
+
+  private putCommand(
+    ref: MediaObjectRef,
+    body: Uint8Array | Readable,
+    size: number,
+    options: PutOptions,
+  ): PutObjectCommand {
+    return new PutObjectCommand({
+      ...this.target(ref),
+      Body: body,
+      ContentLength: size,
+      ContentType: options.contentType,
+      CacheControl: options.cacheControl,
+    });
   }
 
   private target({ bucket, key }: MediaObjectRef): { Bucket: string; Key: string } {

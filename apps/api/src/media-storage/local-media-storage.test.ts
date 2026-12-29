@@ -4,7 +4,8 @@ import { join } from "node:path";
 import { Readable } from "node:stream";
 import { buffer } from "node:stream/consumers";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { LocalMediaStorage, MediaSizeMismatchError } from "./local-media-storage";
+import { MediaSizeMismatchError } from "./exact-size";
+import { LocalMediaStorage } from "./local-media-storage";
 import { MediaObjectNotFoundError, type MediaObjectRef } from "./media-storage";
 import type { SignedUpload } from "./upload-signature";
 import { InvalidMediaKeyError } from "./validation";
@@ -29,6 +30,14 @@ afterEach(async () => {
   vi.useRealTimers();
   await rm(directory, { recursive: true, force: true });
 });
+
+/** Content files in the private bucket and anything left in tmp/. */
+async function storedFiles(): Promise<string[]> {
+  return [
+    ...(await readdir(join(directory, "tmp"))),
+    ...(await readdir(join(directory, "media-private", "files"))),
+  ];
+}
 
 describe("objects", () => {
   it("are read back with their type and cache control", async () => {
@@ -59,9 +68,34 @@ describe("objects", () => {
         MediaSizeMismatchError,
       );
       expect(await storage.head(REF)).toBeUndefined();
-      expect(await readdir(join(directory, "tmp"))).toEqual([]);
+      expect(await storedFiles()).toEqual([]);
     },
   );
+
+  it("can be replaced while they are read; the reader keeps the old content", async () => {
+    await storage.put(REF, DATA, PNG);
+    const old = await storage.get(REF);
+    await storage.put(REF, Buffer.from("new"), { contentType: "image/webp" });
+    expect(await storage.head(REF)).toEqual({ size: 3, contentType: "image/webp" });
+    expect(await buffer(old.stream)).toEqual(DATA);
+    expect(await storedFiles()).toHaveLength(1);
+  });
+
+  it("may have a key that continues another one, as in S3", async () => {
+    await storage.put(REF, DATA, PNG);
+    const nested: MediaObjectRef = { ...REF, key: `${REF.key}/frame` };
+    await storage.put(nested, DATA, PNG);
+    expect(await storage.head(REF)).toBeDefined();
+    expect(await storage.head(nested)).toBeDefined();
+  });
+
+  it("release the source stream when it is refused before being read", async () => {
+    const stream = Readable.from([DATA]);
+    await expect(
+      storage.put({ ...REF, key: "../x" }, { stream, size: DATA.length }, PNG),
+    ).rejects.toThrow(InvalidMediaKeyError);
+    expect(stream.destroyed).toBe(true);
+  });
 
   it("that are missing: head is undefined, get and copy reject, delete succeeds", async () => {
     expect(await storage.head(REF)).toBeUndefined();
@@ -76,6 +110,7 @@ describe("objects", () => {
     await storage.put(REF, DATA, PNG);
     await storage.delete(REF);
     expect(await storage.head(REF)).toBeUndefined();
+    expect(await storedFiles()).toEqual([]);
   });
 
   it("are copied between buckets, and the buckets are separate", async () => {

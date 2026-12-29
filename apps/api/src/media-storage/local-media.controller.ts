@@ -55,18 +55,23 @@ export class LocalMediaController {
         "Content-Length is not the declared size",
       );
     }
-    await this.storage.put(
-      upload,
-      { stream: request, size: upload.size },
-      { contentType: upload.contentType },
-    );
+    try {
+      await this.storage.put(
+        upload,
+        { stream: request, size: upload.size },
+        { contentType: upload.contentType },
+      );
+    } catch (error) {
+      // The browser cancelled or lost the connection: nothing is stored and nobody is waiting.
+      if (!isDisconnect(error)) throw error;
+    }
   }
 
   /** Answers range requests too, which browsers need to play and seek video. */
   @Get("public/*key")
   async serve(@Param("key") keySegments: string[], @Res() response: Response): Promise<void> {
     const ref: MediaObjectRef = { bucket: "media", key: keySegments.join("/") };
-    const info = await this.storage.head(ref).catch((error: unknown) => {
+    const info = await this.storage.find(ref).catch((error: unknown) => {
       if (error instanceof InvalidMediaKeyError) return undefined;
       throw error;
     });
@@ -76,9 +81,9 @@ export class LocalMediaController {
     if (info.cacheControl) response.setHeader("Cache-Control", info.cacheControl);
     await new Promise<void>((resolve, reject) => {
       response.sendFile(
-        ref.key,
+        info.file,
         // `root`, because sendFile refuses absolute paths through a dot folder such as .media.
-        { root: this.storage.publicDirectory, cacheControl: false },
+        { root: info.directory, cacheControl: false },
         (error?: Error) => {
           // After the headers there is nothing left to answer: the browser closed the connection,
           // as video players do.
@@ -88,4 +93,9 @@ export class LocalMediaController {
       );
     });
   }
+}
+
+function isDisconnect(error: unknown): boolean {
+  const code = (error as NodeJS.ErrnoException | null)?.code;
+  return code === "ECONNRESET" || code === "ERR_STREAM_PREMATURE_CLOSE";
 }

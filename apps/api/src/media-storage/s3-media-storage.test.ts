@@ -1,7 +1,10 @@
 // The real SDK client with a fake HTTP handler: what is checked is the request that would be sent.
+import { createServer } from "node:http";
+import type { AddressInfo } from "node:net";
 import { Readable } from "node:stream";
 import { buffer } from "node:stream/consumers";
 import { describe, expect, it } from "vitest";
+import { MediaSizeMismatchError } from "./exact-size";
 import { MediaObjectNotFoundError, type MediaObjectRef } from "./media-storage";
 import { S3MediaStorage } from "./s3-media-storage";
 import { InvalidMediaKeyError } from "./validation";
@@ -183,6 +186,57 @@ describe("objects", () => {
     await expect(storage.head(invalid)).rejects.toThrow(InvalidMediaKeyError);
     await expect(storage.copy(REF, invalid)).rejects.toThrow(InvalidMediaKeyError);
     expect(requests).toEqual([]);
+  });
+});
+
+describe("over a real connection", () => {
+  /** A server that reads requests and never answers. */
+  async function withSilentServer(
+    run: (createStorage: (timeouts?: object) => S3MediaStorage) => Promise<void>,
+  ): Promise<void> {
+    const silent = createServer((request) => request.resume());
+    await new Promise<void>((resolve) => silent.listen(0, "127.0.0.1", resolve));
+    const options = {
+      endpoint: `http://127.0.0.1:${(silent.address() as AddressInfo).port}`,
+      accessKeyId: "test-access-key",
+      secretAccessKey: "test-secret-key",
+      buckets: { media: "public-bucket", "media-private": "private-bucket" },
+      publicUrl: "https://media.example",
+    };
+    try {
+      await run((timeouts) => new S3MediaStorage(options, timeouts));
+    } finally {
+      silent.closeAllConnections();
+      silent.close();
+    }
+  }
+
+  it.each([DATA.length - 1, DATA.length + 1])(
+    "a stream that is not the declared %i bytes is refused instead of hanging",
+    async (size) => {
+      await withSilentServer(async (create) => {
+        await expect(
+          create().put(REF, { stream: Readable.from([DATA]), size }, PNG),
+        ).rejects.toThrow(MediaSizeMismatchError);
+      });
+    },
+  );
+
+  it("an error of the source stream reaches the caller", async () => {
+    await withSilentServer(async (create) => {
+      const stream = new Readable({
+        read() {
+          this.destroy(new Error("disk failed"));
+        },
+      });
+      await expect(create().put(REF, { stream, size: 10 }, PNG)).rejects.toThrow("disk failed");
+    });
+  });
+
+  it("a server that stops answering is given up on", async () => {
+    await withSilentServer(async (create) => {
+      await expect(create({ socketTimeout: 100 }).head(REF)).rejects.toThrow(/timed? ?out/i);
+    });
   });
 });
 

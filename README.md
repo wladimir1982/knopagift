@@ -126,7 +126,7 @@ adb reverse tcp:4000 tcp:4000
 
 An iPhone has no such forwarding and needs an HTTPS deployment.
 
-In production, `NODE_ENV=production` must be set (without it the API keeps its local defaults and serves Swagger UI), `ADMIN_ORIGIN` must be HTTPS, `ADMIN_RP_ID` the shared registrable domain (`knopagift.com`), `ADMIN_CODE_SECRET` a random value of at least 32 bytes (`openssl rand -base64 32`; the admin CLI reads the same configuration, so it needs it too), `MEDIA_STORAGE=s3` with its settings ([media storage](docs/media-storage.md)), and `TRUST_PROXY` set when the API runs behind a reverse proxy (`apps/api/.env.example`).
+In production, `NODE_ENV=production` must be set (without it the API keeps its local defaults and serves Swagger UI), `ADMIN_ORIGIN` must be HTTPS, `ADMIN_RP_ID` the shared registrable domain (`knopagift.com`), `ADMIN_CODE_SECRET` a random value of at least 32 bytes (`openssl rand -base64 32`), `MEDIA_STORAGE=s3` with its settings ([media storage](docs/media-storage.md)), and `TRUST_PROXY` set when the API runs behind a reverse proxy (`apps/api/.env.example`). The admin CLI reads the same configuration, so it needs all of these too, the media settings included.
 
 ## Documentation
 

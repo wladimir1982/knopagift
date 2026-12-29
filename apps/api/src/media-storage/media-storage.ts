@@ -60,14 +60,21 @@ export interface MediaStorage {
    * The declared type and size are signed, but this is NOT proof of what was uploaded: R2 does not
    * document that it enforces a signed Content-Length. The caller must check the limits before
    * asking for a URL, and verify the size and type with head() after the upload, before using the
-   * object (the finalize endpoint, #73).
+   * object (the finalize endpoint, #73). The URL also stays usable until it expires, so the object
+   * can be replaced after that check: copy it to a key that has no upload URL and check the copy.
    */
   presignPut(ref: MediaObjectRef, options: PresignPutOptions): Promise<PresignedPut>;
-  /** Writes an object, replacing an existing one. */
+  /**
+   * Writes an object, replacing an existing one. Rejects with MediaSizeMismatchError when a stream
+   * is not as long as its declared size. Always consumes or destroys the stream.
+   */
   put(ref: MediaObjectRef, body: MediaBody, options: PutOptions): Promise<void>;
   /** Rejects with MediaObjectNotFoundError when there is no such object. */
   get(ref: MediaObjectRef): Promise<MediaObject>;
-  /** Undefined when there is no such object. */
+  /**
+   * Undefined when there is no such object. S3 answers the same for a bucket that does not exist, so
+   * a wrong bucket name looks like a missing object here.
+   */
   head(ref: MediaObjectRef): Promise<MediaObjectInfo | undefined>;
   /** Succeeds when the object is already gone. */
   delete(ref: MediaObjectRef): Promise<void>;
