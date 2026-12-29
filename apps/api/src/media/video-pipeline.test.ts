@@ -6,6 +6,7 @@ import { assertLength, videoFilters, videoSize, type VideoInfo } from "./video-p
 const info = (changes: Partial<VideoInfo> = {}): VideoInfo => ({
   size: { width: 1920, height: 1080 },
   seconds: 10,
+  pictureSeconds: 10,
   stream: 0,
   codec: "hevc",
   matrix: "bt709",

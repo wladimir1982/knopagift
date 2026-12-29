@@ -29,7 +29,10 @@ export class MediaVideoHandler extends MediaHandler {
       return await this.processIn(directory, media, keys, signal);
     } finally {
       // Windows may hold a file for a moment after the program that used it has ended.
-      await rm(directory, { recursive: true, force: true, maxRetries: 5 });
+      // A failure here must not replace the outcome of the job.
+      await rm(directory, { recursive: true, force: true, maxRetries: 5 }).catch((error: unknown) =>
+        this.logger.warn(`Cannot delete ${directory}: ${String(error)}`),
+      );
     }
   }
 

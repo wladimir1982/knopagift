@@ -68,7 +68,6 @@ it("turns HEVC of a phone into H.264 with AAC, ready to stream", async () => {
   expect(info.codec).toBe("hevc");
   expect(picture).toMatchObject({
     codec_name: "h264",
-    profile: expect.any(String) as string,
     pix_fmt: "yuv420p",
     width: 640,
     height: 360,
@@ -81,6 +80,43 @@ it("turns HEVC of a phone into H.264 with AAC, ready to stream", async () => {
   expect(bytes.indexOf("moov")).toBeLessThan(bytes.indexOf("mdat"));
   expectNear(await pixelAt(poster, 0.5, 0.25), RED);
   expectNear(await pixelAt(poster, 0.5, 0.75), BLUE);
+});
+
+it("encodes with the High profile", async () => {
+  // The fastest preset, which the other tests use, leaves out what makes it High.
+  configureVideoProcessing(DEFAULT_VIDEO_SETTINGS);
+  await writeVideo(file("profile.mp4"), { sound: false });
+  expect((await convert("profile.mp4")).picture).toMatchObject({ profile: "High" });
+});
+
+it("accepts sound that is longer than the picture", async () => {
+  await ffmpeg(
+    ...["-f", "lavfi", "-i", "testsrc2=s=320x240:d=1", "-f", "lavfi", "-i", "sine=d=3"],
+    ...["-c:v", "libvpx", "-deadline", "realtime", "-c:a", "libopus", file("sound.webm")],
+  );
+  expect((await convert("sound.webm")).result.seconds).toBeCloseTo(1, 1);
+});
+
+it("has a poster when the picture starts after the sound", async () => {
+  await writeVideo(file("prompt.mp4"));
+  await ffmpeg(
+    ...["-itsoffset", "2", "-i", file("prompt.mp4"), "-i", file("prompt.mp4")],
+    ...["-map", "0:v", "-map", "1:a", "-c", "copy", file("late.mp4")],
+  );
+  const { poster } = await convert("late.mp4");
+  expectNear(await pixelAt(poster, 0.5, 0.25), RED);
+});
+
+it("brings full-range colours to the usual range", async () => {
+  const picture = "color=c=0xc81e1e:s=320x240:d=0.2,scale=out_color_matrix=bt709:out_range=pc";
+  await ffmpeg(
+    ...["-f", "lavfi", "-i", `${picture},format=yuvj420p,setparams=colorspace=bt709`],
+    ...["-c:v", "libx264", file("full.mp4")],
+  );
+  expect(JSON.stringify(await describeFile(file("full.mp4")))).toContain("yuvj420p");
+  const { picture: result, poster } = await convert("full.mp4");
+  expect(result).toMatchObject({ pix_fmt: "yuv420p" });
+  expectNear(await pixelAt(poster, 0.5, 0.5), RED);
 });
 
 it("removes the metadata, GPS coordinates included", async () => {

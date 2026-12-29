@@ -49,6 +49,7 @@ The unedited photo of an `edited` image goes the same way through `POST /v1/admi
 
 - At most 1080 pixels on the **short** side, so a vertical phone video stays 1080 × 1920. Nothing is enlarged. `width` and `height` of the item are those of the upright source, like for photos; the MP4's own are in `files`.
 - HDR (HDR10, HDR10+ and HLG) is converted to SDR, otherwise it looks washed out in many browsers. Other video is not tone-mapped.
+- Only the first sound track is used. When ffmpeg cannot decode it, the video is refused as `video_unreadable`.
 - Tags (GPS too), chapters, subtitles and data tracks are left out.
 - The keys contain a hash of the finished files, not of the source: another version of ffmpeg makes different files.
 - `video_too_long` (over 60.5 s), `video_too_large`, `video_no_stream` and `video_unreadable` (damaged, incomplete, unknown codec) fail at once. Everything else (storage, a full disk, no ffmpeg) is retried.

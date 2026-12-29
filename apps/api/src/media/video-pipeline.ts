@@ -58,11 +58,16 @@ const POSTER_AT_SECONDS = 1;
 const DAMAGED =
   /invalid data found|moov atom not found|decode error rate|could not find codec parameters|no decoder found|decoder .*not found|does not contain any stream|picture size .* is invalid/i;
 
+/** The machine's fault, even if the file has damaged frames too. */
+const OUT_OF_RESOURCES = /no space left|cannot allocate memory/i;
+
 export interface VideoInfo {
   /** Of the upright picture. */
   size: Size;
   /** Undefined when the file does not say, as recordings made in a browser. */
   seconds: number | undefined;
+  /** Of the picture alone, without sound that goes on after it; WebM does not say. */
+  pictureSeconds: number | undefined;
   /** Index of the stream with the picture. */
   stream: number;
   codec: string;
@@ -118,6 +123,7 @@ export async function probeVideo(path: string, signal: AbortSignal): Promise<Vid
   return {
     size: sideways ? { width: shown.height, height: shown.width } : shown,
     seconds: positive(video.duration) ?? positive(format.duration),
+    pictureSeconds: positive(video.duration),
     stream: video.index,
     codec,
     matrix: declared(video.color_space),
@@ -175,8 +181,11 @@ export async function transcodeVideo(
     throw videoFailure("video_unreadable", "No picture could be decoded");
   }
   if (seconds > LONGEST_SECONDS + ROUNDING_SECONDS) throw tooLong(seconds);
-  if (info.seconds !== undefined && seconds < info.seconds - MISSING_SECONDS) {
-    throw videoFailure("video_unreadable", `Only ${seconds} of ${info.seconds} s could be decoded`);
+  if (info.pictureSeconds !== undefined && seconds < info.pictureSeconds - MISSING_SECONDS) {
+    throw videoFailure(
+      "video_unreadable",
+      `Only ${seconds} of ${info.pictureSeconds} s could be decoded`,
+    );
   }
   return result;
 }
@@ -199,8 +208,11 @@ export async function writePoster(
     [
       ...FFMPEG_QUIET,
       ...input(video),
-      // The last frame up to that time, so that a video of a single frame has a poster too.
-      ...["-vf", `trim=end=${at + 0.001},reverse,scale=in_color_matrix=${matrix}`],
+      // The picture may start after the sound. The last frame up to that time, so that a video of a single frame has a poster too.
+      ...[
+        "-vf",
+        `setpts=PTS-STARTPTS,trim=end=${at + 0.001},reverse,scale=in_color_matrix=${matrix}`,
+      ],
       ...["-frames:v", "1", "-pix_fmt", "rgb24", "-c:v", "png", "-f", "image2", output],
     ],
     signal,
@@ -210,7 +222,8 @@ export async function writePoster(
 /** What is missing for videos, for the log of a starting worker; empty when all is well. */
 export async function missingVideoTools(): Promise<string[]> {
   const { ffmpegPath, ffprobePath } = settings;
-  const { signal } = new AbortController();
+  // A program that hangs must not keep the worker from starting.
+  const signal = AbortSignal.timeout(10_000);
   const ask = async (program: string, option: string): Promise<string | undefined> => {
     try {
       return await run(program, ["-hide_banner", option], signal);
@@ -260,7 +273,7 @@ export function videoFilters({ size, transfer }: VideoInfo): string {
       "sidedata=mode=delete:type=CONTENT_LIGHT_LEVEL",
     );
   } else {
-    filters.push(`scale=w=${width}:h=${height}`);
+    filters.push(`scale=w=${width}:h=${height}:out_range=tv`);
   }
   filters.push("setsar=1", "format=yuv420p");
   return filters.join(",");
@@ -292,8 +305,11 @@ function run(program: string, args: readonly string[], signal: AbortSignal): Pro
       signal.removeEventListener("abort", kill);
       if (signal.aborted) reject(signal.reason as Error);
       else if (code === 0) resolve(output);
-      else if (DAMAGED.test(errors)) reject(videoFailure("video_unreadable", errors.trim()));
-      else reject(new Error(`${program} ended with ${killedBy ?? code}: ${errors.trim()}`));
+      else if (killedBy === null && !OUT_OF_RESOURCES.test(errors) && DAMAGED.test(errors)) {
+        reject(videoFailure("video_unreadable", errors.trim()));
+      } else {
+        reject(new Error(`${program} ended with ${killedBy ?? code}: ${errors.trim()}`));
+      }
     });
   });
 }
