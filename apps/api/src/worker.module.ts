@@ -6,11 +6,12 @@ import { JobQueueModule } from "./jobs/job-queue.module";
 import { JOB_HANDLERS, JOB_WORKER_OPTIONS, JobWorker } from "./jobs/job-worker";
 import { MediaImageHandler } from "./media/media-image";
 import { MediaPurgeHandler } from "./media/media-purge";
+import { MediaVideoHandler } from "./media/media-video";
 import { MediaStorageModule } from "./media-storage/media-storage.module";
 import type { WorkerConfig } from "./worker.config";
 
 /** Every job the worker runs. */
-const HANDLERS: Type<JobHandler>[] = [MediaImageHandler, MediaPurgeHandler];
+const HANDLERS: Type<JobHandler>[] = [MediaImageHandler, MediaVideoHandler, MediaPurgeHandler];
 
 export interface WorkerModuleOptions {
   config: WorkerConfig;

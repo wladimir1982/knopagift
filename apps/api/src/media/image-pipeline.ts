@@ -47,7 +47,7 @@ export interface Size {
 
 /** One public file to make; `suffix` ends its key after the content hash. */
 export interface ImageOutput extends Size {
-  kind: Extract<MediaFileKind, "image" | "og">;
+  kind: Exclude<MediaFileKind, "video">;
   format: Exclude<MediaFileFormat, "mp4">;
   suffix: string;
 }
@@ -106,6 +106,16 @@ export function photoOutputs(size: Size, { og }: { og: boolean }): ImageOutput[]
 
 export function frameOutputs(size: Size): ImageOutput[] {
   return responsiveOutputs(size, SPIN_FRAME_WIDTHS);
+}
+
+/** The still picture of a video. A video has no smallest size, so a tiny one gets its own width. */
+export function posterOutputs(size: Size): ImageOutput[] {
+  const widths = size.width < IMAGE_WIDTHS[0] ? [size.width] : IMAGE_WIDTHS;
+  return responsiveOutputs(size, widths).map((output) => ({
+    ...output,
+    kind: "poster",
+    suffix: `poster-${output.suffix}`,
+  }));
 }
 
 function responsiveOutputs(size: Size, widths: readonly number[]): ImageOutput[] {

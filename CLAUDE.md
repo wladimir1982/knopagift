@@ -64,7 +64,7 @@ pnpm build            # build everything (Turborepo)
 pnpm lint             # ESLint (type-aware) in every workspace and the repository root
 pnpm typecheck        # tsc --noEmit across workspaces
 pnpm test             # unit tests (Vitest), no database needed
-pnpm test:integration # tests against real PostgreSQL (*.integration.test.ts; needs pnpm db:up)
+pnpm test:integration # tests against real PostgreSQL (*.integration.test.ts; needs pnpm db:up and ffmpeg)
 pnpm format           # Prettier (format:check to verify only)
 pnpm generate         # write apps/api/openapi.json and regenerate packages/api-client
 pnpm clean            # remove build output and caches only
