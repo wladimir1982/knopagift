@@ -56,6 +56,7 @@ export const relations = defineRelations(schema, (r) => ({
       from: r.products.id,
       to: r.productAddonGroups.productId,
     }),
+    media: r.many.productMedia({ from: r.products.id, to: r.productMedia.productId }),
     collections: r.many.collections({
       from: r.products.id.through(r.productCollections.productId),
       to: r.collections.id.through(r.productCollections.collectionId),
@@ -126,6 +127,29 @@ export const relations = defineRelations(schema, (r) => ({
       from: r.productVariantTranslations.variantId,
       to: r.productVariants.id,
       optional: false,
+    }),
+  },
+  productMedia: {
+    product: r.one.products({ from: r.productMedia.productId, to: r.products.id }),
+    variant: r.one.productVariants({
+      from: r.productMedia.variantId,
+      to: r.productVariants.id,
+    }),
+    translations: r.many.productMediaTranslations({
+      from: r.productMedia.id,
+      to: r.productMediaTranslations.mediaId,
+    }),
+    addonChoices: r.many.productMediaAddonChoices({
+      from: r.productMedia.id,
+      to: r.productMediaAddonChoices.mediaId,
+    }),
+    sources: r.many.productMediaSources({
+      from: r.productMedia.id,
+      to: r.productMediaSources.mediaId,
+    }),
+    files: r.many.productMediaFiles({
+      from: r.productMedia.id,
+      to: r.productMediaFiles.mediaId,
     }),
   },
   stockMovements: {

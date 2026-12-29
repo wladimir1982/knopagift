@@ -6,6 +6,7 @@ import { Pool } from "pg";
 import request from "supertest";
 import { expect } from "vitest";
 import { parseToken } from "../../src/admin-auth/tokens";
+import { addPrimaryImage } from "./catalog-fixtures";
 import { BackgroundTasks } from "../../src/background/background-tasks";
 import type { StorefrontRevalidator } from "../../src/catalog/storefront-revalidator";
 import { createDatabase } from "../../src/db/database";
@@ -35,7 +36,7 @@ export class CatalogApi {
     private readonly database: TestDatabase,
   ) {}
 
-  static async start(): Promise<CatalogApi> {
+  static async start(env: NodeJS.ProcessEnv = {}): Promise<CatalogApi> {
     const database = await createTestDatabase({ migrate: true });
     const pool = new Pool({ connectionString: database.url });
     const db = createDatabase(pool);
@@ -47,7 +48,7 @@ export class CatalogApi {
       },
     };
     const app = await createTestApp(
-      { NODE_ENV: "test", DATABASE_URL: database.url, ADMIN_ORIGIN },
+      { NODE_ENV: "test", DATABASE_URL: database.url, ADMIN_ORIGIN, ...env },
       { adminAuthRateLimits: RELAXED_RATE_LIMITS, storefrontRevalidator },
     );
     const admin = await enrolNewAdmin(new AdminClient(app), db);
@@ -110,13 +111,15 @@ export class CatalogApi {
   /** A product that follows the publishing rules, still a draft. */
   async completeDraft(overrides: object = {}): Promise<AdminProduct> {
     const categoryId = await this.categoryId();
-    return this.send<AdminProduct>("post", "/products", 201, {
+    const product = await this.send<AdminProduct>("post", "/products", 201, {
       availability: "in_stock",
       categoryId,
       translations: { pl: { name: uniqueName("Test product") } },
       variants: [{ price: { amount: 100, currency: "PLN" } }],
       ...overrides,
     });
+    await addPrimaryImage(this.db, product.id);
+    return product;
   }
 
   async published(overrides: object = {}): Promise<AdminProduct> {

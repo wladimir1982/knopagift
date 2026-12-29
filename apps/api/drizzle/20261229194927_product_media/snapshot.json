@@ -1,0 +1,1920 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "aa969105-3456-4160-970a-f1fbcb914712",
+  "prevIds": [
+    "95d313f5-4979-4cf0-ada4-01e296f911c0"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "media_file_format"
+      ],
+      "writes": [
+        "s|enum|public.media_file_format",
+        "n|enum|public.media_file_format",
+        "e|enum|public.media_file_format",
+        "n|type|public.media_file_format"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "media_file_kind"
+      ],
+      "writes": [
+        "s|enum|public.media_file_kind",
+        "n|enum|public.media_file_kind",
+        "e|enum|public.media_file_kind",
+        "n|type|public.media_file_kind"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "media_provenance"
+      ],
+      "writes": [
+        "s|enum|public.media_provenance",
+        "n|enum|public.media_provenance",
+        "e|enum|public.media_provenance",
+        "n|type|public.media_provenance"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "media_source_role"
+      ],
+      "writes": [
+        "s|enum|public.media_source_role",
+        "n|enum|public.media_source_role",
+        "e|enum|public.media_source_role",
+        "n|type|public.media_source_role"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "media_status"
+      ],
+      "writes": [
+        "s|enum|public.media_status",
+        "n|enum|public.media_status",
+        "e|enum|public.media_status",
+        "n|type|public.media_status"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "media_type"
+      ],
+      "writes": [
+        "s|enum|public.media_type",
+        "n|enum|public.media_type",
+        "e|enum|public.media_type",
+        "n|type|public.media_type"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "product_media"
+      ],
+      "writes": [
+        "s|tbl|public.product_media",
+        "n|tbl|public.product_media",
+        "e|tbl|public.product_media",
+        "n|rel|public.product_media",
+        "n|type|public.product_media",
+        "n|rel|public.product_media_pkey"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|enum|public.media_type",
+        "n|enum|public.media_status",
+        "n|enum|public.media_provenance"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "product_media_addon_choices"
+      ],
+      "writes": [
+        "s|tbl|public.product_media_addon_choices",
+        "n|tbl|public.product_media_addon_choices",
+        "e|tbl|public.product_media_addon_choices",
+        "n|rel|public.product_media_addon_choices",
+        "n|type|public.product_media_addon_choices",
+        "n|rel|public.product_media_addon_choices_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "product_media_files"
+      ],
+      "writes": [
+        "s|tbl|public.product_media_files",
+        "n|tbl|public.product_media_files",
+        "e|tbl|public.product_media_files",
+        "n|rel|public.product_media_files",
+        "n|type|public.product_media_files",
+        "n|rel|public.product_media_files_pkey"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|enum|public.media_file_kind",
+        "n|enum|public.media_file_format"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "product_media_sources"
+      ],
+      "writes": [
+        "s|tbl|public.product_media_sources",
+        "n|tbl|public.product_media_sources",
+        "e|tbl|public.product_media_sources",
+        "n|rel|public.product_media_sources",
+        "n|type|public.product_media_sources",
+        "n|rel|public.product_media_sources_pkey",
+        "n|rel|public.product_media_sources_media_id_role_position_unique",
+        "n|rel|public.product_media_sources_key_key"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|enum|public.media_source_role"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "product_media_translations"
+      ],
+      "writes": [
+        "s|tbl|public.product_media_translations",
+        "n|tbl|public.product_media_translations",
+        "e|tbl|public.product_media_translations",
+        "n|rel|public.product_media_translations",
+        "n|type|public.product_media_translations",
+        "n|rel|public.product_media_translations_pkey"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|enum|public.locale"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "product_media",
+        "product_media_product_id_index"
+      ],
+      "writes": [
+        "s|idx|public.product_media_product_id_index",
+        "n|idx|public.product_media_product_id_index",
+        "e|idx|public.product_media_product_id_index",
+        "n|rel|public.product_media_product_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.product_media",
+        "n|sch|public",
+        "n|col|public.product_media.product_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "product_media",
+        "product_media_variant_id_index"
+      ],
+      "writes": [
+        "s|idx|public.product_media_variant_id_index",
+        "n|idx|public.product_media_variant_id_index",
+        "e|idx|public.product_media_variant_id_index",
+        "n|rel|public.product_media_variant_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.product_media",
+        "n|sch|public",
+        "n|col|public.product_media.variant_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "product_media",
+        "product_media_primary_unique"
+      ],
+      "writes": [
+        "s|idx|public.product_media_primary_unique",
+        "n|idx|public.product_media_primary_unique",
+        "e|idx|public.product_media_primary_unique",
+        "n|rel|public.product_media_primary_unique"
+      ],
+      "reads": [
+        "n|tbl|public.product_media",
+        "n|sch|public",
+        "n|col|public.product_media.product_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "product_media_addon_choices",
+        "product_media_addon_choices_choice_id_index"
+      ],
+      "writes": [
+        "s|idx|public.product_media_addon_choices_choice_id_index",
+        "n|idx|public.product_media_addon_choices_choice_id_index",
+        "e|idx|public.product_media_addon_choices_choice_id_index",
+        "n|rel|public.product_media_addon_choices_choice_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.product_media_addon_choices",
+        "n|sch|public",
+        "n|col|public.product_media_addon_choices.choice_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "product_media_files",
+        "product_media_files_media_id_index"
+      ],
+      "writes": [
+        "s|idx|public.product_media_files_media_id_index",
+        "n|idx|public.product_media_files_media_id_index",
+        "e|idx|public.product_media_files_media_id_index",
+        "n|rel|public.product_media_files_media_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.product_media_files",
+        "n|sch|public",
+        "n|col|public.product_media_files.media_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "product_media_files",
+        "product_media_files_frame_id_index"
+      ],
+      "writes": [
+        "s|idx|public.product_media_files_frame_id_index",
+        "n|idx|public.product_media_files_frame_id_index",
+        "e|idx|public.product_media_files_frame_id_index",
+        "n|rel|public.product_media_files_frame_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.product_media_files",
+        "n|sch|public",
+        "n|col|public.product_media_files.frame_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "product_media"
+      ],
+      "writes": [
+        "s|fk|public.product_media.product_media_product_id_products_id_fkey",
+        "n|fk|public.product_media.product_media_product_id_products_id_fkey",
+        "e|fk|public.product_media.product_media_product_id_products_id_fkey",
+        "n|con|public.product_media.product_media_product_id_products_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.product_media",
+        "n|sch|public",
+        "n|tbl|public.products",
+        "n|sch|public",
+        "n|col|public.product_media.product_id",
+        "n|col|public.products.id",
+        "e|uniqueness|public.products.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "product_media"
+      ],
+      "writes": [
+        "s|fk|public.product_media.product_media_variant_id_product_variants_id_fkey",
+        "n|fk|public.product_media.product_media_variant_id_product_variants_id_fkey",
+        "e|fk|public.product_media.product_media_variant_id_product_variants_id_fkey",
+        "n|con|public.product_media.product_media_variant_id_product_variants_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.product_media",
+        "n|sch|public",
+        "n|tbl|public.product_variants",
+        "n|sch|public",
+        "n|col|public.product_media.variant_id",
+        "n|col|public.product_variants.id",
+        "e|uniqueness|public.product_variants.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "product_media_addon_choices"
+      ],
+      "writes": [
+        "s|fk|public.product_media_addon_choices.product_media_addon_choices_media_id_product_media_id_fkey",
+        "n|fk|public.product_media_addon_choices.product_media_addon_choices_media_id_product_media_id_fkey",
+        "e|fk|public.product_media_addon_choices.product_media_addon_choices_media_id_product_media_id_fkey",
+        "n|con|public.product_media_addon_choices.product_media_addon_choices_media_id_product_media_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.product_media_addon_choices",
+        "n|sch|public",
+        "n|tbl|public.product_media",
+        "n|sch|public",
+        "n|col|public.product_media_addon_choices.media_id",
+        "n|col|public.product_media.id",
+        "e|uniqueness|public.product_media.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "product_media_addon_choices"
+      ],
+      "writes": [
+        "s|fk|public.product_media_addon_choices.product_media_addon_choices_choice_id_fkey",
+        "n|fk|public.product_media_addon_choices.product_media_addon_choices_choice_id_fkey",
+        "e|fk|public.product_media_addon_choices.product_media_addon_choices_choice_id_fkey",
+        "n|con|public.product_media_addon_choices.product_media_addon_choices_choice_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.product_media_addon_choices",
+        "n|sch|public",
+        "n|tbl|public.product_addon_choices",
+        "n|sch|public",
+        "n|col|public.product_media_addon_choices.choice_id",
+        "n|col|public.product_addon_choices.id",
+        "e|uniqueness|public.product_addon_choices.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "product_media_files"
+      ],
+      "writes": [
+        "s|fk|public.product_media_files.product_media_files_media_id_product_media_id_fkey",
+        "n|fk|public.product_media_files.product_media_files_media_id_product_media_id_fkey",
+        "e|fk|public.product_media_files.product_media_files_media_id_product_media_id_fkey",
+        "n|con|public.product_media_files.product_media_files_media_id_product_media_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.product_media_files",
+        "n|sch|public",
+        "n|tbl|public.product_media",
+        "n|sch|public",
+        "n|col|public.product_media_files.media_id",
+        "n|col|public.product_media.id",
+        "e|uniqueness|public.product_media.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "product_media_files"
+      ],
+      "writes": [
+        "s|fk|public.product_media_files.product_media_files_frame_id_product_media_sources_id_fkey",
+        "n|fk|public.product_media_files.product_media_files_frame_id_product_media_sources_id_fkey",
+        "e|fk|public.product_media_files.product_media_files_frame_id_product_media_sources_id_fkey",
+        "n|con|public.product_media_files.product_media_files_frame_id_product_media_sources_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.product_media_files",
+        "n|sch|public",
+        "n|tbl|public.product_media_sources",
+        "n|sch|public",
+        "n|col|public.product_media_files.frame_id",
+        "n|col|public.product_media_sources.id",
+        "e|uniqueness|public.product_media_sources.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "product_media_sources"
+      ],
+      "writes": [
+        "s|fk|public.product_media_sources.product_media_sources_media_id_product_media_id_fkey",
+        "n|fk|public.product_media_sources.product_media_sources_media_id_product_media_id_fkey",
+        "e|fk|public.product_media_sources.product_media_sources_media_id_product_media_id_fkey",
+        "n|con|public.product_media_sources.product_media_sources_media_id_product_media_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.product_media_sources",
+        "n|sch|public",
+        "n|tbl|public.product_media",
+        "n|sch|public",
+        "n|col|public.product_media_sources.media_id",
+        "n|col|public.product_media.id",
+        "e|uniqueness|public.product_media.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "product_media_translations"
+      ],
+      "writes": [
+        "s|fk|public.product_media_translations.product_media_translations_media_id_product_media_id_fkey",
+        "n|fk|public.product_media_translations.product_media_translations_media_id_product_media_id_fkey",
+        "e|fk|public.product_media_translations.product_media_translations_media_id_product_media_id_fkey",
+        "n|con|public.product_media_translations.product_media_translations_media_id_product_media_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.product_media_translations",
+        "n|sch|public",
+        "n|tbl|public.product_media",
+        "n|sch|public",
+        "n|col|public.product_media_translations.media_id",
+        "n|col|public.product_media.id",
+        "e|uniqueness|public.product_media.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "product_media",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "product_media_addon_choices",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "product_media_files",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "product_media_sources",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "product_media_translations",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "media_file_format",
+        "values": [
+          "avif",
+          "webp",
+          "jpeg",
+          "mp4"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "media_file_kind",
+        "values": [
+          "image",
+          "og",
+          "video",
+          "poster"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "media_provenance",
+        "values": [
+          "photo",
+          "edited",
+          "ai_generated"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "media_source_role",
+        "values": [
+          "master",
+          "frame",
+          "original"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "media_status",
+        "values": [
+          "pending",
+          "processing",
+          "ready",
+          "failed"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "media_type",
+        "values": [
+          "image",
+          "video",
+          "spin"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "product_media",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "uuidv7()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "product_media",
+        "name": "product_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "product_media",
+        "name": "type",
+        "type": "media_type",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "product_media",
+        "name": "status",
+        "type": "media_status",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'pending'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "product_media",
+        "name": "failure_reason",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "product_media",
+        "name": "provenance",
+        "type": "media_provenance",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "product_media",
+        "name": "position",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "product_media",
+        "name": "is_primary",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "product_media",
+        "name": "variant_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "product_media",
+        "name": "content_hash",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "product_media",
+        "name": "width",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "product_media",
+        "name": "height",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "product_media",
+        "name": "dominant_color",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "product_media",
+        "name": "thumb_hash",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "product_media",
+        "name": "duration_ms",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "product_media",
+        "name": "deleted_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "product_media",
+        "name": "purged_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "product_media",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "product_media",
+        "name": "updated_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "product_media_addon_choices",
+        "name": "media_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "product_media_addon_choices",
+        "name": "choice_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "product_media_addon_choices",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "product_media_addon_choices",
+        "name": "updated_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "product_media_files",
+        "name": "key",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "product_media_files",
+        "name": "media_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "product_media_files",
+        "name": "frame_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "product_media_files",
+        "name": "kind",
+        "type": "media_file_kind",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "product_media_files",
+        "name": "format",
+        "type": "media_file_format",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "product_media_files",
+        "name": "width",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "product_media_files",
+        "name": "height",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "product_media_files",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "product_media_files",
+        "name": "updated_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "product_media_sources",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "uuidv7()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "product_media_sources",
+        "name": "media_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "product_media_sources",
+        "name": "role",
+        "type": "media_source_role",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "product_media_sources",
+        "name": "position",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "product_media_sources",
+        "name": "content_type",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "product_media_sources",
+        "name": "size",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "product_media_sources",
+        "name": "key",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "product_media_sources",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "product_media_sources",
+        "name": "updated_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "product_media_translations",
+        "name": "media_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "product_media_translations",
+        "name": "locale",
+        "type": "locale",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "product_media_translations",
+        "name": "alt",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "product_media_translations",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "product_media_translations",
+        "name": "updated_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "product_media",
+        "name": "product_media_product_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "product_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "product_media",
+        "name": "product_media_variant_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "variant_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "product_media",
+        "name": "product_media_primary_unique",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "product_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": "\"is_primary\"",
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "product_media_addon_choices",
+        "name": "product_media_addon_choices_choice_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "choice_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "product_media_files",
+        "name": "product_media_files_media_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "media_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "product_media_files",
+        "name": "product_media_files_frame_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "frame_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "product_media",
+        "name": "product_media_product_id_products_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "product_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "products",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "product_media",
+        "name": "product_media_variant_id_product_variants_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "variant_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "product_variants",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "product_media_addon_choices",
+        "name": "product_media_addon_choices_media_id_product_media_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "media_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "product_media",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "product_media_addon_choices",
+        "name": "product_media_addon_choices_choice_id_fkey",
+        "nameExplicit": true,
+        "columns": [
+          "choice_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "product_addon_choices",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "product_media_files",
+        "name": "product_media_files_media_id_product_media_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "media_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "product_media",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "product_media_files",
+        "name": "product_media_files_frame_id_product_media_sources_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "frame_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "product_media_sources",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "product_media_sources",
+        "name": "product_media_sources_media_id_product_media_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "media_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "product_media",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "product_media_translations",
+        "name": "product_media_translations_media_id_product_media_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "media_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "product_media",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "product_media_addon_choices",
+        "name": "product_media_addon_choices_pkey",
+        "columns": [
+          "media_id",
+          "choice_id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "product_media_translations",
+        "name": "product_media_translations_pkey",
+        "columns": [
+          "media_id",
+          "locale"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "product_media",
+        "name": "product_media_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "product_media_files",
+        "name": "product_media_files_pkey",
+        "columns": [
+          "key"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "product_media_sources",
+        "name": "product_media_sources_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "product_media_sources",
+        "name": "product_media_sources_media_id_role_position_unique",
+        "nameExplicit": false,
+        "columns": [
+          "media_id",
+          "role",
+          "position"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "product_media_sources",
+        "name": "product_media_sources_key_key",
+        "nameExplicit": false,
+        "columns": [
+          "key"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "product_media",
+        "name": "product_media_primary_real_image",
+        "value": "NOT \"is_primary\" OR (\"type\" = 'image' AND \"provenance\" <> 'ai_generated' AND \"deleted_at\" IS NULL)",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "product_media",
+        "name": "product_media_product_unless_deleted",
+        "value": "\"product_id\" IS NOT NULL OR \"deleted_at\" IS NOT NULL",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "product_media",
+        "name": "product_media_purged_after_deleted",
+        "value": "\"purged_at\" IS NULL OR \"deleted_at\" IS NOT NULL",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "product_media",
+        "name": "product_media_failure_reason",
+        "value": "(\"status\" = 'failed') = (\"failure_reason\" IS NOT NULL)",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "product_media",
+        "name": "product_media_ready_has_dimensions",
+        "value": "\"status\" <> 'ready' OR (\"width\" IS NOT NULL AND \"height\" IS NOT NULL)",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "product_media",
+        "name": "product_media_position_not_negative",
+        "value": "\"position\" >= 0",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "product_media",
+        "name": "product_media_width_positive",
+        "value": "\"width\" > 0",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "product_media",
+        "name": "product_media_height_positive",
+        "value": "\"height\" > 0",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "product_media",
+        "name": "product_media_duration_of_video",
+        "value": "\"duration_ms\" IS NULL OR (\"type\" = 'video' AND \"duration_ms\" > 0)",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "product_media_files",
+        "name": "product_media_files_width_positive",
+        "value": "\"width\" > 0",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "product_media_files",
+        "name": "product_media_files_height_positive",
+        "value": "\"height\" > 0",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "product_media_sources",
+        "name": "product_media_sources_position_not_negative",
+        "value": "\"position\" >= 0",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "product_media_sources",
+        "name": "product_media_sources_size_positive",
+        "value": "\"size\" > 0",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "product_media_translations",
+        "name": "product_media_translations_alt_not_empty",
+        "value": "\"alt\" <> ''",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

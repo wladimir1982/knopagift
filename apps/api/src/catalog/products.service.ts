@@ -14,6 +14,8 @@ import { DATABASE, type Database, type Transaction } from "../db/database.tokens
 import { categories, productCollections, productTranslations, products } from "../db/schema";
 import { SqlState, onSqlState } from "../db/sql-state";
 import { ProblemException } from "../http/problem";
+import { detachMedia } from "../media/detach-media";
+import { loadPrimaryImage } from "../media/media.repository";
 import { assertAccessoryRules } from "./accessories";
 import { requireVersion } from "./edits";
 import { assertOneOfAKind } from "./one-of-a-kind";
@@ -33,6 +35,7 @@ import {
   assertReadyForStorefront,
   isReadyForStorefront,
   mustStayPublishable,
+  type PublishableImage,
 } from "./publishing";
 import { startTrackingStock, stopTrackingStock } from "./stock.repository";
 import { StorefrontCache } from "./storefront-revalidator";
@@ -183,7 +186,7 @@ export class ProductsService {
       addTags(tags, await productTags(tx, id));
 
       if (action === "publish") await lockOfferedAccessories(tx, id);
-      const status = statusAfter(action, await loadProduct(tx, id));
+      const status = statusAfter(action, await loadProduct(tx, id), await loadPrimaryImage(tx, id));
       await tx
         .update(products)
         .set({
@@ -203,7 +206,8 @@ export class ProductsService {
   /**
    * Deletes a draft with everything it owns. Irreversible, so it needs a recent passkey
    * confirmation (ADR-0006). A draft with stock movements stays: the log is append-only. So does an
-   * accessory that a product offers: remove the choice first (#70).
+   * accessory that a product offers: remove the choice first (#70). Its media stays until the purge job
+   * has deleted the files.
    */
   async remove(session: AdminSession, id: string): Promise<void> {
     assertRecentStepUp(session, new Date());
@@ -212,6 +216,7 @@ export class ProductsService {
       if (current.status !== "draft") {
         throw new ProblemException(HttpStatus.CONFLICT, "product_status_conflict");
       }
+      await detachMedia(tx, id);
       await onSqlState(
         tx.delete(products).where(eq(products.id, id)),
         SqlState.restrictViolation,
@@ -270,10 +275,14 @@ export class ProductsService {
 }
 
 /** The status an action leads to; refuses to publish a product that is not ready. */
-function statusAfter(action: LifecycleAction, product: AdminProduct): ProductStatus {
+function statusAfter(
+  action: LifecycleAction,
+  product: AdminProduct,
+  image: PublishableImage | undefined,
+): ProductStatus {
   switch (action) {
     case "publish":
-      assertReadyForStorefront(product);
+      assertReadyForStorefront(product, image);
       return "published";
     case "hide":
       return "hidden";
@@ -281,7 +290,7 @@ function statusAfter(action: LifecycleAction, product: AdminProduct): ProductSta
       return "archived";
     case "restore":
       // Never straight back to the storefront; a product that is not ready is a draft again.
-      return isReadyForStorefront(product) ? "hidden" : "draft";
+      return isReadyForStorefront(product, image) ? "hidden" : "draft";
   }
 }
 

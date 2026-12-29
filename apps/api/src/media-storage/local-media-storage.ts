@@ -4,7 +4,16 @@
 //   <directory>/tmp/                       descriptions being written
 import { randomUUID } from "node:crypto";
 import { createWriteStream } from "node:fs";
-import { mkdir, open, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
+import {
+  mkdir,
+  open,
+  readFile,
+  rename,
+  rm,
+  stat,
+  writeFile,
+  type FileHandle,
+} from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
@@ -120,13 +129,19 @@ export class LocalMediaStorage implements MediaStorage {
   }
 
   async get(ref: MediaObjectRef): Promise<MediaObject> {
-    const found = await this.find(ref);
-    if (!found) throw new MediaObjectNotFoundError(ref);
-    const { directory, file, ...info } = found;
-    const handle = await open(join(directory, file)).catch((error: unknown) => {
-      throw isMissing(error) ? new MediaObjectNotFoundError(ref, { cause: error }) : error;
-    });
+    const { handle, info } = await this.open(ref);
     return { ...info, stream: handle.createReadStream() };
+  }
+
+  async readStart(ref: MediaObjectRef, length: number): Promise<Buffer> {
+    const { handle, info } = await this.open(ref);
+    try {
+      const size = Math.min(length, info.size);
+      const { buffer, bytesRead } = await handle.read(Buffer.alloc(size), 0, size, 0);
+      return buffer.subarray(0, bytesRead);
+    } finally {
+      await handle.close();
+    }
   }
 
   async head(ref: MediaObjectRef): Promise<MediaObjectInfo | undefined> {
@@ -170,6 +185,16 @@ export class LocalMediaStorage implements MediaStorage {
       if (isMissing(error)) return undefined;
       throw error;
     }
+  }
+
+  private async open(ref: MediaObjectRef): Promise<{ handle: FileHandle; info: MediaObjectInfo }> {
+    const found = await this.find(ref);
+    if (!found) throw new MediaObjectNotFoundError(ref);
+    const { directory, file, ...info } = found;
+    const handle = await open(join(directory, file)).catch((error: unknown) => {
+      throw isMissing(error) ? new MediaObjectNotFoundError(ref, { cause: error }) : error;
+    });
+    return { handle, info };
   }
 
   private async describe(ref: MediaObjectRef): Promise<StoredKey | undefined> {

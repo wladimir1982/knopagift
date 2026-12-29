@@ -19,7 +19,7 @@ export class JobQueue implements BeforeApplicationShutdown {
    * Enqueues a job and returns its id. With the caller's transaction, the job exists only if that
    * transaction commits, and no worker sees it before.
    * The first job of a queue after a start also takes a second connection from the pool, to set the
-   * queue up.
+   * queue up: call prepare() before a transaction that holds locks other requests wait for.
    */
   async enqueue<T extends object>(
     job: JobDefinition<T>,
@@ -27,8 +27,7 @@ export class JobQueue implements BeforeApplicationShutdown {
     options: { tx?: Transaction } = {},
   ): Promise<string> {
     const payload = job.schema.parse(data);
-    const boss = await this.connect();
-    await this.ensureQueue(boss, job);
+    const boss = await this.prepare(job);
     const id = await boss.send(
       job.name,
       payload,
@@ -36,6 +35,13 @@ export class JobQueue implements BeforeApplicationShutdown {
     );
     if (id === null) throw new Error(`Job "${job.name}" was not enqueued`);
     return id;
+  }
+
+  /** Sets the job's queue up, once per process, so that enqueue() needs no connection of its own. */
+  async prepare(job: JobDefinition): Promise<PgBoss> {
+    const boss = await this.connect();
+    await this.ensureQueue(boss, job);
+    return boss;
   }
 
   async beforeApplicationShutdown(): Promise<void> {

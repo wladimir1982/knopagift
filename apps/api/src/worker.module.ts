@@ -3,11 +3,12 @@ import { DatabaseModule, DEFAULT_POOL_SIZE } from "./db/database.module";
 import type { JobHandler } from "./jobs/job-handler";
 import { JobQueueModule } from "./jobs/job-queue.module";
 import { JOB_HANDLERS, JOB_WORKER_OPTIONS, JobWorker } from "./jobs/job-worker";
+import { MediaPurgeHandler } from "./media/media-purge";
 import { MediaStorageModule } from "./media-storage/media-storage.module";
 import type { WorkerConfig } from "./worker.config";
 
-/** Every job the worker runs. The first ones come with the media records (#73). */
-const HANDLERS: Type<JobHandler>[] = [];
+/** Every job the worker runs. */
+const HANDLERS: Type<JobHandler>[] = [MediaPurgeHandler];
 
 export interface WorkerModuleOptions {
   config: WorkerConfig;
