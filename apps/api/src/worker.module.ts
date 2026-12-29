@@ -1,14 +1,16 @@
 import { Module, type DynamicModule, type Type } from "@nestjs/common";
+import { LogStorefrontRevalidator, STOREFRONT_REVALIDATOR } from "./catalog/storefront-revalidator";
 import { DatabaseModule, DEFAULT_POOL_SIZE } from "./db/database.module";
 import type { JobHandler } from "./jobs/job-handler";
 import { JobQueueModule } from "./jobs/job-queue.module";
 import { JOB_HANDLERS, JOB_WORKER_OPTIONS, JobWorker } from "./jobs/job-worker";
+import { MediaImageHandler } from "./media/media-image";
 import { MediaPurgeHandler } from "./media/media-purge";
 import { MediaStorageModule } from "./media-storage/media-storage.module";
 import type { WorkerConfig } from "./worker.config";
 
 /** Every job the worker runs. */
-const HANDLERS: Type<JobHandler>[] = [MediaPurgeHandler];
+const HANDLERS: Type<JobHandler>[] = [MediaImageHandler, MediaPurgeHandler];
 
 export interface WorkerModuleOptions {
   config: WorkerConfig;
@@ -31,6 +33,8 @@ export class WorkerModule {
       ],
       providers: [
         ...handlers,
+        // Until E3 wires the storefront's endpoint, like in the API.
+        { provide: STOREFRONT_REVALIDATOR, useClass: LogStorefrontRevalidator },
         {
           provide: JOB_HANDLERS,
           inject: handlers,

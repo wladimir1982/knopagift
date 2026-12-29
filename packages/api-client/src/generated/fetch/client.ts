@@ -2717,6 +2717,8 @@ export type AdminProductMediaResponseDtoOutputItemsItemFailureReason =
 
 export const AdminProductMediaResponseDtoOutputItemsItemFailureReason = {
   image_too_small: "image_too_small",
+  image_too_many_pixels: "image_too_many_pixels",
+  image_unreadable: "image_unreadable",
   interrupted: "interrupted",
   unexpected_error: "unexpected_error",
 } as const;
@@ -2893,6 +2895,8 @@ export type AdminProductMediaResponseDtoOutputDeletedItemFailureReason =
 
 export const AdminProductMediaResponseDtoOutputDeletedItemFailureReason = {
   image_too_small: "image_too_small",
+  image_too_many_pixels: "image_too_many_pixels",
+  image_unreadable: "image_unreadable",
   interrupted: "interrupted",
   unexpected_error: "unexpected_error",
 } as const;
@@ -3123,6 +3127,8 @@ export type CreateMediaUploadResponseDtoOutputMediaFailureReason =
 
 export const CreateMediaUploadResponseDtoOutputMediaFailureReason = {
   image_too_small: "image_too_small",
+  image_too_many_pixels: "image_too_many_pixels",
+  image_unreadable: "image_unreadable",
   interrupted: "interrupted",
   unexpected_error: "unexpected_error",
 } as const;
@@ -3322,6 +3328,8 @@ export type AdminMediaDtoOutputFailureReason =
 
 export const AdminMediaDtoOutputFailureReason = {
   image_too_small: "image_too_small",
+  image_too_many_pixels: "image_too_many_pixels",
+  image_unreadable: "image_unreadable",
   interrupted: "interrupted",
   unexpected_error: "unexpected_error",
 } as const;

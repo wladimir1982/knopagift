@@ -27,6 +27,10 @@ export type MediaProvenance = z.infer<typeof MediaProvenanceSchema>;
 export const MEDIA_FAILURE_REASONS = [
   /** The short side of a photo is under `MEDIA_LIMITS.minImageSide`; found by the worker (#74). */
   "image_too_small",
+  /** More than `MEDIA_LIMITS.maxImagePixels`: decoding it could take all memory of the worker. */
+  "image_too_many_pixels",
+  /** The file is damaged or incomplete. */
+  "image_unreadable",
   /** The last attempt timed out or its worker stopped. */
   "interrupted",
   /** Anything else; the details are in the worker's log. */
@@ -48,6 +52,8 @@ export const MEDIA_LIMITS = {
   maxVideoBytes: 200 * MEBIBYTE,
   /** Pixels on the short side of a photo. */
   minImageSide: 1200,
+  /** Width × height. The admin reduces photos to 4096 px, which is under 17 million. */
+  maxImagePixels: 50_000_000,
   maxVideoSeconds: 60,
   minSpinFrames: 8,
   maxSpinFrames: 72,
@@ -63,6 +69,13 @@ export type MediaFileKind = z.infer<typeof MediaFileKindSchema>;
 export const MEDIA_FILE_FORMATS = ["avif", "webp", "jpeg", "mp4"] as const;
 export const MediaFileFormatSchema = z.enum(MEDIA_FILE_FORMATS);
 export type MediaFileFormat = z.infer<typeof MediaFileFormatSchema>;
+
+/** Widths generated for a photo in AVIF and WebP; those above the width of the source are left out. */
+export const IMAGE_WIDTHS = [320, 480, 640, 960, 1280, 1600, 1920] as const;
+/** The same for each frame of a 360° set: fewer, because a set has up to 72 frames. */
+export const SPIN_FRAME_WIDTHS = [640, 960, 1280] as const;
+/** The link preview (Open Graph), a JPEG. */
+export const OG_IMAGE_SIZE = { width: 1200, height: 630 } as const;
 
 export const MediaFileSchema = z.object({
   /** Immutable: a changed picture gets a new URL. */

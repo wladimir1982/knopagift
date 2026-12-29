@@ -36,6 +36,8 @@
     "pg-boss": "^12.43.0",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.2",
+    "sharp": "^0.35.6",
+    "thumbhash": "^0.1.1",
     "zod": "catalog:"
   },
   "devDependencies": {
