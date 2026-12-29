@@ -17,6 +17,7 @@ import type { ApiConfig } from "./config";
 import { DatabaseModule } from "./db/database.module";
 import { HealthModule } from "./health/health.module";
 import { ProblemDetailsFilter } from "./http/problem";
+import { JobQueueModule } from "./jobs/job-queue.module";
 import { LogMailSender } from "./mail/log-mail-sender";
 import type { MailSender } from "./mail/mail-sender";
 import { MailModule } from "./mail/mail.module";
@@ -56,6 +57,7 @@ export class AppModule {
         // The pool connects on the first query, not here.
         DatabaseModule.forRoot({ url: config.databaseUrl }),
         HealthModule,
+        JobQueueModule,
         MailModule.forRoot({
           sender: mailSender ?? new LogMailSender({ isProduction: config.isProduction }),
         }),

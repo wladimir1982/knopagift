@@ -48,14 +48,14 @@ pnpm install
 pnpm db:up      # PostgreSQL 18 on 127.0.0.1:5432, waits until it accepts connections
 pnpm db:migrate # apply the database migrations
 pnpm db:seed    # optional: fill the catalog with placeholder products
-pnpm dev        # storefront :3000, admin :5173, API :4000 (Swagger UI at /docs)
+pnpm dev        # storefront :3000, admin :5173, API :4000 (Swagger UI at /docs) and the worker
 ```
 
 Each app documents its environment variables in its own `.env.example`; the defaults work for local development without any `.env` file. The database settings for Docker Compose are in the root `.env.example`.
 
 | Command                 | What it does                                          |
 | ----------------------- | ----------------------------------------------------- |
-| `pnpm dev`              | Run every app and watch the shared packages           |
+| `pnpm dev`              | Run every app and the worker, watch shared packages   |
 | `pnpm build`            | Build everything (Turborepo, cached)                  |
 | `pnpm lint`             | ESLint in every workspace and the repository root     |
 | `pnpm typecheck`        | Type-check every workspace                            |
@@ -73,7 +73,7 @@ Each app documents its environment variables in its own `.env.example`; the defa
 | `pnpm db:up`       | Start PostgreSQL in the background and wait until it is healthy |
 | `pnpm db:down`     | Stop and remove the container; the data stays in the volume     |
 | `pnpm db:logs`     | Follow the PostgreSQL logs (Ctrl+C to stop)                     |
-| `pnpm db:migrate`  | Apply pending migrations from `apps/api/drizzle/`               |
+| `pnpm db:migrate`  | Apply pending migrations and create the job queue's tables      |
 | `pnpm db:generate` | Generate a migration from changes in `apps/api/src/db/schema/`  |
 | `pnpm db:check`    | Check that the committed migrations are consistent              |
 | `pnpm db:seed`     | Fill an empty catalog with placeholder data (never production)  |
@@ -128,10 +128,13 @@ An iPhone has no such forwarding and needs an HTTPS deployment.
 
 In production, `NODE_ENV=production` must be set (without it the API keeps its local defaults and serves Swagger UI), `ADMIN_ORIGIN` must be HTTPS, `ADMIN_RP_ID` the shared registrable domain (`knopagift.com`), `ADMIN_CODE_SECRET` a random value of at least 32 bytes (`openssl rand -base64 32`), `MEDIA_STORAGE=s3` with its settings ([media storage](docs/media-storage.md)), and `TRUST_PROXY` set when the API runs behind a reverse proxy (`apps/api/.env.example`). The admin CLI reads the same configuration, so it needs all of these too, the media settings included.
 
+The background worker (`node dist/worker.js`) is a separate process that needs only `NODE_ENV`, `DATABASE_URL`, the media settings and, optionally, `WORKER_*` ([background jobs](docs/background-jobs.md)).
+
 ## Documentation
 
 - [Project plan](docs/plan.md)
 - [Media storage](docs/media-storage.md)
+- [Background jobs](docs/background-jobs.md)
 - [Architecture decision records](docs/adr/README.md)
 - [Contributing: workflow, branches, commits, Definition of Done](CONTRIBUTING.md)
 

@@ -128,3 +128,7 @@ Removing media hides it at once (soft delete). A job deletes its public files af
   - E1: a photo guide (place, light, tripod, angle, background, Photoroom template) so photos look the same.
   - E7: 360° viewer and capture method, compared on one or two products (real frames vs AI-synthesised).
   - Infrastructure (ADR-0008): R2 buckets, `media.knopagift.com`, lifecycle rule, credentials in `.env.example`.
+
+## Notes
+
+- **2026-12-29 (#72):** the queue is **pg-boss** 12 (MIT), not our own job table. It brings the parts that are easy to get wrong: recovery of jobs from crashed workers, back-off, schedules that run once with several workers, dead letter queues, and enqueuing inside a Drizzle transaction. The cost is a dependency with one maintainer and tables outside the Drizzle schema: they live in the schema `pgboss` and are created and upgraded by `pnpm db:migrate` only (ADR-0005, rule 4). "One video at a time" holds across all workers, through a singleton queue. How to write a job: [background jobs](../background-jobs.md).

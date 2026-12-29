@@ -78,7 +78,7 @@ A modular monolith, no microservices. A new feature is a new NestJS module plus 
 | --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Storefront `apps/web` | Next.js App Router, React, TypeScript, next-intl, Tailwind CSS 4 (ADR-0012), Motion, GSAP                                                                                   |
 | Admin `apps/admin`    | Vite, React, TanStack Router, TanStack Query, React Hook Form + Zod, PWA                                                                                                    |
-| API `apps/api`        | NestJS, OpenAPI / Swagger, Drizzle ORM (ADR-0005)                                                                                                                           |
+| API `apps/api`        | NestJS, OpenAPI / Swagger, Drizzle ORM (ADR-0005); background worker with a pg-boss queue (ADR-0011)                                                                        |
 | Database              | PostgreSQL 18                                                                                                                                                               |
 | Shared packages       | `packages/ui` (Tailwind CSS 4, React Aria Components, ADR-0012) + Storybook, `packages/contracts` (Zod schemas, ADR-0004), `packages/api-client` (orval), `packages/config` |
 | Quality               | Vitest, Playwright, ESLint, Prettier, commitlint, gitleaks                                                                                                                  |

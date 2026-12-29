@@ -59,7 +59,7 @@ packages/config      shared tsconfig, ESLint, Prettier
 
 ```bash
 pnpm install          # install all workspaces
-pnpm dev              # run web, admin and api
+pnpm dev              # run web, admin, api and its background worker
 pnpm build            # build everything (Turborepo)
 pnpm lint             # ESLint (type-aware) in every workspace and the repository root
 pnpm typecheck        # tsc --noEmit across workspaces

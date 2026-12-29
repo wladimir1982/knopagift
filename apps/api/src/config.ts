@@ -54,11 +54,7 @@ const TRUST_PROXY_NAMES = new Set(["loopback", "linklocal", "uniquelocal"]);
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): ApiConfig {
   const isProduction = env.NODE_ENV === "production";
 
-  const port = env.PORT ? Number(env.PORT) : DEFAULT_PORT;
-  if (!Number.isInteger(port) || port <= 0 || port > 65535) {
-    throw new Error(`PORT must be an integer from 1 to 65535, got "${env.PORT}"`);
-  }
-
+  const port = loadPort(env);
   const adminOrigins = loadAdminOrigins(env.ADMIN_ORIGIN, isProduction);
   const adminRpId = loadAdminRpId(env.ADMIN_RP_ID, adminOrigins, isProduction);
 
@@ -72,6 +68,15 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): ApiConfig {
     adminCodeSecret: loadAdminCodeSecret(env.ADMIN_CODE_SECRET, isProduction),
     mediaStorage: loadMediaStorageConfig(env, { isProduction, port }),
   };
+}
+
+/** The API's port; the worker needs it too, for the URLs of locally stored media. */
+export function loadPort(env: NodeJS.ProcessEnv): number {
+  const port = env.PORT ? Number(env.PORT) : DEFAULT_PORT;
+  if (!Number.isInteger(port) || port <= 0 || port > 65535) {
+    throw new Error(`PORT must be an integer from 1 to 65535, got "${env.PORT}"`);
+  }
+  return port;
 }
 
 /** Errors never repeat the value: it is a secret. */
