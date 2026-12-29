@@ -9,6 +9,7 @@ import {
   ReadinessResponseSchema,
   StockMovementReasonSchema,
   cacheTags,
+  isAccessoryAvailability,
   isLocale,
   tracksStock,
 } from "./index.js";
@@ -35,6 +36,13 @@ describe("contracts", () => {
     expect(DEFAULT_LOCALE).toBe("pl");
     expect(isLocale("uk")).toBe(true);
     expect(isLocale("ru")).toBe(false);
+  });
+
+  it("sells an accessory from stock or made to order only", () => {
+    expect(AvailabilitySchema.options.filter(isAccessoryAvailability)).toEqual([
+      "in_stock",
+      "made_to_order",
+    ]);
   });
 
   it("defines the catalog enums", () => {

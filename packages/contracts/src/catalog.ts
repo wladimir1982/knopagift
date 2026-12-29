@@ -30,6 +30,19 @@ export const AvailabilitySchema = z.enum(AVAILABILITIES);
 
 export type Availability = z.infer<typeof AvailabilitySchema>;
 
+/**
+ * The availabilities an accessory may have (#70): a customer picks it together with a toy, so it is
+ * either there or made to order. A unique accessory is `in_stock` with a stock of 1.
+ */
+export const ACCESSORY_AVAILABILITIES = [
+  "in_stock",
+  "made_to_order",
+] as const satisfies readonly Availability[];
+
+export function isAccessoryAvailability(availability: Availability): boolean {
+  return (ACCESSORY_AVAILABILITIES as readonly Availability[]).includes(availability);
+}
+
 /** Availabilities whose variants carry a stock count. */
 export const STOCK_TRACKED_AVAILABILITIES = [
   "in_stock",

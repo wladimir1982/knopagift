@@ -13,8 +13,11 @@ export const API_VERSION_PREFIX = "v1";
  */
 export const APP_OPTIONS = { bodyParser: false } as const satisfies NestApplicationOptions;
 
-/** Large enough for a WebAuthn attestation with a certificate chain. */
-const JSON_BODY_LIMIT = "100kb";
+/**
+ * Large enough for a product with full descriptions and stories in every locale (Cyrillic takes two
+ * bytes a letter), and for a WebAuthn attestation with a certificate chain.
+ */
+const JSON_BODY_LIMIT = "256kb";
 
 /** Routing shared by the server, the tests and OpenAPI generation. */
 export function configureRouting(app: INestApplication): void {

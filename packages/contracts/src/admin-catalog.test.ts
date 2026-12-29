@@ -6,6 +6,7 @@ import {
   CreateProductRequestSchema,
   PriceSchema,
   StockAdjustmentRequestSchema,
+  UpdateAddonGroupRequestSchema,
   UpdateCategoryRequestSchema,
 } from "./index.js";
 
@@ -44,6 +45,50 @@ describe("admin catalog contracts", () => {
     ).toEqual(["translations.pl.slug"]);
     const withSlug = { translations: { pl: { ...emoji, slug: "gift" } } };
     expect(CreateCategoryRequestSchema.safeParse(withSlug).success).toBe(true);
+  });
+
+  it("takes a small Markdown subset for a product's description and story only", () => {
+    const product = (texts: object) => ({
+      availability: "in_stock",
+      translations: { pl: { ...name, ...texts } },
+    });
+    const texts = { description: "\n \n  - **a**\n  - b\n", story: "*Test*" };
+    const parsed = CreateProductRequestSchema.parse(product(texts));
+    expect(parsed.kind).toBe("product");
+    expect(parsed.translations.pl).toMatchObject({
+      description: "  - **a**\n  - b",
+      story: "*Test*",
+    });
+
+    const refused = CreateProductRequestSchema.safeParse(
+      product({ description: "a\n<b>b</b>", story: "# Title" }),
+    );
+    expect(refused.error?.issues).toMatchObject([
+      {
+        path: ["translations", "pl", "description"],
+        params: { markdown: { reason: "html", line: 2 } },
+      },
+      {
+        path: ["translations", "pl", "story"],
+        params: { markdown: { reason: "heading", line: 1 } },
+      },
+    ]);
+    const long = CreateProductRequestSchema.safeParse(product({ story: "a".repeat(10_001) }));
+    expect(issuePaths(long)).toEqual(["translations.pl.story"]);
+
+    const category = { translations: { pl: { ...name, description: "# Plain text" } } };
+    expect(CreateCategoryRequestSchema.safeParse(category).success).toBe(true);
+  });
+
+  it("limits an add-on group to at least one choice and one unit", () => {
+    expect(UpdateAddonGroupRequestSchema.safeParse({ version: 1, maxChoices: 3 }).success).toBe(
+      true,
+    );
+    const zero = { version: 1, maxChoices: 0, maxQuantity: 0 };
+    expect(issuePaths(UpdateAddonGroupRequestSchema.safeParse(zero))).toEqual([
+      "maxChoices",
+      "maxQuantity",
+    ]);
   });
 
   it("rejects a price of zero: not set yet is null", () => {

@@ -4,8 +4,9 @@
 // Updates are partial: a field that is left out does not change, and null clears it. Every update
 // sends the `version` it was based on; an older one is refused with 409 `stale_version`.
 import { z } from "zod";
-import { AvailabilitySchema, ProductStatusSchema } from "./catalog.js";
+import { AvailabilitySchema, ProductKindSchema, ProductStatusSchema } from "./catalog.js";
 import type { Locale } from "./locale.js";
+import { parseMarkdown, type MarkdownError } from "./markdown.js";
 import { CurrencySchema } from "./money.js";
 import { SlugSchema, slugify } from "./slug.js";
 
@@ -15,6 +16,10 @@ const MAX_STOCK_DELTA = 100_000;
 const MAX_LEAD_TIME_DAYS = 365;
 /** A cap on lists inside one request, not a business rule. */
 const MAX_ITEMS = 500;
+/** Caps against typing mistakes, far above any real group ("3 beds, 3 of each"). */
+const MAX_ADDON_LIMIT = 100;
+/** Three locales of descriptions and stories must fit the API's JSON body limit. */
+const MAX_MARKDOWN_LENGTH = 10_000;
 
 /** The version an update is based on, from the last answer that contained the entity. */
 export const VersionSchema = z.number().int().min(1).max(2_147_483_647);
@@ -37,6 +42,36 @@ function text(maxLength: number) {
     .refine((value) => !value.includes("\0"), "Must not contain NUL characters");
 }
 
+/** The `params` of a refused Markdown text's issue: the admin shows its own message for them. */
+export interface MarkdownIssueParams {
+  markdown: MarkdownError;
+}
+
+/**
+ * Text in the Markdown subset of src/markdown.ts. Only blank lines before it and white space after
+ * it are cut: the indentation of the first line matters to a list.
+ */
+const MarkdownTextSchema = z
+  .string()
+  .overwrite((value) =>
+    value
+      .trimEnd()
+      .replace(/^(?:[^\S\n]*\n)+/, "")
+      .normalize("NFC"),
+  )
+  .max(MAX_MARKDOWN_LENGTH)
+  .refine((value) => !value.includes("\0"), "Must not contain NUL characters")
+  .superRefine((value, context) => {
+    const result = parseMarkdown(value);
+    if (result.ok) return;
+    const { reason, line } = result.error;
+    context.addIssue({
+      code: "custom",
+      message: `Line ${line}: only paragraphs, **bold**, *italic* and simple lists are allowed (${reason})`,
+      params: { markdown: result.error } satisfies MarkdownIssueParams,
+    });
+  });
+
 // ---------------------------------------------------------------------------------------------
 // Translations: name, slug and texts of a category, collection or product in one locale
 
@@ -52,22 +87,28 @@ export const PageTranslationSchema = z.object({
 
 export type PageTranslation = z.infer<typeof PageTranslationSchema>;
 
+const PageTranslationFieldsSchema = z.object({
+  name: NameSchema,
+  slug: SlugSchema.optional(),
+  description: text(10_000).nullish(),
+  seoTitle: text(200).nullish(),
+  seoDescription: text(500).nullish(),
+});
+
+function hasSlug(translation: { name: string; slug?: string | undefined }): boolean {
+  return translation.slug !== undefined || slugify(translation.name) !== "";
+}
+
+const SLUG_ISSUE = {
+  path: ["slug"],
+  message: "No slug can be made from this name: enter one",
+};
+
 /**
  * The translation of one locale; texts left out do not change. Without a `slug` the API keeps the
  * current one, or makes a free one from the name for a new translation. Empty texts become null.
  */
-export const PageTranslationInputSchema = z
-  .object({
-    name: NameSchema,
-    slug: SlugSchema.optional(),
-    description: text(10_000).nullish(),
-    seoTitle: text(200).nullish(),
-    seoDescription: text(500).nullish(),
-  })
-  .refine((translation) => translation.slug !== undefined || slugify(translation.name) !== "", {
-    path: ["slug"],
-    message: "No slug can be made from this name: enter one",
-  });
+export const PageTranslationInputSchema = PageTranslationFieldsSchema.refine(hasSlug, SLUG_ISSUE);
 
 export type PageTranslationInput = z.infer<typeof PageTranslationInputSchema>;
 
@@ -79,6 +120,29 @@ export type PageTranslations = z.infer<typeof PageTranslationsSchema>;
 const PageTranslationChangesSchema = perLocale(PageTranslationInputSchema.nullish());
 
 export type PageTranslationChanges = z.infer<typeof PageTranslationChangesSchema>;
+
+/** A product's translation also has a story; it and the description are Markdown (ADR-0017). */
+export const ProductTranslationSchema = PageTranslationSchema.extend({
+  /** Shown in its own section of the product page; null means none. */
+  story: z.string().nullable(),
+});
+
+export type ProductTranslation = z.infer<typeof ProductTranslationSchema>;
+
+export const ProductTranslationInputSchema = PageTranslationFieldsSchema.extend({
+  description: MarkdownTextSchema.nullish(),
+  story: MarkdownTextSchema.nullish(),
+}).refine(hasSlug, SLUG_ISSUE);
+
+export type ProductTranslationInput = z.infer<typeof ProductTranslationInputSchema>;
+
+export const ProductTranslationsSchema = perLocale(ProductTranslationSchema.optional());
+
+export type ProductTranslations = z.infer<typeof ProductTranslationsSchema>;
+
+const ProductTranslationChangesSchema = perLocale(ProductTranslationInputSchema.nullish());
+
+export type ProductTranslationChanges = z.infer<typeof ProductTranslationChangesSchema>;
 
 /** Categories and collections have no draft state, so they always have a Polish translation. */
 const PublicTranslationsInputSchema = perLocale(PageTranslationInputSchema.optional()).extend({
@@ -215,7 +279,10 @@ export const PriceSchema = z.object({
 
 export type Price = z.infer<typeof PriceSchema>;
 
-const VariantLabelSchema = text(100).min(1);
+const LabelSchema = text(100).min(1);
+
+/** Locales left out do not change; null removes a label. */
+const LabelChangesSchema = perLocale(LabelSchema.nullish());
 
 export const AdminProductVariantSchema = z.object({
   id: z.uuid(),
@@ -233,8 +300,7 @@ export type AdminProductVariant = z.infer<typeof AdminProductVariantSchema>;
 export const ProductVariantInputSchema = z.object({
   sku: text(64).nullish(),
   price: PriceSchema.nullish(),
-  /** Locales left out do not change; null removes a label. */
-  labels: perLocale(VariantLabelSchema.nullish()).optional(),
+  labels: LabelChangesSchema.optional(),
 });
 
 export type ProductVariantInput = z.infer<typeof ProductVariantInputSchema>;
@@ -289,21 +355,94 @@ export const StockAdjustmentResponseSchema = z.object({
 export type StockAdjustmentResponse = z.infer<typeof StockAdjustmentResponseSchema>;
 
 // ---------------------------------------------------------------------------------------------
+// Add-on groups (ADR-0017): the accessories a product offers, such as "Bed" or "Gift box"
+
+/** One choice of a group: a variant of an accessory, with that variant's own price. */
+export const AdminAddonChoiceSchema = z.object({
+  /** Kept as long as the group offers the variant. */
+  id: z.uuid(),
+  variantId: z.uuid(),
+  /** The accessory the variant belongs to. */
+  accessoryId: z.uuid(),
+  accessoryNames: perLocale(z.string().optional()),
+  variantLabels: perLocale(z.string().optional()),
+  price: PriceSchema.nullable(),
+  /**
+   * Whether customers see the choice: its accessory is published and its variant is priced and not
+   * archived. A choice that is only out of stock stays visible, as unavailable.
+   */
+  offered: z.boolean(),
+});
+
+export type AdminAddonChoice = z.infer<typeof AdminAddonChoiceSchema>;
+
+export const AdminAddonGroupSchema = z.object({
+  id: z.uuid(),
+  labels: perLocale(z.string().optional()),
+  /** How many different choices a customer can pick; may exceed the choices there are today. */
+  maxChoices: z.number().int(),
+  /** How many of one choice a customer can pick. */
+  maxQuantity: z.number().int(),
+  /** Whether at least one choice must be picked. */
+  required: z.boolean(),
+  /** In display order. */
+  choices: z.array(AdminAddonChoiceSchema),
+});
+
+export type AdminAddonGroup = z.infer<typeof AdminAddonGroupSchema>;
+
+const AddonLimitSchema = z.number().int().min(1).max(MAX_ADDON_LIMIT);
+
+/**
+ * `version` is the product's: it covers its add-on groups. A group without all its labels or choices
+ * is fine in a draft; a published or hidden product must stay publishable.
+ */
+export const UpdateAddonGroupRequestSchema = z.object({
+  version: VersionSchema,
+  labels: LabelChangesSchema.optional(),
+  maxChoices: AddonLimitSchema.optional(),
+  maxQuantity: AddonLimitSchema.optional(),
+  required: z.boolean().optional(),
+  /** The accessory variants on offer, in display order. Replaces the whole list. */
+  variantIds: z.array(z.uuid()).max(MAX_ITEMS).optional(),
+});
+
+export type UpdateAddonGroupRequest = z.infer<typeof UpdateAddonGroupRequestSchema>;
+
+/** A new group goes after the others. By default one unit of one choice, and not required. */
+export const CreateAddonGroupRequestSchema = UpdateAddonGroupRequestSchema;
+
+export type CreateAddonGroupRequest = z.infer<typeof CreateAddonGroupRequestSchema>;
+
+export const ReorderAddonGroupsRequestSchema = ReorderProductVariantsRequestSchema;
+
+export type ReorderAddonGroupsRequest = z.infer<typeof ReorderAddonGroupsRequestSchema>;
+
+/** The product's version, in the query string because DELETE has no body. */
+export const RemoveAddonGroupQuerySchema = RemoveProductVariantQuerySchema;
+
+export type RemoveAddonGroupQuery = z.infer<typeof RemoveAddonGroupQuerySchema>;
+
+// ---------------------------------------------------------------------------------------------
 // Products
 
 export const AdminProductSchema = z.object({
   id: z.uuid(),
+  /** Set when the product is created and never changed. */
+  kind: ProductKindSchema,
   status: ProductStatusSchema,
   availability: AvailabilitySchema,
   /** Days to make the product; only for `made_to_order`. */
   leadTimeDays: z.number().int().nullable(),
   categoryId: z.uuid().nullable(),
   collectionIds: z.array(z.uuid()),
-  translations: PageTranslationsSchema,
+  translations: ProductTranslationsSchema,
   /** Live variants in display order; a product without options has one, without labels. */
   variants: z.array(AdminProductVariantSchema),
+  /** In display order; an accessory has none. */
+  addonGroups: z.array(AdminAddonGroupSchema),
   archivedAt: z.iso.datetime().nullable(),
-  /** Covers translations, collections and variants, but not stock: a sale never makes it stale. */
+  /** Covers translations, collections, variants and add-on groups, but not stock: a sale never makes it stale. */
   version: VersionSchema,
   createdAt: z.iso.datetime(),
   updatedAt: z.iso.datetime(),
@@ -315,15 +454,17 @@ const LeadTimeDaysSchema = z.number().int().min(1).max(MAX_LEAD_TIME_DAYS);
 
 /**
  * Creates a draft, so almost everything can be filled in later; one name is enough to find it. A
- * `one_of_a_kind` product takes one variant at most.
+ * `one_of_a_kind` product takes one variant at most. An accessory is `in_stock` or `made_to_order`
+ * and belongs to no collections.
  */
 export const CreateProductRequestSchema = z.object({
+  kind: ProductKindSchema.default("product"),
   availability: AvailabilitySchema,
   /** Kept only when the availability is `made_to_order`. */
   leadTimeDays: LeadTimeDaysSchema.nullish(),
   categoryId: z.uuid().nullish(),
   collectionIds: z.array(z.uuid()).max(MAX_ITEMS).optional(),
-  translations: perLocale(PageTranslationInputSchema.optional()).refine(
+  translations: perLocale(ProductTranslationInputSchema.optional()).refine(
     (translations) => Object.values(translations).some((translation) => translation !== undefined),
     "At least one translation is required",
   ),
@@ -346,7 +487,7 @@ export const UpdateProductRequestSchema = z.object({
   categoryId: z.uuid().nullish(),
   /** Replaces the whole set. */
   collectionIds: z.array(z.uuid()).max(MAX_ITEMS).optional(),
-  translations: PageTranslationChangesSchema.optional(),
+  translations: ProductTranslationChangesSchema.optional(),
 });
 
 export type UpdateProductRequest = z.infer<typeof UpdateProductRequestSchema>;
@@ -362,6 +503,7 @@ export const DEFAULT_PAGE_SIZE = 24;
 export const AdminProductListQuerySchema = z.object({
   page: z.coerce.number().int().min(1).max(100_000).default(1),
   limit: z.coerce.number().int().min(1).max(100).default(DEFAULT_PAGE_SIZE),
+  kind: ProductKindSchema.optional(),
   status: ProductStatusSchema.optional(),
   availability: AvailabilitySchema.optional(),
   /** Products of the category and of its subcategories. */
@@ -375,6 +517,7 @@ export type AdminProductListQuery = z.infer<typeof AdminProductListQuerySchema>;
 
 export const AdminProductListItemSchema = AdminProductSchema.pick({
   id: true,
+  kind: true,
   status: true,
   availability: true,
   categoryId: true,
