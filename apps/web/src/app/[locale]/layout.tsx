@@ -1,5 +1,6 @@
 import { LOCALES, isLocale } from "@knopagift/contracts";
-import type { Metadata } from "next";
+import { THEME_COLORS, THEME_SCRIPT, ThemeSwitch } from "@knopagift/ui";
+import type { Metadata, Viewport } from "next";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 import { getDictionary } from "../../i18n/get-dictionary";
@@ -9,6 +10,13 @@ import "../globals.css";
 export function generateStaticParams() {
   return LOCALES.map((locale) => ({ locale }));
 }
+
+export const viewport: Viewport = {
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: THEME_COLORS.light },
+    { media: "(prefers-color-scheme: dark)", color: THEME_COLORS.dark },
+  ],
+};
 
 export async function generateMetadata({ params }: LayoutProps<"/[locale]">): Promise<Metadata> {
   const { locale } = await params;
@@ -35,9 +43,20 @@ export default async function LocaleLayout({
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
 
+  const dictionary = await getDictionary(locale);
+
   return (
-    <html lang={locale}>
-      <body>{children}</body>
+    // The script sets `data-theme` before React starts, so the server's <html> differs from the page's.
+    <html lang={locale} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+      </head>
+      <body>
+        {children}
+        <footer className="mx-auto max-w-page p-4">
+          <ThemeSwitch labels={dictionary.themeSwitch} />
+        </footer>
+      </body>
     </html>
   );
 }

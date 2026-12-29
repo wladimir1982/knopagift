@@ -13,5 +13,11 @@
     "pl": "Polski",
     "en": "English",
     "uk": "Українська"
+  },
+  "themeSwitch": {
+    "legend": "Тема",
+    "light": "Світла",
+    "dark": "Темна",
+    "system": "Системна"
   }
 }

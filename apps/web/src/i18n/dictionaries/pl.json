@@ -13,5 +13,11 @@
     "pl": "Polski",
     "en": "English",
     "uk": "Українська"
+  },
+  "themeSwitch": {
+    "legend": "Motyw",
+    "light": "Jasny",
+    "dark": "Ciemny",
+    "system": "Systemowy"
   }
 }
