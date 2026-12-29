@@ -56,6 +56,13 @@ describe("parseMarkdown: blocks", () => {
     ]);
   });
 
+  it("starts a numbered list after a bullet list at any number", () => {
+    expect(parsed("- a\n2. b")).toEqual([
+      { type: "bulletList", items: [[text("a")]] },
+      { type: "numberedList", start: 2, items: [[text("b")]] },
+    ]);
+  });
+
   it("treats Unicode line separators as line breaks", () => {
     expect(parsed("- a\u2028- b\u2029c")).toEqual([
       { type: "bulletList", items: [[text("a")], [text("b c")]] },

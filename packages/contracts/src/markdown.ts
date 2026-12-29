@@ -162,7 +162,7 @@ function parseBlocks(lines: readonly string[]): MarkdownDocument {
     const item = LIST_ITEM.exec(text);
     const list = open && open.type !== "paragraph" ? open : undefined;
 
-    if (item && startsItem(item, open, afterBlank)) {
+    if (item && startsItem(item, open, indent, afterBlank)) {
       if (list && indent >= list.contentIndent) throw new Refusal("nested_list", line);
       const content = item[2] ?? "";
       if (content === "") throw new Refusal("empty_list_item", line);
@@ -198,15 +198,18 @@ function parseBlocks(lines: readonly string[]): MarkdownDocument {
 }
 
 /**
- * Inside a paragraph or a bullet item only the number 1 starts a list, as in CommonMark: a sentence
- * wrapped before "2026. " stays a sentence.
+ * Inside a paragraph, or a bullet item whose wrapped lines are indented to its text, only the number 1
+ * starts a list, as in CommonMark: a sentence wrapped before "2026. " stays a sentence.
  */
 function startsItem(
   item: RegExpExecArray,
   open: OpenParagraph | OpenList | undefined,
+  indent: number,
   afterBlank: boolean,
 ): boolean {
-  const inSentence = !afterBlank && (open?.type === "paragraph" || open?.type === "bulletList");
+  const inSentence =
+    !afterBlank &&
+    (open?.type === "paragraph" || (open?.type === "bulletList" && indent >= open.contentIndent));
   return !inSentence || item[1] === undefined || Number(item[1]) === 1;
 }
 
