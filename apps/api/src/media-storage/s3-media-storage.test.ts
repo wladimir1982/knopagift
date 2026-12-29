@@ -95,6 +95,22 @@ describe("presignPut", () => {
   });
 });
 
+describe("readStart", () => {
+  it("asks for the first bytes only, and cuts an answer that ignores the range", async () => {
+    const { storage, requests } = createStorage({
+      headers: { "content-length": String(DATA.length) },
+      body: DATA,
+    });
+    expect(await storage.readStart(REF, 3)).toEqual(DATA.subarray(0, 3));
+    expect(requests[0]).toMatchObject({ method: "GET", headers: { range: "bytes=0-2" } });
+  });
+
+  it("rejects a missing object", async () => {
+    const { storage } = createStorage(NO_SUCH_KEY);
+    await expect(storage.readStart(REF, 3)).rejects.toThrow(MediaObjectNotFoundError);
+  });
+});
+
 describe("objects", () => {
   it.each([
     ["bytes", () => DATA],

@@ -106,6 +106,15 @@ describe("objects", () => {
     await expect(storage.delete(REF)).resolves.toBeUndefined();
   });
 
+  it("are read from the start, up to a length", async () => {
+    await storage.put(REF, DATA, PNG);
+    expect(await storage.readStart(REF, 3)).toEqual(DATA.subarray(0, 3));
+    expect(await storage.readStart(REF, 1000)).toEqual(DATA);
+    await expect(storage.readStart({ ...REF, key: "missing" }, 3)).rejects.toThrow(
+      MediaObjectNotFoundError,
+    );
+  });
+
   it("are deleted", async () => {
     await storage.put(REF, DATA, PNG);
     await storage.delete(REF);

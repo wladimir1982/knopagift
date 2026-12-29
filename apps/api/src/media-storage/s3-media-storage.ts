@@ -118,10 +118,28 @@ export class S3MediaStorage implements MediaStorage {
   }
 
   async get(ref: MediaObjectRef): Promise<MediaObject> {
+    return this.fetch(ref);
+  }
+
+  async readStart(ref: MediaObjectRef, length: number): Promise<Buffer> {
+    if (!Number.isInteger(length) || length <= 0) throw new RangeError(`Invalid length ${length}`);
+    const { stream } = await this.fetch(ref, `bytes=0-${length - 1}`);
+    // A store that ignores the range answers with everything: stop reading, do not download it.
+    const chunks: Buffer[] = [];
+    let received = 0;
+    for await (const chunk of stream as AsyncIterable<Buffer>) {
+      chunks.push(chunk);
+      received += chunk.length;
+      if (received >= length) break;
+    }
+    return Buffer.concat(chunks).subarray(0, length);
+  }
+
+  private async fetch(ref: MediaObjectRef, range?: string): Promise<MediaObject> {
     const target = this.target(ref);
     let body: unknown;
     try {
-      const output = await this.client.send(new GetObjectCommand(target));
+      const output = await this.client.send(new GetObjectCommand({ ...target, Range: range }));
       body = output.Body;
       // Node's HTTP handler always answers with a Readable; the SDK type also covers browsers.
       if (!(output.Body instanceof Readable)) {

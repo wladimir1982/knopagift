@@ -72,6 +72,11 @@ export interface MediaStorage {
   /** Rejects with MediaObjectNotFoundError when there is no such object. */
   get(ref: MediaObjectRef): Promise<MediaObject>;
   /**
+   * The first `length` bytes, or the whole object when it is shorter, without reading the rest: to
+   * tell a file's type by its content. Rejects with MediaObjectNotFoundError like get().
+   */
+  readStart(ref: MediaObjectRef, length: number): Promise<Buffer>;
+  /**
    * Undefined when there is no such object. S3 answers the same for a bucket that does not exist, so
    * a wrong bucket name looks like a missing object here.
    */
