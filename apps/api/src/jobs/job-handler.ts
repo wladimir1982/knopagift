@@ -28,7 +28,8 @@ export interface JobHandler<T extends object = object> {
   run(data: T, context: JobContext): Promise<void>;
   /**
    * Called once the job has failed for good: out of attempts (a crashed worker or a timeout
-   * included) or a PermanentJobError. It is itself retried until it succeeds.
+   * included) or a PermanentJobError. It is itself retried, for about
+   * two weeks.
    */
   onPermanentFailure?(data: T, failure: JobFailure): Promise<void>;
 }
@@ -57,22 +58,33 @@ export const JOB_FAILURE_CODES = {
 } as const;
 
 export function toJobFailure(error: unknown): JobFailure {
-  if (error instanceof PermanentJobError) return { code: error.code, message: error.message };
+  const message = error instanceof Error ? error.message : String(error);
   return {
-    code: JOB_FAILURE_CODES.unexpected,
-    message: error instanceof Error ? error.message : String(error),
+    code: error instanceof PermanentJobError ? error.code : JOB_FAILURE_CODES.unexpected,
+    // PostgreSQL cannot store NUL in jsonb, and messages may quote a file's content.
+    message: message.replaceAll("\0", ""),
   };
 }
 
-const recordedFailure = z.object({ code: z.string(), message: z.string() });
+const recordedFailure = z.object({
+  jobFailure: z.object({ code: z.string(), message: z.string() }),
+});
 
 /**
- * Reads the failure recorded on a job. Attempts that end in our own code record a JobFailure;
+ * What is stored on a failed job. Wrapped, because pg-boss stores its own errors in the same place
+ * and those of PostgreSQL and Node.js have a `code` and a `message` too.
+ */
+export function recordJobFailure(failure: JobFailure): z.infer<typeof recordedFailure> {
+  return { jobFailure: failure };
+}
+
+/**
+ * Reads the failure recorded on a job. Attempts that end in our own code use recordJobFailure();
  * anything else was written by pg-boss itself, about an attempt that never got to report.
  */
 export function readJobFailure(output: unknown): JobFailure {
   const recorded = recordedFailure.safeParse(output);
-  if (recorded.success) return recorded.data;
+  if (recorded.success) return recorded.data.jobFailure;
   return {
     code: JOB_FAILURE_CODES.interrupted,
     message: "The attempt timed out, or its worker stopped before finishing it",

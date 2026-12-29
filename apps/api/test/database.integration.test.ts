@@ -57,6 +57,21 @@ describe("database (integration)", () => {
     expect((await readVersion()).rows).toEqual(before.rows);
   });
 
+  it("reports a queue migration that pg-boss refuses to run", async () => {
+    await withClient(testDatabaseUrl, (client) =>
+      client.query(
+        "insert into pgboss.bam (name, version, status, table_name, command) values ('test', 1, 'rejected', 'job_common', 'select 1')",
+      ),
+    );
+    try {
+      await expect(runMigrations(testDatabaseUrl)).rejects.toThrow(/rejected/);
+    } finally {
+      await withClient(testDatabaseUrl, (client) =>
+        client.query("delete from pgboss.bam where name = 'test'"),
+      );
+    }
+  });
+
   it("enables unaccent and pg_trgm", async () => {
     await withClient(testDatabaseUrl, async (client) => {
       const extensions = await client.query<{ extname: string }>(

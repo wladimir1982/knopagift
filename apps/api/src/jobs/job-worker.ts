@@ -8,6 +8,7 @@ import {
   JOB_FAILURE_CODES,
   PermanentJobError,
   readJobFailure,
+  recordJobFailure,
   toJobFailure,
   type JobHandler,
 } from "./job-handler";
@@ -134,7 +135,7 @@ export class JobWorker implements BeforeApplicationShutdown {
       return {
         id: job.id,
         status: error instanceof PermanentJobError ? "deadletter" : "failed",
-        output: failure,
+        output: recordJobFailure(failure),
       };
     }
   }
@@ -149,7 +150,11 @@ export class JobWorker implements BeforeApplicationShutdown {
     try {
       await handler.onPermanentFailure?.(data.data, failure);
     } catch (error) {
-      this.logger.error(`Permanent-failure hook failed (${label}): ${toJobFailure(error).message}`);
+      const next =
+        job.retryCount < job.retryLimit ? "will be retried" : "GIVEN UP, handle it by hand";
+      this.logger.error(
+        `Permanent-failure hook failed (${label}), ${next}: ${toJobFailure(error).message}`,
+      );
       throw error;
     }
   }

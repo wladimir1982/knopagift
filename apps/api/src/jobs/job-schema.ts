@@ -34,8 +34,10 @@ export async function migrateJobSchema(databaseUrl: string): Promise<void> {
     for (;;) {
       const statuses = await boss.getBamStatus();
       if (failure) throw failure;
-      if (statuses.some(({ status }) => status === "failed")) {
-        throw new Error("A background migration of the job queue failed; run the migration again");
+      // "failed" was left by an earlier run: pg-boss tries it again within a minute, and a new failure
+      // is an "error" event. "rejected" (missing in its types) is a command it will never run.
+      if (statuses.some(({ status }) => (status as string) === "rejected")) {
+        throw new Error("pg-boss rejected a background migration: see the table pgboss.bam");
       }
       if (statuses.every(({ status }) => status === "completed")) return;
       if (Date.now() > deadline) throw new Error("Migrating the job queue took too long");

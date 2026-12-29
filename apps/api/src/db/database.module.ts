@@ -14,7 +14,12 @@ import { DATABASE, PG_POOL, type Database } from "./database.tokens";
 export interface DatabaseModuleOptions {
   /** PostgreSQL connection string. */
   url: string;
+  /** Most connections in the pool. */
+  poolSize?: number;
 }
+
+/** The default of `pg`. */
+export const DEFAULT_POOL_SIZE = 10;
 
 /**
  * How long a request waits for a connection (new, or free in the pool) before it fails. Short, so
@@ -49,6 +54,7 @@ export class DatabaseModule {
           useFactory: (): Pool => {
             const pool = new Pool({
               connectionString: options.url,
+              max: options.poolSize ?? DEFAULT_POOL_SIZE,
               connectionTimeoutMillis: CONNECTION_TIMEOUT_MS,
             });
             // An idle client that loses its connection emits "error" on the pool; without a

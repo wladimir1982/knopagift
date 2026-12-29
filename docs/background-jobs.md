@@ -26,7 +26,7 @@ The API and the worker never create or change the queue's tables. A worker start
 
 A rejected `run()` is retried with exponential back-off and jitter: by default 5 more attempts, the first after 30–60 seconds, each delay about twice the previous one, an hour at most. A `PermanentJobError` is not retried.
 
-When a job fails for good, `onPermanentFailure(data, { code, message })` is called, also when the last attempt was cut off by a crash, a timeout or a shutdown. The failed job waits in the queue `<name>.failed`, so the hook is itself retried if it fails. `code` is stable:
+When a job fails for good, `onPermanentFailure(data, { code, message })` is called, also when the last attempt was cut off by a crash, a timeout or a shutdown. The failed job waits in the queue `<name>.failed`, so the hook is itself retried if it fails: hourly after the first few attempts, for about two weeks. Then the worker logs that it gave up. `code` is stable:
 
 | Code                                | Meaning                                             |
 | ----------------------------------- | --------------------------------------------------- |

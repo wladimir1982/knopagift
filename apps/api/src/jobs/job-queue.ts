@@ -18,6 +18,8 @@ export class JobQueue implements BeforeApplicationShutdown {
   /**
    * Enqueues a job and returns its id. With the caller's transaction, the job exists only if that
    * transaction commits, and no worker sees it before.
+   * The first job of a queue after a start also takes a second connection from the pool, to set the
+   * queue up.
    */
   async enqueue<T extends object>(
     job: JobDefinition<T>,

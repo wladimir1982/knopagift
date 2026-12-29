@@ -10,6 +10,9 @@ const HEARTBEAT_SECONDS = 60;
 
 const startRetry = z.object({ type: z.literal("start_retry"), error: z.string() });
 
+/** Attempts of the permanent-failure hook: an hour apart after the first few, so about two weeks. */
+const FAILURE_HOOK_RETRY_LIMIT = 14 * 24;
+
 /**
  * A pg-boss instance over the application's own pool, which it never closes. It never creates or
  * changes tables: that is `pnpm db:migrate` (ADR-0005, rule 4).
@@ -46,7 +49,7 @@ export async function ensureJobQueue(boss: PgBoss, job: JobDefinition): Promise<
   await ensureQueue(boss, {
     name: failedQueue,
     policy: "standard",
-    retryLimit: 10,
+    retryLimit: FAILURE_HOOK_RETRY_LIMIT,
     retryDelay: 30,
     retryBackoff: true,
     retryDelayMax: 60 * 60,

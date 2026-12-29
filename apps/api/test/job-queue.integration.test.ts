@@ -3,6 +3,7 @@ import { setTimeout as sleep } from "node:timers/promises";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 import { DATABASE, type Database } from "../src/db/database.tokens";
+import { failedQueueName } from "../src/jobs/job-definition";
 import { PermanentJobError } from "../src/jobs/job-handler";
 import { JobQueue } from "../src/jobs/job-queue";
 import {
@@ -14,7 +15,7 @@ import {
   WAIT,
   type TestJobData,
 } from "./support/job-helpers";
-import { createTestDatabase, type TestDatabase } from "./support/test-database";
+import { createTestDatabase, withClient, type TestDatabase } from "./support/test-database";
 
 describe("job queue (integration)", () => {
   let database: TestDatabase;
@@ -114,10 +115,28 @@ describe("job queue (integration)", () => {
     );
   });
 
+  it("retries a permanent-failure hook that fails", async () => {
+    const job = testJob({ retryLimit: 0 });
+    const onPermanentFailure = vi.fn(() => Promise.reject(new Error("hook broken")));
+    const app = await startWorker(database.url, [
+      handlerFor(job, () => Promise.reject(new Error("broken")), onPermanentFailure),
+    ]);
+
+    await app.get(JobQueue).enqueue(job, { value: 1 });
+
+    await vi.waitFor(() => expect(onPermanentFailure).toHaveBeenCalled(), WAIT);
+    await vi.waitFor(async () => {
+      const states = await withClient(database.url, (client) =>
+        client.query("select state from pgboss.job where name = $1", [failedQueueName(job)]),
+      );
+      expect(states.rows).toEqual([{ state: "retry" }]);
+    }, WAIT);
+  });
+
   it("does not retry a PermanentJobError and passes its code to the hook", async () => {
     const job = testJob();
     const run = vi.fn(() =>
-      Promise.reject(new PermanentJobError("unsupported_file", "not a JPEG")),
+      Promise.reject(new PermanentJobError("unsupported_file", "not a \0JPEG")),
     );
     const onPermanentFailure = vi.fn(() => Promise.resolve());
     const app = await startWorker(database.url, [handlerFor(job, run, onPermanentFailure)]);
