@@ -14,9 +14,10 @@ import { DATABASE, type Database, type Transaction } from "../db/database.tokens
 import { categories, productCollections, productTranslations, products } from "../db/schema";
 import { SqlState, onSqlState } from "../db/sql-state";
 import { ProblemException } from "../http/problem";
+import { assertAccessoryRules } from "./accessories";
 import { requireVersion } from "./edits";
 import { assertOneOfAKind } from "./one-of-a-kind";
-import { productTranslationStore, savePageTranslations } from "./page-translations";
+import { saveProductTranslations } from "./page-translations";
 import {
   hasTranslation,
   insertVariant,
@@ -24,6 +25,7 @@ import {
   loadProductListItems,
   lockProduct,
   lockProductForEdit,
+  variantInUse,
 } from "./product.repository";
 import {
   assertPublishable,
@@ -78,12 +80,14 @@ export class ProductsService {
 
   /** A new product is always a draft, so the storefront is not affected. */
   async create(input: CreateProductRequest): Promise<AdminProduct> {
+    assertAccessoryRules(input, input.collectionIds);
     return this.db.transaction(async (tx) => {
       const { availability } = input;
       const [row] = await onSqlState(
         tx
           .insert(products)
           .values({
+            kind: input.kind,
             availability,
             leadTimeDays: availability === "made_to_order" ? input.leadTimeDays : null,
             categoryId: input.categoryId,
@@ -95,7 +99,7 @@ export class ProductsService {
       if (!row) throw new Error("No product was created");
       const productId = row.id;
 
-      await savePageTranslations(tx, productTranslationStore, productId, input.translations);
+      await saveProductTranslations(tx, productId, input.translations);
       await replaceCollections(tx, productId, input.collectionIds ?? []);
       // Every product has at least one variant; the default one has no label and no price yet.
       for (const [position, variant] of (input.variants ?? [{}]).entries()) {
@@ -124,6 +128,7 @@ export class ProductsService {
       addTags(tags, await productTags(tx, id));
 
       const availability = input.availability ?? current.availability;
+      assertAccessoryRules({ kind: current.kind, availability }, input.collectionIds);
       const leadTimeDays =
         input.leadTimeDays === undefined ? current.leadTimeDays : input.leadTimeDays;
       const fields = {
@@ -139,7 +144,7 @@ export class ProductsService {
       }
       if (input.collectionIds) await replaceCollections(tx, id, input.collectionIds);
       if (input.translations) {
-        await savePageTranslations(tx, productTranslationStore, id, input.translations);
+        await saveProductTranslations(tx, id, input.translations);
         if (!(await hasTranslation(tx, id))) {
           throw new ProblemException(HttpStatus.BAD_REQUEST, "validation_failed", undefined, [
             "translations",
@@ -195,7 +200,8 @@ export class ProductsService {
 
   /**
    * Deletes a draft with everything it owns. Irreversible, so it needs a recent passkey
-   * confirmation (ADR-0006). A draft with stock movements stays: the log is append-only.
+   * confirmation (ADR-0006). A draft with stock movements stays: the log is append-only. So does an
+   * accessory that a product offers: remove the choice first (#70).
    */
   async remove(session: AdminSession, id: string): Promise<void> {
     assertRecentStepUp(session, new Date());
@@ -207,14 +213,15 @@ export class ProductsService {
       await onSqlState(
         tx.delete(products).where(eq(products.id, id)),
         SqlState.restrictViolation,
-        () => new ProblemException(HttpStatus.CONFLICT, "product_has_stock_history"),
+        variantInUse,
       );
     });
   }
 
   private listFilter(query: AdminProductListQuery): SQL | undefined {
-    const { status, availability, categoryId, collectionId, search } = query;
+    const { kind, status, availability, categoryId, collectionId, search } = query;
     return and(
+      kind && eq(products.kind, kind),
       status && eq(products.status, status),
       availability && eq(products.availability, availability),
       categoryId

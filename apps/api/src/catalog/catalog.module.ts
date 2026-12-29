@@ -1,4 +1,6 @@
 import { Module, type DynamicModule } from "@nestjs/common";
+import { AddonGroupsService } from "./addon-groups.service";
+import { AdminAddonGroupsController } from "./admin-addon-groups.controller";
 import { AdminCategoriesController } from "./admin-categories.controller";
 import { AdminCollectionsController } from "./admin-collections.controller";
 import { AdminProductVariantsController } from "./admin-product-variants.controller";
@@ -24,6 +26,7 @@ export class CatalogModule {
         AdminCollectionsController,
         AdminProductsController,
         AdminProductVariantsController,
+        AdminAddonGroupsController,
       ],
       providers: [
         { provide: STOREFRONT_REVALIDATOR, useValue: options.revalidator },
@@ -32,6 +35,7 @@ export class CatalogModule {
         CollectionsService,
         ProductsService,
         ProductVariantsService,
+        AddonGroupsService,
       ],
     };
   }

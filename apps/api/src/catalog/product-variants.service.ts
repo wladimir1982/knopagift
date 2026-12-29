@@ -12,6 +12,7 @@ import { and, eq, isNull, sql } from "drizzle-orm";
 import { assertRecentStepUp, type AdminSession } from "../admin-auth/admin-session";
 import { DATABASE, type Database, type Transaction } from "../db/database.tokens";
 import { productVariants, products, stockMovements } from "../db/schema";
+import { SqlState, onSqlState } from "../db/sql-state";
 import { ProblemException } from "../http/problem";
 import { reorder, requireFound } from "./edits";
 import { assertOneOfAKind, assertOneOfAKindAdjustment } from "./one-of-a-kind";
@@ -22,6 +23,7 @@ import {
   lockProduct,
   lockProductForEdit,
   updateVariant,
+  variantInUse,
 } from "./product.repository";
 import { assertPublishable, mustStayPublishable } from "./publishing";
 import { adjustStock, writeOffStock } from "./stock.repository";
@@ -73,7 +75,8 @@ export class ProductVariantsService {
 
   /**
    * Deletes a variant without stock movements and archives one that has them, after writing off its
-   * units left (#59). Deleting is irreversible, so it needs a recent passkey confirmation (ADR-0006).
+   * units left (#59). A variant offered as an add-on choice is archived too, which hides the choice,
+   * but never deleted: remove the choice first (#70). Deleting is irreversible, so it needs a recent passkey confirmation (ADR-0006).
    */
   async remove(
     session: AdminSession,
@@ -96,7 +99,11 @@ export class ProductVariantsService {
           .set({ archivedAt: sql`now()` })
           .where(ofVariant);
       } else {
-        await tx.delete(productVariants).where(ofVariant);
+        await onSqlState(
+          tx.delete(productVariants).where(ofVariant),
+          SqlState.restrictViolation,
+          variantInUse,
+        );
       }
     });
   }
