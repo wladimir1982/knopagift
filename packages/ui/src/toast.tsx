@@ -46,7 +46,7 @@ export function showToast(message: ToastMessage): () => void {
 }
 
 const toast = cva(
-  "flex flex-wrap items-center gap-2 rounded-card border bg-surface-raised p-2 text-text shadow-overlay",
+  "flex items-start gap-2 rounded-card border bg-surface-raised p-2 text-text shadow-overlay",
   {
     variants: {
       tone: {
@@ -70,20 +70,22 @@ export function Toasts() {
           const { text, tone = "neutral", action } = item.content;
           return (
             <AriaToast toast={item} data-tone={tone} className={toast({ tone })}>
-              <AriaToastContent className="min-w-0 grow basis-0 px-2 wrap-anywhere">
-                <Text slot="title">{text}</Text>
-              </AriaToastContent>
-              {action && (
-                <Button
-                  variant="secondary"
-                  onPress={() => {
-                    action.onPress();
-                    queue.close(item.key);
-                  }}
-                >
-                  {action.label}
-                </Button>
-              )}
+              <div className="flex min-h-target min-w-0 grow flex-wrap items-center gap-2 ps-2">
+                <AriaToastContent className="min-w-0 grow wrap-anywhere">
+                  <Text slot="title">{text}</Text>
+                </AriaToastContent>
+                {action && (
+                  <Button
+                    variant="secondary"
+                    onPress={() => {
+                      action.onPress();
+                      queue.close(item.key);
+                    }}
+                  >
+                    {action.label}
+                  </Button>
+                )}
+              </div>
               <AriaButton
                 slot="close"
                 className="flex size-target shrink-0 cursor-pointer items-center justify-center rounded-control transition-colors data-hovered:bg-highlight data-pressed:bg-highlight"

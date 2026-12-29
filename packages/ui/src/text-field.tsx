@@ -28,14 +28,29 @@ type Shared = FieldTexts &
  */
 export interface TextFieldProps extends Shared {
   placeholder?: string;
+  /** What a phone's keyboard capitalises: `none` for addresses and codes. */
+  autoCapitalize?: "none" | "sentences" | "words" | "characters";
   ref?: Ref<HTMLInputElement>;
 }
 
-export function TextField({ label, hint, error, placeholder, ref, ...props }: TextFieldProps) {
+export function TextField({
+  label,
+  hint,
+  error,
+  placeholder,
+  autoCapitalize,
+  ref,
+  ...props
+}: TextFieldProps) {
   return (
     <AriaTextField {...props} {...validation(error)} className={FIELD}>
       <FieldFrame label={label} hint={hint} error={error}>
-        <Input ref={ref} placeholder={placeholder} className={CONTROL} />
+        <Input
+          ref={ref}
+          placeholder={placeholder}
+          autoCapitalize={autoCapitalize}
+          className={CONTROL}
+        />
       </FieldFrame>
     </AriaTextField>
   );
