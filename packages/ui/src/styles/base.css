@@ -1,0 +1,58 @@
+/* Defaults of plain elements in both apps. Any utility class overrides them. */
+@layer base {
+  body {
+    background-color: var(--color-surface);
+    color: var(--color-text);
+    font-size: var(--text-base);
+    line-height: var(--text-base--line-height);
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-heading);
+    font-weight: var(--font-weight-bold);
+  }
+
+  h1 {
+    margin-block: var(--spacing-6);
+    font-size: var(--text-2xl);
+    line-height: var(--text-2xl--line-height);
+  }
+
+  h2 {
+    margin-block: var(--spacing-6) var(--spacing-4);
+    font-size: var(--text-xl);
+    line-height: var(--text-xl--line-height);
+  }
+
+  h3 {
+    margin-block: var(--spacing-4);
+    font-size: var(--text-lg);
+    line-height: var(--text-lg--line-height);
+  }
+
+  p {
+    margin-block: var(--spacing-4);
+  }
+
+  a {
+    color: var(--color-accent);
+    text-decoration-line: underline;
+    text-underline-offset: 0.2em;
+  }
+
+  a:hover {
+    color: var(--color-accent-hover);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+
+  /* Headings and messages take the focus only from code, when the page or the step changes. */
+  [tabindex="-1"]:focus-visible {
+    outline: none;
+  }
+}

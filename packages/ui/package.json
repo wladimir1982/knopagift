@@ -2,14 +2,15 @@
   "name": "@knopagift/ui",
   "version": "0.0.0",
   "private": true,
-  "description": "KnopaGift design system: components and tokens shared by storefront and admin. Storybook follows in its own issue.",
+  "description": "KnopaGift design system: components and tokens shared by storefront and admin (ADR-0012).",
   "type": "module",
   "sideEffects": false,
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
-    }
+    },
+    "./styles.css": "./src/styles/index.css"
   },
   "files": [
     "dist"
@@ -29,6 +30,8 @@
     "@knopagift/config": "workspace:*",
     "@testing-library/dom": "catalog:",
     "@testing-library/react": "catalog:",
+    "@testing-library/user-event": "catalog:",
+    "@types/node": "catalog:",
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
     "eslint": "catalog:",
@@ -37,5 +40,8 @@
     "react-dom": "catalog:",
     "typescript": "catalog:",
     "vitest": "catalog:"
+  },
+  "dependencies": {
+    "tailwindcss": "catalog:"
   }
 }

@@ -1,0 +1,127 @@
+/*
+ * Semantic tokens: what components use (ADR-0012). Values are PROVISIONAL until the E1 art
+ * direction; the names are meant to stay. How to use and change them: docs/design-tokens.md.
+ */
+
+/* No default Tailwind theme: classes such as `bg-blue-500` do not exist. `static` writes every
+   variable to the CSS, also those that only hand-written CSS or scripts use. */
+@theme static {
+  --*: initial;
+
+  /* Colour, light theme. tokens.test.ts checks every pair in both themes. */
+  --color-surface: var(--color-neutral-50);
+  --color-surface-raised: var(--color-neutral-0);
+  --color-text: var(--color-neutral-900);
+  --color-text-muted: var(--color-neutral-600);
+  --color-accent: var(--color-accent-600);
+  --color-accent-hover: var(--color-accent-700);
+  --color-on-accent: var(--color-neutral-0);
+  /* Decorative lines; the outline of a control is `border-strong`. */
+  --color-border: var(--color-neutral-300);
+  --color-border-strong: var(--color-neutral-500);
+  --color-focus: var(--color-accent-600);
+  --color-danger: var(--color-red-700);
+  --color-success: var(--color-green-700);
+
+  /* Type. An app that loads a web font sets `--font-*-file` (docs/design-tokens.md, Fonts). */
+  --font-body: var(--font-body-file, system-ui), system-ui, sans-serif;
+  --font-heading: var(--font-heading-file, system-ui), system-ui, sans-serif;
+  --default-font-family: var(--font-body);
+  --text-sm: var(--type-1);
+  --text-sm--line-height: 1.5;
+  --text-base: var(--type-2);
+  --text-base--line-height: 1.5;
+  --text-lg: var(--type-3);
+  --text-lg--line-height: 1.4;
+  --text-xl: var(--type-4);
+  --text-xl--line-height: 1.3;
+  --text-2xl: var(--type-5);
+  --text-2xl--line-height: 1.2;
+  --font-weight-normal: 400;
+  --font-weight-semibold: 600;
+  --font-weight-bold: 700;
+
+  /* Spacing: only these steps exist. `target` is the smallest touch target, 44 px. */
+  --spacing-0: 0;
+  --spacing-1: var(--space-1);
+  --spacing-2: var(--space-2);
+  --spacing-3: var(--space-3);
+  --spacing-4: var(--space-4);
+  --spacing-6: var(--space-6);
+  --spacing-8: var(--space-8);
+  --spacing-12: var(--space-12);
+  --spacing-target: var(--space-11);
+
+  /* Width of a page's content: `max-w-page` */
+  --container-page: 40rem;
+
+  /* Radii */
+  --radius-control: var(--round-1);
+  --radius-card: var(--round-2);
+  --radius-full: var(--round-full);
+
+  /* Shadows */
+  --shadow-raised: 0 1px 3px rgb(0 0 0 / 0.16);
+  --shadow-overlay: 0 8px 28px rgb(0 0 0 / 0.24);
+
+  /* Layers: `z-header`, `z-overlay`, `z-toast` */
+  --z-index-header: 10;
+  --z-index-overlay: 20;
+  --z-index-toast: 30;
+
+  /* Motion: `duration-fast`, `ease-standard`. ADR-0013 extends these. */
+  --transition-duration-fast: 120ms;
+  --transition-duration-normal: 240ms;
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --default-transition-duration: var(--transition-duration-fast);
+  --default-transition-timing-function: var(--ease-standard);
+
+  /* Breakpoints, mobile first. Media queries cannot read variables, so these are plain values. */
+  --breakpoint-sm: 40rem;
+  --breakpoint-md: 48rem;
+  --breakpoint-lg: 64rem;
+}
+
+/* The one rule for "dark": an explicit choice, or the system's scheme without one. The tokens below
+   and the `dark:` classes both come from it, so they never disagree. */
+@custom-variant dark {
+  &:where(:root[data-theme="dark"], :root[data-theme="dark"] *) {
+    @slot;
+  }
+  @media (prefers-color-scheme: dark) {
+    &:where(:root:not([data-theme]), :root:not([data-theme]) *) {
+      @slot;
+    }
+  }
+}
+
+:root {
+  color-scheme: light;
+
+  @variant dark {
+    color-scheme: dark;
+
+    --color-surface: var(--color-neutral-950);
+    --color-surface-raised: var(--color-neutral-900);
+    --color-text: var(--color-neutral-100);
+    --color-text-muted: var(--color-neutral-400);
+    --color-accent: var(--color-accent-300);
+    --color-accent-hover: var(--color-accent-200);
+    --color-on-accent: var(--color-neutral-950);
+    --color-border: var(--color-neutral-700);
+    --color-border-strong: var(--color-neutral-500);
+    --color-focus: var(--color-accent-300);
+    --color-danger: var(--color-red-300);
+    --color-success: var(--color-green-300);
+
+    --shadow-raised: 0 1px 3px rgb(0 0 0 / 0.5);
+    --shadow-overlay: 0 8px 28px rgb(0 0 0 / 0.6);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --transition-duration-fast: 0ms;
+    --transition-duration-normal: 0ms;
+  }
+}
