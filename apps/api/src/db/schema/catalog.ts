@@ -10,9 +10,20 @@
 // exactly when its product's availability tracks stock (`tracksStock` in packages/contracts); a
 // `one_of_a_kind` product has one live variant with a stock of 0 or 1 (src/catalog/one-of-a-kind.ts). Stock
 // functions treat a NULL stock as "not enough stock", so a misconfigured product can never oversell.
-import { AVAILABILITIES, PRODUCT_STATUSES, STOCK_MOVEMENT_REASONS } from "@knopagift/contracts";
+//
+// Accessories and add-on groups (ADR-0017) add these service-layer rules (#70): `products.kind`
+// cannot change after creation; an accessory belongs to no collections and has no add-on groups; an
+// add-on choice points to a variant of an `accessory` product. `max_choices` may exceed the number of
+// choices, because choices can be added later.
+import {
+  AVAILABILITIES,
+  PRODUCT_KINDS,
+  PRODUCT_STATUSES,
+  STOCK_MOVEMENT_REASONS,
+} from "@knopagift/contracts";
 import { sql } from "drizzle-orm";
 import {
+  boolean,
   check,
   foreignKey,
   index,
@@ -29,6 +40,7 @@ import {
 import { id, timestamps, timestamptz } from "../columns";
 import { currencyEnum, localeEnum } from "./common";
 
+export const productKindEnum = pgEnum("product_kind", PRODUCT_KINDS);
 export const productStatusEnum = pgEnum("product_status", PRODUCT_STATUSES);
 export const availabilityEnum = pgEnum("availability", AVAILABILITIES);
 export const stockMovementReasonEnum = pgEnum("stock_movement_reason", STOCK_MOVEMENT_REASONS);
@@ -148,25 +160,31 @@ export const products = snakeCase.table(
   "products",
   {
     id: id(),
+    /** `product` or `accessory` (ADR-0017); set when the product is created and never changed. */
+    kind: productKindEnum().notNull().default("product"),
     status: productStatusEnum().notNull().default("draft"),
     availability: availabilityEnum().notNull(),
     /** Days to make the product; only for `made_to_order` (required there when publishing, #54). */
     leadTimeDays: integer(),
     /**
-     * Required while the product is published or hidden. Optional for a draft, and for an archived
+     * Required while a product is published or hidden. Optional for a draft, and for an archived
      * product, so a draft without a category that already has stock movements can be archived.
+     * Always optional for an accessory, which is never listed (ADR-0017).
      */
     categoryId: uuid().references(() => categories.id, { onDelete: "restrict" }),
     /** Set exactly when the status is `archived`. */
     archivedAt: timestamptz(),
-    /** Covers the product's translations, collections and variants too, but not their stock. */
+    /**
+     * Covers the product's translations, collections, variants and add-on groups too, but not
+     * their stock.
+     */
     version: version(),
     ...timestamps(),
   },
   (table) => [
     check(
       "products_category_unless_draft_or_archived",
-      sql`${table.status} IN ('draft', 'archived') OR ${table.categoryId} IS NOT NULL`,
+      sql`${table.kind} = 'accessory' OR ${table.status} IN ('draft', 'archived') OR ${table.categoryId} IS NOT NULL`,
     ),
     check(
       "products_lead_time",
@@ -187,12 +205,15 @@ export const productTranslations = snakeCase.table(
       .notNull()
       .references(() => products.id, { onDelete: "cascade" }),
     ...pageTranslationColumns(),
+    /** Optional story shown in its own section of the product page (ADR-0017); NULL means none. */
+    story: text(),
   },
   (table) => [
     primaryKey({ columns: [table.productId, table.locale] }),
     unique().on(table.locale, table.slug),
     check("product_translations_name_not_empty", sql`${table.name} <> ''`),
     check("product_translations_slug_format", slugFormat(table.slug)),
+    check("product_translations_story_not_empty", sql`${table.story} <> ''`),
   ],
 );
 
@@ -280,6 +301,85 @@ export const productVariantTranslations = snakeCase.table(
       foreignColumns: [productVariants.id],
     }).onDelete("cascade"),
     check("product_variant_translations_label_not_empty", sql`${table.label} <> ''`),
+  ],
+);
+
+// ---------------------------------------------------------------------------------------------
+// Add-on groups (ADR-0017): accessories a product offers, such as "Bed" or "Gift box".
+
+/**
+ * A group of add-on choices on a product, edited with the product and covered by its `version`.
+ * A customer picks up to `maxChoices` different choices, each up to `maxQuantity` times.
+ */
+export const productAddonGroups = snakeCase.table(
+  "product_addon_groups",
+  {
+    id: id(),
+    productId: uuid()
+      .notNull()
+      .references(() => products.id, { onDelete: "cascade" }),
+    /** Display order among the product's groups. */
+    position: integer().notNull().default(0),
+    /** How many different choices can be picked; may exceed the choices there are today. */
+    maxChoices: integer().notNull().default(1),
+    /** How many of one choice can be picked. */
+    maxQuantity: integer().notNull().default(1),
+    /** Whether at least one choice must be picked. */
+    required: boolean().notNull().default(false),
+    ...timestamps(),
+  },
+  (table) => [
+    check("product_addon_groups_position_not_negative", sql`${table.position} >= 0`),
+    check("product_addon_groups_max_choices_positive", sql`${table.maxChoices} >= 1`),
+    check("product_addon_groups_max_quantity_positive", sql`${table.maxQuantity} >= 1`),
+    index().on(table.productId),
+  ],
+);
+
+/** The group's label in one locale, e.g. "Legowisko". */
+export const productAddonGroupTranslations = snakeCase.table(
+  "product_addon_group_translations",
+  {
+    groupId: uuid().notNull(),
+    locale: localeEnum().notNull(),
+    label: text().notNull(),
+    ...timestamps(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.groupId, table.locale] }),
+    // Named here: the generated name is longer than PostgreSQL allows, so Drizzle would hash it.
+    foreignKey({
+      name: "product_addon_group_translations_group_id_fkey",
+      columns: [table.groupId],
+      foreignColumns: [productAddonGroups.id],
+    }).onDelete("cascade"),
+    check("product_addon_group_translations_label_not_empty", sql`${table.label} <> ''`),
+  ],
+);
+
+/**
+ * One choice of a group: a variant of an accessory, e.g. "Legowisko szare". Its price and stock are
+ * the variant's own, shared by every product that offers it. A variant that is offered cannot be
+ * deleted; remove the choice first.
+ */
+export const productAddonChoices = snakeCase.table(
+  "product_addon_choices",
+  {
+    id: id(),
+    groupId: uuid()
+      .notNull()
+      .references(() => productAddonGroups.id, { onDelete: "cascade" }),
+    variantId: uuid()
+      .notNull()
+      .references(() => productVariants.id, { onDelete: "restrict" }),
+    /** Display order among the group's choices. */
+    position: integer().notNull().default(0),
+    ...timestamps(),
+  },
+  (table) => [
+    unique().on(table.groupId, table.variantId),
+    check("product_addon_choices_position_not_negative", sql`${table.position} >= 0`),
+    index().on(table.variantId),
   ],
 );
 
