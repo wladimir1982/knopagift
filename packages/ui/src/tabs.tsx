@@ -36,7 +36,7 @@ export function Tab(props: TabProps) {
   return (
     <AriaTab
       {...props}
-      className="flex min-h-target min-w-target cursor-pointer items-center justify-center border-b-2 border-transparent px-4 py-2 text-text-muted transition-colors data-disabled:cursor-default data-disabled:opacity-60 data-focus-visible:outline-2 data-focus-visible:-outline-offset-2 data-focus-visible:outline-focus data-hovered:text-text data-selected:border-accent data-selected:font-semibold data-selected:text-text"
+      className="flex min-h-target max-w-full min-w-target cursor-pointer items-center justify-center border-b-2 border-transparent px-4 py-2 wrap-anywhere text-text-muted transition-colors data-disabled:cursor-default data-disabled:opacity-60 data-focus-visible:outline-2 data-focus-visible:-outline-offset-2 data-focus-visible:outline-focus data-hovered:text-text data-selected:border-accent data-selected:font-semibold data-selected:text-text"
     />
   );
 }

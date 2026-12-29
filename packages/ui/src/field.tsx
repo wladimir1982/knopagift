@@ -28,8 +28,8 @@ export const ICON_BUTTON =
 export const LABEL_FOCUS =
   "data-focus-visible:outline-2 data-focus-visible:outline-offset-2 data-focus-visible:outline-focus";
 
-/** Every field is a column of its parts. */
-export const FIELD = "flex min-w-0 flex-col gap-1";
+/** Every field is a column of its parts. Long words break: fonts and text sizes vary by device. */
+export const FIELD = "flex min-w-0 flex-col gap-1 wrap-anywhere";
 
 /**
  * Validation messages come from the form (React Hook Form with the schemas of `packages/contracts`),

@@ -51,7 +51,7 @@ export function FileDropZone({
           take,
         );
       }}
-      className="flex min-w-0 flex-col items-center gap-3 rounded-card border-2 border-dashed border-border-strong bg-surface-raised p-6 text-center transition-colors data-disabled:opacity-60 data-drop-target:border-accent data-drop-target:bg-highlight data-focus-visible:outline-2 data-focus-visible:outline-offset-2 data-focus-visible:outline-focus"
+      className="flex min-w-0 flex-col items-center gap-3 rounded-card border-2 border-dashed border-border-strong bg-surface-raised p-6 text-center wrap-anywhere transition-colors data-disabled:opacity-60 data-drop-target:border-accent data-drop-target:bg-highlight data-focus-visible:outline-2 data-focus-visible:outline-offset-2 data-focus-visible:outline-focus"
     >
       <Text slot="label" className="font-semibold">
         {label}

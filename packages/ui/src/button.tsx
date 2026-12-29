@@ -22,7 +22,7 @@ export interface ButtonProps extends Omit<AriaButtonProps, "className" | "style"
 }
 
 const button = cva(
-  "inline-flex min-h-target min-w-target cursor-pointer items-center justify-center gap-2 rounded-control border px-4 py-2 font-semibold transition-colors data-disabled:cursor-default data-disabled:opacity-60 data-pending:cursor-default data-pending:opacity-60",
+  "inline-flex max-w-full wrap-break-word min-h-target min-w-target cursor-pointer items-center justify-center gap-2 rounded-control border px-4 py-2 font-semibold transition-colors data-disabled:cursor-default data-disabled:opacity-60 data-pending:cursor-default data-pending:opacity-60",
   {
     variants: {
       variant: {
