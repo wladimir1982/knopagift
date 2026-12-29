@@ -19,7 +19,7 @@ The API does not start in production with `MEDIA_STORAGE=local` or without `MEDI
 
 1. The API issues a URL with `presignPut()` for the declared content type and exact size.
 2. The browser sends the file with `PUT` and the returned `Content-Type` header. It adds `Content-Length` itself.
-3. **The API checks the size and type with `head()` before using the file.** Both are signed, but R2 does not document that it enforces a signed `Content-Length`, so the signature alone proves nothing. The finalize endpoint (#73) does this.
+3. **The API checks the file before using it**, on a copy the upload URL cannot reach: the size with `head()`, the type by content with `readStart()`. Size and type are signed, but R2 does not document that it enforces a signed `Content-Length`, so the signature alone proves nothing. The finalize endpoint does this ([product media](media.md)).
 
 A presigned `PUT` cannot say "at most N bytes", so the limits of ADR-0011 are checked before a URL is issued.
 
@@ -64,6 +64,6 @@ The S3 adapter is tested against a fake HTTP handler only. Once the buckets exis
 
 - [ ] A browser upload to a presigned URL succeeds. The AWS SDK adds a checksum of the empty body to presigned URLs by default, which has broken uploads to S3-compatible stores; the adapter turns this off with `requestChecksumCalculation: "WHEN_REQUIRED"`. Repeat this check after larger SDK updates.
 - [ ] What happens when the `Content-Type` or the size differs from the declared one. Whatever R2 does, the `head()` check stays.
-- [ ] `put` from a stream, `get`, `head`, `copy` between the buckets and `delete` work with the token.
+- [ ] `put` from a stream, `get`, `readStart`, `head`, `copy` between the buckets and `delete` work with the token.
 - [ ] Both bucket names are right: `get()` of a missing key reports a missing object, not a missing bucket (`head()` cannot tell them apart).
 - [ ] Files in `media-private` cannot be opened without a signature.
