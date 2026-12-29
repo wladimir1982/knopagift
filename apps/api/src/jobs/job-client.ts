@@ -1,11 +1,14 @@
 import type { Logger } from "@nestjs/common";
 import type { Pool } from "pg";
 import { PgBoss, type ConstructorOptions, type Queue } from "pg-boss";
+import { z } from "zod";
 import { failedQueueName, type JobDefinition } from "./job-definition";
 import { JOB_SCHEMA } from "./job-schema";
 
 /** A worker that stops reporting for this long is taken for dead, and its jobs are retried. */
 const HEARTBEAT_SECONDS = 60;
+
+const startRetry = z.object({ type: z.literal("start_retry"), error: z.string() });
 
 /**
  * A pg-boss instance over the application's own pool, which it never closes. It never creates or
@@ -25,7 +28,15 @@ export function createJobClient(
   });
   // Without a listener an "error" event would end the process. pg-boss itself carries on.
   boss.on("error", (error) => logger.error(`Job queue: ${error.message}`));
-  boss.on("warning", ({ message }) => logger.warn(`Job queue: ${message}`));
+  boss.on("warning", ({ message, data }) => {
+    // Only a worker's first failed attempt to start is reported; it goes on trying silently.
+    const waiting = startRetry.safeParse(data);
+    logger.warn(
+      waiting.success
+        ? `Waiting for the database (pnpm db:up, pnpm db:migrate): ${waiting.data.error}`
+        : `Job queue: ${message}`,
+    );
+  });
   return boss;
 }
 
