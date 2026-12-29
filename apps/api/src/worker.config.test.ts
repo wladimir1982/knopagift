@@ -7,15 +7,18 @@ describe("loadWorkerConfig", () => {
   it("has defaults outside production", () => {
     const config = loadWorkerConfig({ NODE_ENV: "development" });
     expect(config.jobs).toEqual({ concurrency: 2, shutdownTimeoutSeconds: 30 });
+    expect(config.images).toEqual({ threads: 1 });
     expect(config.mediaStorage.driver).toBe("local");
   });
 
-  it("reads the concurrency and the shutdown limit", () => {
+  it("reads the concurrency, the shutdown limit and the image threads", () => {
     const config = loadWorkerConfig({
       WORKER_CONCURRENCY: "4",
       WORKER_SHUTDOWN_TIMEOUT_SECONDS: "120",
+      WORKER_IMAGE_THREADS: "3",
     });
     expect(config.jobs).toEqual({ concurrency: 4, shutdownTimeoutSeconds: 120 });
+    expect(config.images).toEqual({ threads: 3 });
   });
 
   it.each(["0", "-1", "1.5", "33", "many"])("refuses WORKER_CONCURRENCY=%s", (value) => {

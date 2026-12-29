@@ -42,8 +42,9 @@ export async function startWorker(
   databaseUrl: string,
   handlers: Type<JobHandler>[],
   options: { shutdownTimeoutSeconds?: number; concurrency?: number } = {},
+  env: NodeJS.ProcessEnv = {},
 ): Promise<INestApplicationContext> {
-  const config = loadWorkerConfig({ NODE_ENV: "test", DATABASE_URL: databaseUrl });
+  const config = loadWorkerConfig({ NODE_ENV: "test", DATABASE_URL: databaseUrl, ...env });
   const moduleRef = await Test.createTestingModule({
     imports: [
       WorkerModule.forRoot({

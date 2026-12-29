@@ -184,6 +184,8 @@ export async function loadPrimaryImage(tx: Transaction, productId: string) {
 
 function sharedFields(storage: MediaStorage, row: LoadedMedia) {
   const frames = row.sources.filter(({ role }) => role === "frame");
+  // The rows are written before the files exist (media-image.ts).
+  const files = row.status === "ready" ? row.files : [];
   return {
     id: row.id,
     type: row.type,
@@ -199,12 +201,12 @@ function sharedFields(storage: MediaStorage, row: LoadedMedia) {
     addonChoiceIds: row.addonChoices.map(({ choiceId }) => choiceId),
     files: toFiles(
       storage,
-      row.files.filter(({ frameId }) => frameId === null),
+      files.filter(({ frameId }) => frameId === null),
     ),
     frames: frames.map(({ id }) => ({
       files: toFiles(
         storage,
-        row.files.filter(({ frameId }) => frameId === id),
+        files.filter(({ frameId }) => frameId === id),
       ),
     })),
   };

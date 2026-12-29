@@ -23,7 +23,7 @@ export const OG_BACKGROUND = "#ffffff";
 
 /**
  * Part of the content hash: changing a setting gives new URLs. AVIF effort above 2 takes several
- * times longer for files about 15% smaller.
+ * times longer for files 10–15% smaller.
  */
 const ENCODING = {
   avif: { quality: 60, effort: 2 },

@@ -3,6 +3,7 @@ import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { NestFactory } from "@nestjs/core";
 import { JobWorker } from "./jobs/job-worker";
+import { configureImageProcessing } from "./media/image-pipeline";
 import { loadWorkerConfig } from "./worker.config";
 import { WorkerModule } from "./worker.module";
 
@@ -13,9 +14,9 @@ async function bootstrap(): Promise<void> {
   // Local development reads apps/api/.env; in production variables come from the environment.
   if (existsSync(ENV_FILE)) process.loadEnvFile(ENV_FILE);
 
-  const app = await NestFactory.createApplicationContext(
-    WorkerModule.forRoot({ config: loadWorkerConfig() }),
-  );
+  const config = loadWorkerConfig();
+  configureImageProcessing(config.images);
+  const app = await NestFactory.createApplicationContext(WorkerModule.forRoot({ config }));
   // SIGTERM and SIGINT stop the worker gracefully (JobWorker.beforeApplicationShutdown).
   app.enableShutdownHooks();
   await app.get(JobWorker).start();

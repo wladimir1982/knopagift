@@ -1,5 +1,6 @@
 import { loadDatabaseUrl, loadPort } from "./config";
 import type { JobWorkerOptions } from "./jobs/job-worker";
+import type { ImageSettings } from "./media/image-pipeline";
 import {
   loadMediaStorageConfig,
   type MediaStorageConfig,
@@ -10,6 +11,7 @@ export interface WorkerConfig {
   databaseUrl: string;
   mediaStorage: MediaStorageConfig;
   jobs: JobWorkerOptions;
+  images: ImageSettings;
 }
 
 export function loadWorkerConfig(env: NodeJS.ProcessEnv = process.env): WorkerConfig {
@@ -26,6 +28,7 @@ export function loadWorkerConfig(env: NodeJS.ProcessEnv = process.env): WorkerCo
         max: 3600,
       }),
     },
+    images: { threads: loadInteger(env, "WORKER_IMAGE_THREADS", { fallback: 1, max: 32 }) },
   };
 }
 
