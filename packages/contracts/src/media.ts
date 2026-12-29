@@ -151,24 +151,31 @@ const UploadFileSchema = z.object({
 
 export type UploadFile = z.infer<typeof UploadFileSchema>;
 
-const NewMediaSchema = z.object({
-  productId: z.uuid(),
-  /** Required, without a default: nothing is labelled by accident. */
-  provenance: MediaProvenanceSchema,
-});
+/** How many files make one item of each type. */
+const FILES_PER_ITEM: Record<MediaType, { min: number; max: number }> = {
+  image: { min: 1, max: 1 },
+  video: { min: 1, max: 1 },
+  spin: { min: MEDIA_LIMITS.minSpinFrames, max: MEDIA_LIMITS.maxSpinFrames },
+};
 
-export const CreateMediaUploadRequestSchema = z.discriminatedUnion("type", [
-  NewMediaSchema.extend({ type: z.literal("image"), file: UploadFileSchema }),
-  NewMediaSchema.extend({ type: z.literal("video"), file: UploadFileSchema }),
-  NewMediaSchema.extend({
-    type: z.literal("spin"),
-    /** The frames in order. */
-    files: z
-      .array(UploadFileSchema)
-      .min(MEDIA_LIMITS.minSpinFrames)
-      .max(MEDIA_LIMITS.maxSpinFrames),
-  }),
-]);
+export const CreateMediaUploadRequestSchema = z
+  .object({
+    productId: z.uuid(),
+    type: MediaTypeSchema,
+    /** Required, without a default: nothing is labelled by accident. */
+    provenance: MediaProvenanceSchema,
+    /** One file, or the frames of a 360° set in order. */
+    files: z.array(UploadFileSchema).min(1).max(MEDIA_LIMITS.maxSpinFrames),
+  })
+  .superRefine(({ type, files }, context) => {
+    const { min, max } = FILES_PER_ITEM[type];
+    if (files.length >= min && files.length <= max) return;
+    context.addIssue({
+      code: "custom",
+      path: ["files"],
+      message: `Media of type ${type} takes ${min === max ? min : `${min} to ${max}`} files`,
+    });
+  });
 
 export type CreateMediaUploadRequest = z.infer<typeof CreateMediaUploadRequestSchema>;
 

@@ -6,11 +6,16 @@ const file = { contentType: "image/jpeg", size: 1000 };
 
 describe("CreateMediaUploadRequestSchema", () => {
   it("requires a provenance", () => {
-    const request = { type: "image", productId, file };
+    const request = { type: "image", productId, files: [file] };
     expect(CreateMediaUploadRequestSchema.safeParse(request).success).toBe(false);
     expect(
       CreateMediaUploadRequestSchema.safeParse({ ...request, provenance: "photo" }).success,
     ).toBe(true);
+  });
+
+  it.each(["image", "video"])("takes one file for a media item of type %s", (type) => {
+    const request = { type, productId, provenance: "photo", files: [file, file] };
+    expect(CreateMediaUploadRequestSchema.safeParse(request).success).toBe(false);
   });
 
   it.each([
