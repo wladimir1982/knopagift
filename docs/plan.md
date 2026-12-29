@@ -120,7 +120,7 @@ Category, collection and availability are three independent axes: _what it is_, 
 
 **Admin catalog rules (#54):**
 
-- **Publishing** needs a Polish name and slug, a category, a price above zero on every live variant, stock set when the availability tracks it, and a lead time for `made_to_order`. A published or hidden product cannot be edited into breaking these rules. Categories and collections have no draft state, so they always have a Polish translation.
+- **Publishing** needs a Polish name and slug, a category, a price above zero on every live variant, stock set when the availability tracks it, and a lead time for `made_to_order`. Products and accessories also need a ready primary image with an alt text in every enabled locale (#73); it is checked when publishing and when media changes, so products published before the rule can still be edited. A published or hidden product cannot be edited into breaking these rules. Categories and collections have no draft state, so they always have a Polish translation.
 - **Price not set yet** is `NULL`, never 0.
 - **Removing a variant** deletes it when it has no stock movements and archives it (`archived_at`, hidden from every list) when it has. Archiving first writes the units left off to zero with a `variant_archived` movement in the same transaction (#59). The last live variant can be neither deleted nor archived.
 - **Archived products** are read-only. Restoring returns a product to hidden when it passes the publishing rules, the one-of-a-kind limit included, otherwise to draft.
