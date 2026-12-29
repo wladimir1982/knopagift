@@ -17,6 +17,7 @@ type Shared = FieldTexts &
     | "style"
     | "render"
     | "isInvalid"
+    | "isRequired"
     | "validate"
     | "validationBehavior"
     | "ref"
@@ -37,14 +38,15 @@ export function TextField({
   label,
   hint,
   error,
+  requiredText,
   placeholder,
   autoCapitalize,
   ref,
   ...props
 }: TextFieldProps) {
   return (
-    <AriaTextField {...props} {...validation(error)} className={FIELD}>
-      <FieldFrame label={label} hint={hint} error={error}>
+    <AriaTextField {...props} {...validation({ error, requiredText })} className={FIELD}>
+      <FieldFrame label={label} hint={hint} error={error} requiredText={requiredText}>
         <Input
           ref={ref}
           placeholder={placeholder}
@@ -67,14 +69,15 @@ export function TextArea({
   label,
   hint,
   error,
+  requiredText,
   placeholder,
   rows = 4,
   ref,
   ...props
 }: TextAreaProps) {
   return (
-    <AriaTextField {...props} {...validation(error)} className={FIELD}>
-      <FieldFrame label={label} hint={hint} error={error}>
+    <AriaTextField {...props} {...validation({ error, requiredText })} className={FIELD}>
+      <FieldFrame label={label} hint={hint} error={error} requiredText={requiredText}>
         <AriaTextArea
           ref={ref}
           rows={rows}

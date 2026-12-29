@@ -13,11 +13,12 @@ const meta = { title: "Fields" } satisfies Meta;
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-type Texts = Pick<typeof PL, "label" | "hint" | "error" | "value" | "options">;
+type Texts = Pick<typeof PL, "label" | "hint" | "required" | "error" | "value" | "options">;
 
 const SHORT: Texts = {
   label: "Etykieta",
   hint: "Podpowiedź",
+  required: "wymagane",
   error: "Błędna wartość",
   value: "Wartość",
   options: ["Pierwsza", "Druga", "Trzecia"],
@@ -29,12 +30,14 @@ interface FormProps {
   texts: Texts;
   invalid?: boolean;
   isDisabled?: boolean;
+  isRequired?: boolean;
 }
 
-function Form({ texts, invalid = false, isDisabled = false }: FormProps) {
+function Form({ texts, invalid = false, isDisabled = false, isRequired = false }: FormProps) {
   const shared = { ...texts, error: invalid ? texts.error : undefined, isDisabled };
   const { label, hint, error } = shared;
-  const field = { label, hint, error, isDisabled };
+  const requiredText = isRequired ? texts.required : undefined;
+  const field = { label, hint, error, isDisabled, requiredText };
   return (
     <div style={{ display: "grid", gap: "1.5rem" }}>
       <TextField {...field} defaultValue={texts.value} />
@@ -53,10 +56,11 @@ function Form({ texts, invalid = false, isDisabled = false }: FormProps) {
 
 export const Default: Story = { render: () => <Form texts={SHORT} /> };
 export const Invalid: Story = { render: () => <Form texts={SHORT} invalid /> };
+export const Required: Story = { render: () => <Form texts={SHORT} isRequired /> };
 export const Disabled: Story = { render: () => <Form texts={SHORT} isDisabled /> };
-export const LongPolish: Story = { render: () => <Form texts={PL} invalid /> };
+export const LongPolish: Story = { render: () => <Form texts={PL} invalid isRequired /> };
 export const LongUkrainian: Story = {
-  render: () => <Form texts={UK} invalid />,
+  render: () => <Form texts={UK} invalid isRequired />,
   globals: { locale: "uk" },
 };
 

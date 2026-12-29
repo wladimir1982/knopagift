@@ -55,6 +55,7 @@ export const SelectLongPolish: Story = {
       label={PL.label}
       hint={PL.hint}
       error={PL.error}
+      requiredText={PL.required}
       options={options(PL.options)}
       defaultValue="0"
     />
@@ -67,6 +68,7 @@ export const SelectLongUkrainian: Story = {
       label={UK.label}
       hint={UK.hint}
       error={UK.error}
+      requiredText={UK.required}
       options={options(UK.options)}
       defaultValue="2"
     />
@@ -81,13 +83,25 @@ export const ComboBoxOpen: Story = {
 };
 export const ComboBoxLongPolish: Story = {
   render: () => (
-    <ComboBox label={PL.label} hint={PL.hint} error={PL.error} options={options(PL.options)} />
+    <ComboBox
+      label={PL.label}
+      hint={PL.hint}
+      error={PL.error}
+      requiredText={PL.required}
+      options={options(PL.options)}
+    />
   ),
   play: open,
 };
 export const ComboBoxLongUkrainian: Story = {
   render: () => (
-    <ComboBox label={UK.label} hint={UK.hint} error={UK.error} options={options(UK.options)} />
+    <ComboBox
+      label={UK.label}
+      hint={UK.hint}
+      error={UK.error}
+      requiredText={UK.required}
+      options={options(UK.options)}
+    />
   ),
   play: open,
   globals: { locale: "uk" },

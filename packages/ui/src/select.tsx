@@ -19,7 +19,6 @@ export interface SelectProps<Id extends string>
       | "aria-label"
       | "autoFocus"
       | "isDisabled"
-      | "isRequired"
       | "name"
       | "onBlur"
       | "onFocus"
@@ -39,6 +38,7 @@ export function Select<Id extends string>({
   label,
   hint,
   error,
+  requiredText,
   options,
   onChange,
   ref,
@@ -47,12 +47,12 @@ export function Select<Id extends string>({
   return (
     <AriaSelect
       {...props}
-      {...validation(error)}
+      {...validation({ error, requiredText })}
       // The list has no way to choose nothing, so `null` never comes from a person.
       onChange={(value) => value !== null && onChange?.(value as Id)}
       className={`group ${FIELD}`}
     >
-      <FieldFrame label={label} hint={hint} error={error}>
+      <FieldFrame label={label} hint={hint} error={error} requiredText={requiredText}>
         <Button
           ref={ref}
           className={`${CONTROL} flex cursor-pointer items-center justify-between gap-2 text-start group-data-invalid:border-danger data-disabled:cursor-default`}

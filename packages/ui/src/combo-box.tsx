@@ -21,7 +21,6 @@ export interface ComboBoxProps<Id extends string>
       | "autoFocus"
       | "inputValue"
       | "isDisabled"
-      | "isRequired"
       | "name"
       | "onBlur"
       | "onFocus"
@@ -43,6 +42,7 @@ export function ComboBox<Id extends string>({
   label,
   hint,
   error,
+  requiredText,
   options,
   onChange,
   placeholder,
@@ -52,12 +52,12 @@ export function ComboBox<Id extends string>({
   return (
     <AriaComboBox
       {...props}
-      {...validation(error)}
+      {...validation({ error, requiredText })}
       defaultItems={options}
       onChange={(value) => onChange?.(value as Id | null)}
       className={FIELD}
     >
-      <FieldFrame label={label} hint={hint} error={error}>
+      <FieldFrame label={label} hint={hint} error={error} requiredText={requiredText}>
         <Group className="flex gap-2">
           <Input ref={ref} placeholder={placeholder} className={CONTROL} />
           <Button className={ICON_BUTTON}>

@@ -21,6 +21,7 @@ export interface NumberFieldProps
       | "style"
       | "render"
       | "isInvalid"
+      | "isRequired"
       | "validate"
       | "validationBehavior"
       | "value"
@@ -41,6 +42,7 @@ export function NumberField({
   label,
   hint,
   error,
+  requiredText,
   value,
   onChange,
   ref,
@@ -51,13 +53,13 @@ export function NumberField({
       // Scrolling the page over a focused field must not change a price or a stock.
       isWheelDisabled
       {...props}
-      {...validation(error)}
+      {...validation({ error, requiredText })}
       // React Aria's empty value is NaN; `undefined` leaves the field uncontrolled.
       value={value === null ? NaN : value}
       onChange={(next) => onChange?.(Number.isNaN(next) ? null : next)}
       className={FIELD}
     >
-      <FieldFrame label={label} hint={hint} error={error}>
+      <FieldFrame label={label} hint={hint} error={error} requiredText={requiredText}>
         <Group className="flex gap-2">
           <Button slot="decrement" className={ICON_BUTTON}>
             <DashIcon />

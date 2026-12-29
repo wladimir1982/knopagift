@@ -7,6 +7,7 @@ export const PL = {
   error:
     "Przykładowy komunikat o błędzie: wartość jest nieprawidłowa, popraw ją i spróbuj ponownie.",
   value: "Zażółć gęślą jaźń — przykładowa długa wartość",
+  required: "pole wymagane",
   options: [
     "Najdłuższa przykładowa możliwość wyboru na liście",
     "Źdźbło",
@@ -21,6 +22,7 @@ export const UK: typeof PL = {
   error:
     "Приклад повідомлення про помилку: значення неправильне, виправте його та спробуйте ще раз.",
   value: "Щастям б'єш жук їх глицю — приклад довгого значення",
+  required: "обов'язкове поле",
   options: [
     "Найдовший приклад варіанта вибору у списку",
     "Ґанок",

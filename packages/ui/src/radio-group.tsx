@@ -24,6 +24,7 @@ export interface RadioGroupProps<Id extends string>
       | "style"
       | "render"
       | "isInvalid"
+      | "isRequired"
       | "validate"
       | "validationBehavior"
       | "value"
@@ -45,6 +46,7 @@ export function RadioGroup<Id extends string>({
   label,
   hint,
   error,
+  requiredText,
   options,
   onChange,
   ref,
@@ -53,11 +55,11 @@ export function RadioGroup<Id extends string>({
   return (
     <AriaRadioGroup
       {...props}
-      {...validation(error)}
+      {...validation({ error, requiredText })}
       onChange={(value) => onChange?.(value as Id)}
       className={FIELD}
     >
-      <FieldFrame label={label} hint={hint} error={error}>
+      <FieldFrame label={label} hint={hint} error={error} requiredText={requiredText}>
         <div className="flex flex-col items-start">
           {options.map((option, index) => (
             <Radio

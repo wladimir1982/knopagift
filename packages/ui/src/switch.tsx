@@ -6,7 +6,7 @@ import { FIELD, FieldMessages, LABEL_FOCUS, type FieldTexts } from "./field.js";
 
 export interface SwitchProps
   extends
-    Omit<FieldTexts, "error">,
+    Pick<FieldTexts, "label" | "hint">,
     Omit<
       SwitchFieldProps,
       | "children"

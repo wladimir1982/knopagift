@@ -7,6 +7,11 @@ import { FieldError, Label, Text } from "react-aria-components";
 export interface FieldTexts {
   label: string;
   hint?: string | undefined;
+  /**
+   * Makes the field required: "required" in the page's language. People see an asterisk after the
+   * label, screen readers read this text instead of it.
+   */
+  requiredText?: string | undefined;
   /** The message of a wrong value. It also marks the field as invalid. */
   error?: string | undefined;
 }
@@ -30,11 +35,29 @@ export const FIELD = "flex min-w-0 flex-col gap-1";
  * Validation messages come from the form (React Hook Form with the schemas of `packages/contracts`),
  * not from the browser.
  */
-export const validation = (error: string | undefined) =>
-  ({ isInvalid: Boolean(error), validationBehavior: "aria" }) as const;
+export const validation = ({ error, requiredText }: Pick<FieldTexts, "error" | "requiredText">) =>
+  ({
+    isInvalid: Boolean(error),
+    isRequired: Boolean(requiredText),
+    validationBehavior: "aria",
+  }) as const;
 
-export function FieldLabel({ children }: { children: string }) {
-  return <Label className="font-semibold">{children}</Label>;
+/** The text of a label, with the mark of a required field. */
+export function LabelText({ label, requiredText }: Pick<FieldTexts, "label" | "requiredText">) {
+  return (
+    <>
+      {label}
+      {requiredText && (
+        <>
+          {" "}
+          <span aria-hidden="true" className="text-danger">
+            *
+          </span>{" "}
+          <span className="sr-only">{requiredText}</span>
+        </>
+      )}
+    </>
+  );
 }
 
 /** Hint and error. Both are read with the field; the error is also announced when it appears. */
@@ -56,10 +79,18 @@ export function FieldMessages({ hint, error }: Pick<FieldTexts, "hint" | "error"
   );
 }
 
-export function FieldFrame({ label, hint, error, children }: FieldTexts & { children: ReactNode }) {
+export function FieldFrame({
+  label,
+  hint,
+  error,
+  requiredText,
+  children,
+}: FieldTexts & { children: ReactNode }) {
   return (
     <>
-      <FieldLabel>{label}</FieldLabel>
+      <Label className="font-semibold">
+        <LabelText label={label} requiredText={requiredText} />
+      </Label>
       {children}
       <FieldMessages hint={hint} error={error} />
     </>

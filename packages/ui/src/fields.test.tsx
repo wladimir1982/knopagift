@@ -3,9 +3,11 @@ import { userEvent } from "@testing-library/user-event";
 import { createRef } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Checkbox } from "./checkbox.js";
+import { ComboBox } from "./combo-box.js";
 import { I18nProvider } from "./i18n-provider.js";
 import { NumberField } from "./number-field.js";
 import { RadioGroup } from "./radio-group.js";
+import { Select } from "./select.js";
 import { TextArea, TextField } from "./text-field.js";
 
 afterEach(cleanup);
@@ -41,10 +43,45 @@ describe("TextField", () => {
   });
 
   it("leaves validation to the form: a required field has no browser message", () => {
-    render(<TextArea label="Story" isRequired />);
-    const input = screen.getByLabelText<HTMLTextAreaElement>("Story");
+    render(<TextArea label="Story" requiredText="required" />);
+    const input = screen.getByRole<HTMLTextAreaElement>("textbox");
     expect(input.required).toBe(false);
     expect(input.getAttribute("aria-required")).toBe("true");
+  });
+});
+
+describe("a required field", () => {
+  const options = [{ id: "a", label: "A" }];
+  it.each([
+    ["TextField", <TextField key="" label="Name" requiredText="обов'язкове" />, "textbox"],
+    ["TextArea", <TextArea key="" label="Name" requiredText="обов'язкове" />, "textbox"],
+    ["NumberField", <NumberField key="" label="Name" requiredText="обов'язкове" />, "textbox"],
+    ["Checkbox", <Checkbox key="" label="Name" requiredText="обов'язкове" />, "checkbox"],
+    [
+      "RadioGroup",
+      <RadioGroup key="" label="Name" requiredText="обов'язкове" options={options} />,
+      "radiogroup",
+    ],
+    [
+      "Select",
+      <Select key="" label="Name" requiredText="обов'язкове" options={options} />,
+      "button",
+    ],
+    [
+      "ComboBox",
+      <ComboBox key="" label="Name" requiredText="обов'язкове" options={options} />,
+      "combobox",
+    ],
+  ])("%s shows an asterisk and reads the text instead of it", (_, field, role) => {
+    render(field);
+    expect(screen.getByText("*").getAttribute("aria-hidden")).toBe("true");
+    expect(screen.getByRole(role, { name: /Name обов'язкове/ })).toBeTruthy();
+  });
+
+  it("has no mark without the text", () => {
+    render(<TextField label="Name" />);
+    expect(screen.queryByText("*")).toBeNull();
+    expect(screen.getByRole("textbox", { name: "Name" })).toBeTruthy();
   });
 });
 
