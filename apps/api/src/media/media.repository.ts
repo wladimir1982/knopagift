@@ -1,0 +1,221 @@
+// Reading and locking media, and turning rows into the contract's shapes. The URLs of generated
+// files are built in one place, `toFiles`, for the admin and the storefront.
+import type { AdminMedia, Locale, MediaFile, MediaType, PublicMedia } from "@knopagift/contracts";
+import { and, desc, eq, isNotNull, isNull, ne, or, sql } from "drizzle-orm";
+import { requireFound } from "../catalog/edits";
+import { assertNotArchived, lockProduct } from "../catalog/product.repository";
+import type { Database, Transaction } from "../db/database.tokens";
+import {
+  productMedia,
+  type productMediaFiles,
+  type productMediaSources,
+  type products,
+} from "../db/schema";
+import type { MediaStorage } from "../media-storage/media-storage";
+
+export type MediaRow = typeof productMedia.$inferSelect;
+export type SourceRow = typeof productMediaSources.$inferSelect;
+type FileRow = typeof productMediaFiles.$inferSelect;
+type ProductRow = typeof products.$inferSelect;
+
+/**
+ * An upload that was not finalized by now never will be: its URL expired long ago (15 minutes). It
+ * is not listed and does not count towards the limits; the purge job deletes its row.
+ */
+export const UPLOAD_ABANDONED_AFTER_MINUTES = 60;
+
+/** Items of the gallery: not deleted, and not an abandoned upload. */
+export function visibleMedia(productId: string) {
+  return and(
+    eq(productMedia.productId, productId),
+    isNull(productMedia.deletedAt),
+    or(
+      ne(productMedia.status, "pending"),
+      sql`${productMedia.createdAt} > now() - make_interval(mins => ${UPLOAD_ABANDONED_AFTER_MINUTES})`,
+    ),
+  );
+}
+
+/** The gallery in display order. */
+export async function visiblePositions(
+  tx: Transaction,
+  productId: string,
+): Promise<{ id: string; type: MediaType; position: number }[]> {
+  return tx
+    .select({ id: productMedia.id, type: productMedia.type, position: productMedia.position })
+    .from(productMedia)
+    .where(visibleMedia(productId))
+    .orderBy(productMedia.position, productMedia.id);
+}
+
+/**
+ * Locks a media item and its product, in this order like every change of a product, so the limits,
+ * the primary image and publishing see a state nobody else is changing. The product must not be
+ * archived.
+ */
+export async function lockMedia(
+  tx: Transaction,
+  id: string,
+): Promise<{ media: MediaRow; product: ProductRow }> {
+  const [found] = await tx
+    .select({ productId: productMedia.productId })
+    .from(productMedia)
+    .where(eq(productMedia.id, id));
+  const productId = requireFound(found?.productId ?? undefined);
+  const product = await lockProduct(tx, productId);
+  assertNotArchived(product);
+  const [media] = await tx.select().from(productMedia).where(eq(productMedia.id, id)).for("update");
+  return { media: requireFound(media), product };
+}
+
+const MEDIA_WITH = {
+  translations: true,
+  addonChoices: { orderBy: { choiceId: "asc" } },
+  sources: { orderBy: { position: "asc" } },
+  files: true,
+  variant: { columns: { archivedAt: true } },
+} as const;
+
+async function findMedia(db: Database | Transaction, ids: readonly string[]) {
+  if (ids.length === 0) return [];
+  const rows = await db.query.productMedia.findMany({
+    where: { id: { in: [...ids] } },
+    with: MEDIA_WITH,
+  });
+  const byId = new Map(rows.map((row) => [row.id, row]));
+  return ids.flatMap((id) => byId.get(id) ?? []);
+}
+
+type LoadedMedia = Awaited<ReturnType<typeof findMedia>>[number];
+
+/** The media items with these ids, in the same order. */
+export async function loadAdminMedia(
+  db: Database | Transaction,
+  storage: MediaStorage,
+  ids: readonly string[],
+): Promise<AdminMedia[]> {
+  const rows = await findMedia(db, ids);
+  return rows.flatMap((row) => {
+    // Deleted together with its product: there is nothing to show it on.
+    if (row.productId === null) return [];
+    return {
+      ...sharedFields(storage, row),
+      productId: row.productId,
+      status: row.status,
+      failureReason: row.failureReason,
+      altTexts: altTextsOf(row.translations),
+      hasOriginal: row.sources.some(({ role, key }) => role === "original" && key !== null),
+      deletedAt: row.deletedAt?.toISOString() ?? null,
+      createdAt: row.createdAt.toISOString(),
+    };
+  });
+}
+
+export async function loadOneAdminMedia(
+  db: Database | Transaction,
+  storage: MediaStorage,
+  id: string,
+): Promise<AdminMedia> {
+  const [media] = await loadAdminMedia(db, storage, [id]);
+  return requireFound(media);
+}
+
+/** Deleted items that can still be restored, the last deleted first. */
+export async function restorableIds(db: Database, productId: string): Promise<string[]> {
+  const rows = await db
+    .select({ id: productMedia.id })
+    .from(productMedia)
+    .where(
+      and(
+        eq(productMedia.productId, productId),
+        isNotNull(productMedia.deletedAt),
+        isNull(productMedia.purgedAt),
+      ),
+    )
+    .orderBy(desc(productMedia.deletedAt), desc(productMedia.id));
+  return rows.map(({ id }) => id);
+}
+
+/** What the storefront shows of a product, in display order. For the product page (#85). */
+export async function loadPublicMedia(
+  db: Database | Transaction,
+  storage: MediaStorage,
+  productId: string,
+  locale: Locale,
+): Promise<PublicMedia[]> {
+  const ids = await db
+    .select({ id: productMedia.id })
+    .from(productMedia)
+    .where(and(visibleMedia(productId), eq(productMedia.status, "ready")))
+    .orderBy(productMedia.position, productMedia.id);
+  const rows = await findMedia(
+    db,
+    ids.map(({ id }) => id),
+  );
+  return rows.flatMap((row) => {
+    const { width, height } = row;
+    // A database constraint: ready media has its dimensions.
+    if (width === null || height === null) return [];
+    const alt = row.translations.find((translation) => translation.locale === locale)?.alt ?? null;
+    return { ...sharedFields(storage, row), width, height, alt };
+  });
+}
+
+/** What publishing looks at (src/catalog/publishing.ts); undefined without a primary image. */
+export async function loadPrimaryImage(tx: Transaction, productId: string) {
+  const row = await tx.query.productMedia.findFirst({
+    where: { productId, isPrimary: true },
+    with: { translations: true },
+  });
+  return row && { status: row.status, altTexts: altTextsOf(row.translations) };
+}
+
+function sharedFields(storage: MediaStorage, row: LoadedMedia) {
+  const frames = row.sources.filter(({ role }) => role === "frame");
+  return {
+    id: row.id,
+    type: row.type,
+    provenance: row.provenance,
+    primary: row.isPrimary,
+    width: row.width,
+    height: row.height,
+    dominantColor: row.dominantColor,
+    thumbHash: row.thumbHash,
+    durationMs: row.durationMs,
+    // An archived variant is not shown anywhere, and could not be sent back in an update.
+    variantId: row.variant?.archivedAt ? null : row.variantId,
+    addonChoiceIds: row.addonChoices.map(({ choiceId }) => choiceId),
+    files: toFiles(
+      storage,
+      row.files.filter(({ frameId }) => frameId === null),
+    ),
+    frames: frames.map(({ id }) => ({
+      files: toFiles(
+        storage,
+        row.files.filter(({ frameId }) => frameId === id),
+      ),
+    })),
+  };
+}
+
+/** Generated files with their public URLs, made from the stored keys. */
+function toFiles(storage: MediaStorage, rows: readonly FileRow[]): MediaFile[] {
+  return rows
+    .map(({ key, kind, format, width, height }) => ({
+      url: storage.publicUrl(key),
+      kind,
+      format,
+      width,
+      height,
+    }))
+    .sort(
+      (a, b) =>
+        a.kind.localeCompare(b.kind) || a.format.localeCompare(b.format) || a.width - b.width,
+    );
+}
+
+function altTextsOf(rows: readonly { locale: Locale; alt: string }[]) {
+  return Object.fromEntries(rows.map(({ locale, alt }) => [locale, alt])) as Partial<
+    Record<Locale, string>
+  >;
+}

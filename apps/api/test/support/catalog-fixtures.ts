@@ -1,10 +1,21 @@
 // Catalog rows for integration tests: clearly fake placeholders (CLAUDE.md, rule 8).
-import type { Availability, ProductKind, ProductStatus } from "@knopagift/contracts";
+import {
+  LOCALES,
+  type Availability,
+  type ProductKind,
+  type ProductStatus,
+} from "@knopagift/contracts";
 import { DatabaseError } from "pg";
 import { expect } from "vitest";
 import { adjustStock } from "../../src/catalog/stock.repository";
 import type { Database } from "../../src/db/database.tokens";
-import { categories, products, productVariants } from "../../src/db/schema";
+import {
+  categories,
+  productMedia,
+  productMediaTranslations,
+  products,
+  productVariants,
+} from "../../src/db/schema";
 
 export interface TestProduct {
   productId: string;
@@ -68,6 +79,30 @@ export async function createProduct(
     if (!result.ok) throw new Error("The starting stock was not set");
   }
   return { productId: product.id, variantId: variant.id };
+}
+
+/**
+ * A ready primary image with an alt text in every locale, which publishing requires. Written
+ * directly, because only the worker makes media ready (#74). It has no files.
+ */
+export async function addPrimaryImage(db: Database, productId: string): Promise<string> {
+  const [media] = await db
+    .insert(productMedia)
+    .values({
+      productId,
+      type: "image",
+      provenance: "photo",
+      status: "ready",
+      isPrimary: true,
+      width: 1200,
+      height: 1200,
+    })
+    .returning({ id: productMedia.id });
+  if (!media) throw new Error("No media was created");
+  await db
+    .insert(productMediaTranslations)
+    .values(LOCALES.map((locale) => ({ mediaId: media.id, locale, alt: "Test alt text" })));
+  return media.id;
 }
 
 /** The PostgreSQL error behind a failed query (Drizzle wraps it as the cause). */

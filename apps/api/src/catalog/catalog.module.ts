@@ -9,13 +9,16 @@ import { CategoriesService } from "./categories.service";
 import { CollectionsService } from "./collections.service";
 import { ProductVariantsService } from "./product-variants.service";
 import { ProductsService } from "./products.service";
+import { AdminMediaController, AdminProductMediaController } from "../media/admin-media.controller";
+import { MediaUploadsService } from "../media/media-uploads.service";
+import { MediaService } from "../media/media.service";
 import {
   STOREFRONT_REVALIDATOR,
   StorefrontCache,
   type StorefrontRevalidator,
 } from "./storefront-revalidator";
 
-/** The catalog (#54). Its admin routes are behind the global AdminAuthGuard (ADR-0006). */
+/** The catalog (#54) and its media (#73). Its admin routes are behind the global AdminAuthGuard (ADR-0006). */
 @Module({})
 export class CatalogModule {
   static forRoot(options: { revalidator: StorefrontRevalidator }): DynamicModule {
@@ -27,6 +30,8 @@ export class CatalogModule {
         AdminProductsController,
         AdminProductVariantsController,
         AdminAddonGroupsController,
+        AdminProductMediaController,
+        AdminMediaController,
       ],
       providers: [
         { provide: STOREFRONT_REVALIDATOR, useValue: options.revalidator },
@@ -36,6 +41,8 @@ export class CatalogModule {
         ProductsService,
         ProductVariantsService,
         AddonGroupsService,
+        MediaService,
+        MediaUploadsService,
       ],
     };
   }

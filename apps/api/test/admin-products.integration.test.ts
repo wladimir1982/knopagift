@@ -209,6 +209,7 @@ describe("publishing", () => {
       "categoryId",
       "leadTimeDays",
       `variants.${variantId(draft, 1)}.price`,
+      "primaryImage",
     ]);
     expect(await api.send("get", `/products/${draft.id}`, 200)).toEqual(draft);
   });

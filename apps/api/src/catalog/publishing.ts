@@ -3,6 +3,8 @@ import {
   tracksStock,
   type AdminAddonGroup,
   type AdminProduct,
+  type Locale,
+  type MediaStatus,
   type ProductStatus,
 } from "@knopagift/contracts";
 import { HttpStatus } from "@nestjs/common";
@@ -20,6 +22,12 @@ export type PublishableProduct = Pick<
   | "variants"
   | "addonGroups"
 >;
+
+/** The product's primary image, as far as publishing looks at it. */
+export interface PublishableImage {
+  status: MediaStatus;
+  altTexts: Partial<Record<Locale, string>>;
+}
 
 /** Picks the add-on groups that must have a choice customers can pick. */
 type GroupFilter = (group: AdminAddonGroup) => boolean;
@@ -65,8 +73,25 @@ export function publishingGaps(
   return gaps;
 }
 
+/**
+ * The picture customers see first (ADR-0011): ready, with an alt text in every locale. Also for an
+ * accessory: the product page shows the chosen ones as small pictures (ADR-0017).
+ *
+ * Checked when a product is published and when its media changes, not on its other edits: products
+ * published before the rule have no image, and that must not block a new price.
+ */
+export function primaryImageGaps(image: PublishableImage | undefined): string[] {
+  if (image?.status !== "ready") return ["primaryImage"];
+  return LOCALES.filter((locale) => !image.altTexts[locale]).map(
+    (locale) => `primaryImage.altTexts.${locale}`,
+  );
+}
+
 export function assertPublishable(product: PublishableProduct, needsChoices?: GroupFilter): void {
-  const gaps = publishingGaps(product, needsChoices);
+  assertNoGaps(publishingGaps(product, needsChoices));
+}
+
+export function assertNoGaps(gaps: readonly string[]): void {
   if (gaps.length > 0) {
     throw new ProblemException(
       HttpStatus.UNPROCESSABLE_ENTITY,
@@ -78,21 +103,31 @@ export function assertPublishable(product: PublishableProduct, needsChoices?: Gr
 }
 
 /**
- * The last gate before the storefront: the publishing rules and the one-of-a-kind limit (#59), so a
+ * The last gate before the storefront: the publishing rules, the primary image and the one-of-a-kind limit (#59), so a
  * product that an import or a migration broke is never published. Edits of a published product check
  * `assertPublishable` only: removing extra variants one by one must stay possible.
  */
-export function assertReadyForStorefront(product: PublishableProduct): void {
+export function assertReadyForStorefront(
+  product: PublishableProduct,
+  image: PublishableImage | undefined,
+): void {
   assertOneOfAKind(product);
-  assertPublishable(product, EVERY_GROUP);
+  assertNoGaps([...publishingGaps(product, EVERY_GROUP), ...primaryImageGaps(image)]);
 }
 
 /**
  * Whether a restored product can be hidden instead of a draft. It follows the rules of a hidden
  * product, so add-on choices are not checked: publishing it does that.
  */
-export function isReadyForStorefront(product: PublishableProduct): boolean {
-  return oneOfAKindViolations(product).length === 0 && publishingGaps(product).length === 0;
+export function isReadyForStorefront(
+  product: PublishableProduct,
+  image: PublishableImage | undefined,
+): boolean {
+  return (
+    oneOfAKindViolations(product).length === 0 &&
+    publishingGaps(product).length === 0 &&
+    primaryImageGaps(image).length === 0
+  );
 }
 
 /**
