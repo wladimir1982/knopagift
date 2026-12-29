@@ -4,6 +4,14 @@ import { DEV_ADMIN_CODE_SECRET, loadConfig, loadDatabaseUrl, loadTrustProxy } fr
 const DATABASE_URL = "postgres://user:secret@127.0.0.1:5432/knopagift";
 /** A placeholder of the required length, not a real secret. */
 const ADMIN_CODE_SECRET = "test-admin-code-secret-0123456789abcdef";
+/** What production requires for media; its own tests are in media-storage.config.test.ts. */
+const MEDIA = {
+  MEDIA_STORAGE: "s3",
+  MEDIA_S3_ENDPOINT: "https://account.r2.invalid",
+  MEDIA_S3_ACCESS_KEY_ID: "test-access-key",
+  MEDIA_S3_SECRET_ACCESS_KEY: "test-secret-key",
+  MEDIA_PUBLIC_URL: "https://media.invalid",
+};
 
 describe("loadConfig", () => {
   it("reads the database URL", () => {
@@ -37,7 +45,7 @@ describe("loadConfig", () => {
 });
 
 describe("admin origins and WebAuthn relying party", () => {
-  const production = { NODE_ENV: "production", DATABASE_URL, ADMIN_CODE_SECRET };
+  const production = { NODE_ENV: "production", DATABASE_URL, ADMIN_CODE_SECRET, ...MEDIA };
 
   it("defaults to the local admin app outside production", () => {
     const config = loadConfig({ NODE_ENV: "development", DATABASE_URL });
@@ -94,6 +102,7 @@ describe("ADMIN_CODE_SECRET", () => {
     DATABASE_URL,
     ADMIN_ORIGIN: "https://admin.knopagift.com",
     ADMIN_RP_ID: "knopagift.com",
+    ...MEDIA,
   };
 
   it("defaults to the development value outside production", () => {
@@ -124,6 +133,23 @@ describe("ADMIN_CODE_SECRET", () => {
     expect(() =>
       loadConfig({ NODE_ENV: "development", DATABASE_URL, ADMIN_CODE_SECRET: short }),
     ).toThrow(/^ADMIN_CODE_SECRET must be at least 32 bytes \(openssl rand -base64 32\)$/);
+  });
+});
+
+describe("media storage", () => {
+  it("must be configured in production, and not as the local disk", () => {
+    const production = {
+      NODE_ENV: "production",
+      DATABASE_URL,
+      ADMIN_CODE_SECRET,
+      ADMIN_ORIGIN: "https://admin.knopagift.com",
+      ADMIN_RP_ID: "knopagift.com",
+    };
+    expect(() => loadConfig(production)).toThrow(/MEDIA_STORAGE is required in production/);
+    expect(() => loadConfig({ ...production, MEDIA_STORAGE: "local" })).toThrow(
+      /must not be used in production/,
+    );
+    expect(loadConfig({ ...production, ...MEDIA }).mediaStorage.driver).toBe("s3");
   });
 });
 

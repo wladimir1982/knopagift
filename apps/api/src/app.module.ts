@@ -20,11 +20,17 @@ import { ProblemDetailsFilter } from "./http/problem";
 import { LogMailSender } from "./mail/log-mail-sender";
 import type { MailSender } from "./mail/mail-sender";
 import { MailModule } from "./mail/mail.module";
+import { MediaStorageModule } from "./media-storage/media-storage.module";
 
 export interface AppModuleOptions {
   config: Pick<
     ApiConfig,
-    "databaseUrl" | "adminOrigins" | "adminRpId" | "adminCodeSecret" | "isProduction"
+    | "databaseUrl"
+    | "adminOrigins"
+    | "adminRpId"
+    | "adminCodeSecret"
+    | "isProduction"
+    | "mediaStorage"
   >;
   /** Tests raise these; the defaults are in admin-auth.options.ts. */
   adminAuthRateLimits?: AdminAuthRateLimits;
@@ -53,6 +59,7 @@ export class AppModule {
         MailModule.forRoot({
           sender: mailSender ?? new LogMailSender({ isProduction: config.isProduction }),
         }),
+        MediaStorageModule.forRoot(config.mediaStorage),
         AdminAuthModule.forRoot({
           origins: config.adminOrigins,
           rpId: config.adminRpId,

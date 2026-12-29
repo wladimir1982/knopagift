@@ -1,5 +1,6 @@
 // Removes build output and caches from every workspace. Never touches source files,
-// node_modules or environment files. Cross-platform (Node only).
+// node_modules, environment files or local data (apps/api/.media holds uploaded media).
+// Cross-platform (Node only).
 import { existsSync, readdirSync, rmSync } from "node:fs";
 import { join } from "node:path";
 

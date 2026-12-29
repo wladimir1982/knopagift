@@ -24,6 +24,9 @@ test-results/
 *.pem
 *.key
 
+# Local media uploads (apps/api, MEDIA_STORAGE=local)
+.media/
+
 # Logs
 *.log
 npm-debug.log*
