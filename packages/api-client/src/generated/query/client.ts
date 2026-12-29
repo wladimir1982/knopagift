@@ -90,6 +90,19 @@ export const ProblemDetailsDtoOutputCode = {
   accessory_in_use: "accessory_in_use",
   addon_choice_not_accessory: "addon_choice_not_accessory",
   addon_choice_duplicate: "addon_choice_duplicate",
+  media_type_not_supported: "media_type_not_supported",
+  media_heic_not_supported: "media_heic_not_supported",
+  media_too_large: "media_too_large",
+  media_limit_reached: "media_limit_reached",
+  media_upload_missing: "media_upload_missing",
+  media_upload_expired: "media_upload_expired",
+  media_upload_mismatch: "media_upload_mismatch",
+  media_not_uploaded: "media_not_uploaded",
+  media_primary_not_allowed: "media_primary_not_allowed",
+  media_original_not_allowed: "media_original_not_allowed",
+  media_original_exists: "media_original_exists",
+  media_tag_invalid: "media_tag_invalid",
+  media_purged: "media_purged",
 } as const;
 
 export interface ProblemDetailsDtoOutput {
@@ -2606,6 +2619,836 @@ export interface UpdateAddonGroupRequestDto {
    * @items.pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
    */
   variantIds?: string[];
+}
+
+export type AdminProductMediaResponseDtoOutputItemsItemType =
+  (typeof AdminProductMediaResponseDtoOutputItemsItemType)[keyof typeof AdminProductMediaResponseDtoOutputItemsItemType];
+
+export const AdminProductMediaResponseDtoOutputItemsItemType = {
+  image: "image",
+  video: "video",
+  spin: "spin",
+} as const;
+
+export type AdminProductMediaResponseDtoOutputItemsItemProvenance =
+  (typeof AdminProductMediaResponseDtoOutputItemsItemProvenance)[keyof typeof AdminProductMediaResponseDtoOutputItemsItemProvenance];
+
+export const AdminProductMediaResponseDtoOutputItemsItemProvenance = {
+  photo: "photo",
+  edited: "edited",
+  ai_generated: "ai_generated",
+} as const;
+
+export type AdminProductMediaResponseDtoOutputItemsItemFilesItemKind =
+  (typeof AdminProductMediaResponseDtoOutputItemsItemFilesItemKind)[keyof typeof AdminProductMediaResponseDtoOutputItemsItemFilesItemKind];
+
+export const AdminProductMediaResponseDtoOutputItemsItemFilesItemKind = {
+  image: "image",
+  og: "og",
+  video: "video",
+  poster: "poster",
+} as const;
+
+export type AdminProductMediaResponseDtoOutputItemsItemFilesItemFormat =
+  (typeof AdminProductMediaResponseDtoOutputItemsItemFilesItemFormat)[keyof typeof AdminProductMediaResponseDtoOutputItemsItemFilesItemFormat];
+
+export const AdminProductMediaResponseDtoOutputItemsItemFilesItemFormat = {
+  avif: "avif",
+  webp: "webp",
+  jpeg: "jpeg",
+  mp4: "mp4",
+} as const;
+
+export type AdminProductMediaResponseDtoOutputItemsItemFilesItem = {
+  url: string;
+  kind: AdminProductMediaResponseDtoOutputItemsItemFilesItemKind;
+  format: AdminProductMediaResponseDtoOutputItemsItemFilesItemFormat;
+  /**
+   * @minimum -9007199254740991
+   * @maximum 9007199254740991
+   */
+  width: number;
+  /**
+   * @minimum -9007199254740991
+   * @maximum 9007199254740991
+   */
+  height: number;
+};
+
+export type AdminProductMediaResponseDtoOutputItemsItemFramesItemFilesItemKind =
+  (typeof AdminProductMediaResponseDtoOutputItemsItemFramesItemFilesItemKind)[keyof typeof AdminProductMediaResponseDtoOutputItemsItemFramesItemFilesItemKind];
+
+export const AdminProductMediaResponseDtoOutputItemsItemFramesItemFilesItemKind = {
+  image: "image",
+  og: "og",
+  video: "video",
+  poster: "poster",
+} as const;
+
+export type AdminProductMediaResponseDtoOutputItemsItemFramesItemFilesItemFormat =
+  (typeof AdminProductMediaResponseDtoOutputItemsItemFramesItemFilesItemFormat)[keyof typeof AdminProductMediaResponseDtoOutputItemsItemFramesItemFilesItemFormat];
+
+export const AdminProductMediaResponseDtoOutputItemsItemFramesItemFilesItemFormat = {
+  avif: "avif",
+  webp: "webp",
+  jpeg: "jpeg",
+  mp4: "mp4",
+} as const;
+
+export type AdminProductMediaResponseDtoOutputItemsItemFramesItemFilesItem = {
+  url: string;
+  kind: AdminProductMediaResponseDtoOutputItemsItemFramesItemFilesItemKind;
+  format: AdminProductMediaResponseDtoOutputItemsItemFramesItemFilesItemFormat;
+  /**
+   * @minimum -9007199254740991
+   * @maximum 9007199254740991
+   */
+  width: number;
+  /**
+   * @minimum -9007199254740991
+   * @maximum 9007199254740991
+   */
+  height: number;
+};
+
+export type AdminProductMediaResponseDtoOutputItemsItemFramesItem = {
+  files: AdminProductMediaResponseDtoOutputItemsItemFramesItemFilesItem[];
+};
+
+export type AdminProductMediaResponseDtoOutputItemsItemStatus =
+  (typeof AdminProductMediaResponseDtoOutputItemsItemStatus)[keyof typeof AdminProductMediaResponseDtoOutputItemsItemStatus];
+
+export const AdminProductMediaResponseDtoOutputItemsItemStatus = {
+  pending: "pending",
+  processing: "processing",
+  ready: "ready",
+  failed: "failed",
+} as const;
+
+/**
+ * @nullable
+ */
+export type AdminProductMediaResponseDtoOutputItemsItemFailureReason =
+  | (typeof AdminProductMediaResponseDtoOutputItemsItemFailureReason)[keyof typeof AdminProductMediaResponseDtoOutputItemsItemFailureReason]
+  | null;
+
+export const AdminProductMediaResponseDtoOutputItemsItemFailureReason = {
+  image_too_small: "image_too_small",
+  interrupted: "interrupted",
+  unexpected_error: "unexpected_error",
+} as const;
+
+export type AdminProductMediaResponseDtoOutputItemsItemAltTexts = {
+  pl?: string;
+  en?: string;
+  uk?: string;
+};
+
+export type AdminProductMediaResponseDtoOutputItemsItem = {
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$ */
+  id: string;
+  type: AdminProductMediaResponseDtoOutputItemsItemType;
+  provenance: AdminProductMediaResponseDtoOutputItemsItemProvenance;
+  primary: boolean;
+  /**
+   * @minimum -9007199254740991
+   * @maximum 9007199254740991
+   * @nullable
+   */
+  width: number | null;
+  /**
+   * @minimum -9007199254740991
+   * @maximum 9007199254740991
+   * @nullable
+   */
+  height: number | null;
+  /** @nullable */
+  dominantColor: string | null;
+  /** @nullable */
+  thumbHash: string | null;
+  /**
+   * @minimum -9007199254740991
+   * @maximum 9007199254740991
+   * @nullable
+   */
+  durationMs: number | null;
+  /**
+   * @nullable
+   * @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+   */
+  variantId: string | null;
+  /** @items.pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$ */
+  addonChoiceIds: string[];
+  files: AdminProductMediaResponseDtoOutputItemsItemFilesItem[];
+  frames: AdminProductMediaResponseDtoOutputItemsItemFramesItem[];
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$ */
+  productId: string;
+  status: AdminProductMediaResponseDtoOutputItemsItemStatus;
+  /** @nullable */
+  failureReason: AdminProductMediaResponseDtoOutputItemsItemFailureReason;
+  altTexts: AdminProductMediaResponseDtoOutputItemsItemAltTexts;
+  hasOriginal: boolean;
+  /**
+   * @nullable
+   * @pattern ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$
+   */
+  deletedAt: string | null;
+  /** @pattern ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$ */
+  createdAt: string;
+};
+
+export type AdminProductMediaResponseDtoOutputDeletedItemType =
+  (typeof AdminProductMediaResponseDtoOutputDeletedItemType)[keyof typeof AdminProductMediaResponseDtoOutputDeletedItemType];
+
+export const AdminProductMediaResponseDtoOutputDeletedItemType = {
+  image: "image",
+  video: "video",
+  spin: "spin",
+} as const;
+
+export type AdminProductMediaResponseDtoOutputDeletedItemProvenance =
+  (typeof AdminProductMediaResponseDtoOutputDeletedItemProvenance)[keyof typeof AdminProductMediaResponseDtoOutputDeletedItemProvenance];
+
+export const AdminProductMediaResponseDtoOutputDeletedItemProvenance = {
+  photo: "photo",
+  edited: "edited",
+  ai_generated: "ai_generated",
+} as const;
+
+export type AdminProductMediaResponseDtoOutputDeletedItemFilesItemKind =
+  (typeof AdminProductMediaResponseDtoOutputDeletedItemFilesItemKind)[keyof typeof AdminProductMediaResponseDtoOutputDeletedItemFilesItemKind];
+
+export const AdminProductMediaResponseDtoOutputDeletedItemFilesItemKind = {
+  image: "image",
+  og: "og",
+  video: "video",
+  poster: "poster",
+} as const;
+
+export type AdminProductMediaResponseDtoOutputDeletedItemFilesItemFormat =
+  (typeof AdminProductMediaResponseDtoOutputDeletedItemFilesItemFormat)[keyof typeof AdminProductMediaResponseDtoOutputDeletedItemFilesItemFormat];
+
+export const AdminProductMediaResponseDtoOutputDeletedItemFilesItemFormat = {
+  avif: "avif",
+  webp: "webp",
+  jpeg: "jpeg",
+  mp4: "mp4",
+} as const;
+
+export type AdminProductMediaResponseDtoOutputDeletedItemFilesItem = {
+  url: string;
+  kind: AdminProductMediaResponseDtoOutputDeletedItemFilesItemKind;
+  format: AdminProductMediaResponseDtoOutputDeletedItemFilesItemFormat;
+  /**
+   * @minimum -9007199254740991
+   * @maximum 9007199254740991
+   */
+  width: number;
+  /**
+   * @minimum -9007199254740991
+   * @maximum 9007199254740991
+   */
+  height: number;
+};
+
+export type AdminProductMediaResponseDtoOutputDeletedItemFramesItemFilesItemKind =
+  (typeof AdminProductMediaResponseDtoOutputDeletedItemFramesItemFilesItemKind)[keyof typeof AdminProductMediaResponseDtoOutputDeletedItemFramesItemFilesItemKind];
+
+export const AdminProductMediaResponseDtoOutputDeletedItemFramesItemFilesItemKind = {
+  image: "image",
+  og: "og",
+  video: "video",
+  poster: "poster",
+} as const;
+
+export type AdminProductMediaResponseDtoOutputDeletedItemFramesItemFilesItemFormat =
+  (typeof AdminProductMediaResponseDtoOutputDeletedItemFramesItemFilesItemFormat)[keyof typeof AdminProductMediaResponseDtoOutputDeletedItemFramesItemFilesItemFormat];
+
+export const AdminProductMediaResponseDtoOutputDeletedItemFramesItemFilesItemFormat = {
+  avif: "avif",
+  webp: "webp",
+  jpeg: "jpeg",
+  mp4: "mp4",
+} as const;
+
+export type AdminProductMediaResponseDtoOutputDeletedItemFramesItemFilesItem = {
+  url: string;
+  kind: AdminProductMediaResponseDtoOutputDeletedItemFramesItemFilesItemKind;
+  format: AdminProductMediaResponseDtoOutputDeletedItemFramesItemFilesItemFormat;
+  /**
+   * @minimum -9007199254740991
+   * @maximum 9007199254740991
+   */
+  width: number;
+  /**
+   * @minimum -9007199254740991
+   * @maximum 9007199254740991
+   */
+  height: number;
+};
+
+export type AdminProductMediaResponseDtoOutputDeletedItemFramesItem = {
+  files: AdminProductMediaResponseDtoOutputDeletedItemFramesItemFilesItem[];
+};
+
+export type AdminProductMediaResponseDtoOutputDeletedItemStatus =
+  (typeof AdminProductMediaResponseDtoOutputDeletedItemStatus)[keyof typeof AdminProductMediaResponseDtoOutputDeletedItemStatus];
+
+export const AdminProductMediaResponseDtoOutputDeletedItemStatus = {
+  pending: "pending",
+  processing: "processing",
+  ready: "ready",
+  failed: "failed",
+} as const;
+
+/**
+ * @nullable
+ */
+export type AdminProductMediaResponseDtoOutputDeletedItemFailureReason =
+  | (typeof AdminProductMediaResponseDtoOutputDeletedItemFailureReason)[keyof typeof AdminProductMediaResponseDtoOutputDeletedItemFailureReason]
+  | null;
+
+export const AdminProductMediaResponseDtoOutputDeletedItemFailureReason = {
+  image_too_small: "image_too_small",
+  interrupted: "interrupted",
+  unexpected_error: "unexpected_error",
+} as const;
+
+export type AdminProductMediaResponseDtoOutputDeletedItemAltTexts = {
+  pl?: string;
+  en?: string;
+  uk?: string;
+};
+
+export type AdminProductMediaResponseDtoOutputDeletedItem = {
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$ */
+  id: string;
+  type: AdminProductMediaResponseDtoOutputDeletedItemType;
+  provenance: AdminProductMediaResponseDtoOutputDeletedItemProvenance;
+  primary: boolean;
+  /**
+   * @minimum -9007199254740991
+   * @maximum 9007199254740991
+   * @nullable
+   */
+  width: number | null;
+  /**
+   * @minimum -9007199254740991
+   * @maximum 9007199254740991
+   * @nullable
+   */
+  height: number | null;
+  /** @nullable */
+  dominantColor: string | null;
+  /** @nullable */
+  thumbHash: string | null;
+  /**
+   * @minimum -9007199254740991
+   * @maximum 9007199254740991
+   * @nullable
+   */
+  durationMs: number | null;
+  /**
+   * @nullable
+   * @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+   */
+  variantId: string | null;
+  /** @items.pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$ */
+  addonChoiceIds: string[];
+  files: AdminProductMediaResponseDtoOutputDeletedItemFilesItem[];
+  frames: AdminProductMediaResponseDtoOutputDeletedItemFramesItem[];
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$ */
+  productId: string;
+  status: AdminProductMediaResponseDtoOutputDeletedItemStatus;
+  /** @nullable */
+  failureReason: AdminProductMediaResponseDtoOutputDeletedItemFailureReason;
+  altTexts: AdminProductMediaResponseDtoOutputDeletedItemAltTexts;
+  hasOriginal: boolean;
+  /**
+   * @nullable
+   * @pattern ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$
+   */
+  deletedAt: string | null;
+  /** @pattern ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$ */
+  createdAt: string;
+};
+
+export interface AdminProductMediaResponseDtoOutput {
+  items: AdminProductMediaResponseDtoOutputItemsItem[];
+  deleted: AdminProductMediaResponseDtoOutputDeletedItem[];
+}
+
+export interface ReorderMediaRequestDto {
+  /**
+   * @minItems 1
+   * @maxItems 500
+   * @items.pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+   */
+  ids: string[];
+}
+
+export type CreateMediaUploadRequestDtoType =
+  (typeof CreateMediaUploadRequestDtoType)[keyof typeof CreateMediaUploadRequestDtoType];
+
+export const CreateMediaUploadRequestDtoType = {
+  image: "image",
+  video: "video",
+  spin: "spin",
+} as const;
+
+export type CreateMediaUploadRequestDtoProvenance =
+  (typeof CreateMediaUploadRequestDtoProvenance)[keyof typeof CreateMediaUploadRequestDtoProvenance];
+
+export const CreateMediaUploadRequestDtoProvenance = {
+  photo: "photo",
+  edited: "edited",
+  ai_generated: "ai_generated",
+} as const;
+
+export type CreateMediaUploadRequestDtoFilesItem = {
+  /** @maxLength 100 */
+  contentType: string;
+  /**
+   * @minimum 1
+   * @maximum 9007199254740991
+   */
+  size: number;
+};
+
+export interface CreateMediaUploadRequestDto {
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$ */
+  productId: string;
+  type: CreateMediaUploadRequestDtoType;
+  provenance: CreateMediaUploadRequestDtoProvenance;
+  /**
+   * @minItems 1
+   * @maxItems 72
+   */
+  files: CreateMediaUploadRequestDtoFilesItem[];
+}
+
+export type CreateMediaUploadResponseDtoOutputMediaType =
+  (typeof CreateMediaUploadResponseDtoOutputMediaType)[keyof typeof CreateMediaUploadResponseDtoOutputMediaType];
+
+export const CreateMediaUploadResponseDtoOutputMediaType = {
+  image: "image",
+  video: "video",
+  spin: "spin",
+} as const;
+
+export type CreateMediaUploadResponseDtoOutputMediaProvenance =
+  (typeof CreateMediaUploadResponseDtoOutputMediaProvenance)[keyof typeof CreateMediaUploadResponseDtoOutputMediaProvenance];
+
+export const CreateMediaUploadResponseDtoOutputMediaProvenance = {
+  photo: "photo",
+  edited: "edited",
+  ai_generated: "ai_generated",
+} as const;
+
+export type CreateMediaUploadResponseDtoOutputMediaFilesItemKind =
+  (typeof CreateMediaUploadResponseDtoOutputMediaFilesItemKind)[keyof typeof CreateMediaUploadResponseDtoOutputMediaFilesItemKind];
+
+export const CreateMediaUploadResponseDtoOutputMediaFilesItemKind = {
+  image: "image",
+  og: "og",
+  video: "video",
+  poster: "poster",
+} as const;
+
+export type CreateMediaUploadResponseDtoOutputMediaFilesItemFormat =
+  (typeof CreateMediaUploadResponseDtoOutputMediaFilesItemFormat)[keyof typeof CreateMediaUploadResponseDtoOutputMediaFilesItemFormat];
+
+export const CreateMediaUploadResponseDtoOutputMediaFilesItemFormat = {
+  avif: "avif",
+  webp: "webp",
+  jpeg: "jpeg",
+  mp4: "mp4",
+} as const;
+
+export type CreateMediaUploadResponseDtoOutputMediaFilesItem = {
+  url: string;
+  kind: CreateMediaUploadResponseDtoOutputMediaFilesItemKind;
+  format: CreateMediaUploadResponseDtoOutputMediaFilesItemFormat;
+  /**
+   * @minimum -9007199254740991
+   * @maximum 9007199254740991
+   */
+  width: number;
+  /**
+   * @minimum -9007199254740991
+   * @maximum 9007199254740991
+   */
+  height: number;
+};
+
+export type CreateMediaUploadResponseDtoOutputMediaFramesItemFilesItemKind =
+  (typeof CreateMediaUploadResponseDtoOutputMediaFramesItemFilesItemKind)[keyof typeof CreateMediaUploadResponseDtoOutputMediaFramesItemFilesItemKind];
+
+export const CreateMediaUploadResponseDtoOutputMediaFramesItemFilesItemKind = {
+  image: "image",
+  og: "og",
+  video: "video",
+  poster: "poster",
+} as const;
+
+export type CreateMediaUploadResponseDtoOutputMediaFramesItemFilesItemFormat =
+  (typeof CreateMediaUploadResponseDtoOutputMediaFramesItemFilesItemFormat)[keyof typeof CreateMediaUploadResponseDtoOutputMediaFramesItemFilesItemFormat];
+
+export const CreateMediaUploadResponseDtoOutputMediaFramesItemFilesItemFormat = {
+  avif: "avif",
+  webp: "webp",
+  jpeg: "jpeg",
+  mp4: "mp4",
+} as const;
+
+export type CreateMediaUploadResponseDtoOutputMediaFramesItemFilesItem = {
+  url: string;
+  kind: CreateMediaUploadResponseDtoOutputMediaFramesItemFilesItemKind;
+  format: CreateMediaUploadResponseDtoOutputMediaFramesItemFilesItemFormat;
+  /**
+   * @minimum -9007199254740991
+   * @maximum 9007199254740991
+   */
+  width: number;
+  /**
+   * @minimum -9007199254740991
+   * @maximum 9007199254740991
+   */
+  height: number;
+};
+
+export type CreateMediaUploadResponseDtoOutputMediaFramesItem = {
+  files: CreateMediaUploadResponseDtoOutputMediaFramesItemFilesItem[];
+};
+
+export type CreateMediaUploadResponseDtoOutputMediaStatus =
+  (typeof CreateMediaUploadResponseDtoOutputMediaStatus)[keyof typeof CreateMediaUploadResponseDtoOutputMediaStatus];
+
+export const CreateMediaUploadResponseDtoOutputMediaStatus = {
+  pending: "pending",
+  processing: "processing",
+  ready: "ready",
+  failed: "failed",
+} as const;
+
+/**
+ * @nullable
+ */
+export type CreateMediaUploadResponseDtoOutputMediaFailureReason =
+  | (typeof CreateMediaUploadResponseDtoOutputMediaFailureReason)[keyof typeof CreateMediaUploadResponseDtoOutputMediaFailureReason]
+  | null;
+
+export const CreateMediaUploadResponseDtoOutputMediaFailureReason = {
+  image_too_small: "image_too_small",
+  interrupted: "interrupted",
+  unexpected_error: "unexpected_error",
+} as const;
+
+export type CreateMediaUploadResponseDtoOutputMediaAltTexts = {
+  pl?: string;
+  en?: string;
+  uk?: string;
+};
+
+export type CreateMediaUploadResponseDtoOutputMedia = {
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$ */
+  id: string;
+  type: CreateMediaUploadResponseDtoOutputMediaType;
+  provenance: CreateMediaUploadResponseDtoOutputMediaProvenance;
+  primary: boolean;
+  /**
+   * @minimum -9007199254740991
+   * @maximum 9007199254740991
+   * @nullable
+   */
+  width: number | null;
+  /**
+   * @minimum -9007199254740991
+   * @maximum 9007199254740991
+   * @nullable
+   */
+  height: number | null;
+  /** @nullable */
+  dominantColor: string | null;
+  /** @nullable */
+  thumbHash: string | null;
+  /**
+   * @minimum -9007199254740991
+   * @maximum 9007199254740991
+   * @nullable
+   */
+  durationMs: number | null;
+  /**
+   * @nullable
+   * @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+   */
+  variantId: string | null;
+  /** @items.pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$ */
+  addonChoiceIds: string[];
+  files: CreateMediaUploadResponseDtoOutputMediaFilesItem[];
+  frames: CreateMediaUploadResponseDtoOutputMediaFramesItem[];
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$ */
+  productId: string;
+  status: CreateMediaUploadResponseDtoOutputMediaStatus;
+  /** @nullable */
+  failureReason: CreateMediaUploadResponseDtoOutputMediaFailureReason;
+  altTexts: CreateMediaUploadResponseDtoOutputMediaAltTexts;
+  hasOriginal: boolean;
+  /**
+   * @nullable
+   * @pattern ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$
+   */
+  deletedAt: string | null;
+  /** @pattern ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$ */
+  createdAt: string;
+};
+
+export type CreateMediaUploadResponseDtoOutputUploadsItemMethod =
+  (typeof CreateMediaUploadResponseDtoOutputUploadsItemMethod)[keyof typeof CreateMediaUploadResponseDtoOutputUploadsItemMethod];
+
+export const CreateMediaUploadResponseDtoOutputUploadsItemMethod = {
+  PUT: "PUT",
+} as const;
+
+export type CreateMediaUploadResponseDtoOutputUploadsItemHeaders = {
+  "Content-Type": string;
+};
+
+export type CreateMediaUploadResponseDtoOutputUploadsItem = {
+  url: string;
+  method: CreateMediaUploadResponseDtoOutputUploadsItemMethod;
+  headers: CreateMediaUploadResponseDtoOutputUploadsItemHeaders;
+  /** @pattern ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$ */
+  expiresAt: string;
+};
+
+export interface CreateMediaUploadResponseDtoOutput {
+  media: CreateMediaUploadResponseDtoOutputMedia;
+  uploads: CreateMediaUploadResponseDtoOutputUploadsItem[];
+}
+
+export type AdminMediaDtoOutputType =
+  (typeof AdminMediaDtoOutputType)[keyof typeof AdminMediaDtoOutputType];
+
+export const AdminMediaDtoOutputType = {
+  image: "image",
+  video: "video",
+  spin: "spin",
+} as const;
+
+export type AdminMediaDtoOutputProvenance =
+  (typeof AdminMediaDtoOutputProvenance)[keyof typeof AdminMediaDtoOutputProvenance];
+
+export const AdminMediaDtoOutputProvenance = {
+  photo: "photo",
+  edited: "edited",
+  ai_generated: "ai_generated",
+} as const;
+
+export type AdminMediaDtoOutputFilesItemKind =
+  (typeof AdminMediaDtoOutputFilesItemKind)[keyof typeof AdminMediaDtoOutputFilesItemKind];
+
+export const AdminMediaDtoOutputFilesItemKind = {
+  image: "image",
+  og: "og",
+  video: "video",
+  poster: "poster",
+} as const;
+
+export type AdminMediaDtoOutputFilesItemFormat =
+  (typeof AdminMediaDtoOutputFilesItemFormat)[keyof typeof AdminMediaDtoOutputFilesItemFormat];
+
+export const AdminMediaDtoOutputFilesItemFormat = {
+  avif: "avif",
+  webp: "webp",
+  jpeg: "jpeg",
+  mp4: "mp4",
+} as const;
+
+export type AdminMediaDtoOutputFilesItem = {
+  url: string;
+  kind: AdminMediaDtoOutputFilesItemKind;
+  format: AdminMediaDtoOutputFilesItemFormat;
+  /**
+   * @minimum -9007199254740991
+   * @maximum 9007199254740991
+   */
+  width: number;
+  /**
+   * @minimum -9007199254740991
+   * @maximum 9007199254740991
+   */
+  height: number;
+};
+
+export type AdminMediaDtoOutputFramesItemFilesItemKind =
+  (typeof AdminMediaDtoOutputFramesItemFilesItemKind)[keyof typeof AdminMediaDtoOutputFramesItemFilesItemKind];
+
+export const AdminMediaDtoOutputFramesItemFilesItemKind = {
+  image: "image",
+  og: "og",
+  video: "video",
+  poster: "poster",
+} as const;
+
+export type AdminMediaDtoOutputFramesItemFilesItemFormat =
+  (typeof AdminMediaDtoOutputFramesItemFilesItemFormat)[keyof typeof AdminMediaDtoOutputFramesItemFilesItemFormat];
+
+export const AdminMediaDtoOutputFramesItemFilesItemFormat = {
+  avif: "avif",
+  webp: "webp",
+  jpeg: "jpeg",
+  mp4: "mp4",
+} as const;
+
+export type AdminMediaDtoOutputFramesItemFilesItem = {
+  url: string;
+  kind: AdminMediaDtoOutputFramesItemFilesItemKind;
+  format: AdminMediaDtoOutputFramesItemFilesItemFormat;
+  /**
+   * @minimum -9007199254740991
+   * @maximum 9007199254740991
+   */
+  width: number;
+  /**
+   * @minimum -9007199254740991
+   * @maximum 9007199254740991
+   */
+  height: number;
+};
+
+export type AdminMediaDtoOutputFramesItem = {
+  files: AdminMediaDtoOutputFramesItemFilesItem[];
+};
+
+export type AdminMediaDtoOutputStatus =
+  (typeof AdminMediaDtoOutputStatus)[keyof typeof AdminMediaDtoOutputStatus];
+
+export const AdminMediaDtoOutputStatus = {
+  pending: "pending",
+  processing: "processing",
+  ready: "ready",
+  failed: "failed",
+} as const;
+
+/**
+ * @nullable
+ */
+export type AdminMediaDtoOutputFailureReason =
+  (typeof AdminMediaDtoOutputFailureReason)[keyof typeof AdminMediaDtoOutputFailureReason] | null;
+
+export const AdminMediaDtoOutputFailureReason = {
+  image_too_small: "image_too_small",
+  interrupted: "interrupted",
+  unexpected_error: "unexpected_error",
+} as const;
+
+export type AdminMediaDtoOutputAltTexts = {
+  pl?: string;
+  en?: string;
+  uk?: string;
+};
+
+export interface AdminMediaDtoOutput {
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$ */
+  id: string;
+  type: AdminMediaDtoOutputType;
+  provenance: AdminMediaDtoOutputProvenance;
+  primary: boolean;
+  /**
+   * @minimum -9007199254740991
+   * @maximum 9007199254740991
+   * @nullable
+   */
+  width: number | null;
+  /**
+   * @minimum -9007199254740991
+   * @maximum 9007199254740991
+   * @nullable
+   */
+  height: number | null;
+  /** @nullable */
+  dominantColor: string | null;
+  /** @nullable */
+  thumbHash: string | null;
+  /**
+   * @minimum -9007199254740991
+   * @maximum 9007199254740991
+   * @nullable
+   */
+  durationMs: number | null;
+  /**
+   * @nullable
+   * @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+   */
+  variantId: string | null;
+  /** @items.pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$ */
+  addonChoiceIds: string[];
+  files: AdminMediaDtoOutputFilesItem[];
+  frames: AdminMediaDtoOutputFramesItem[];
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$ */
+  productId: string;
+  status: AdminMediaDtoOutputStatus;
+  /** @nullable */
+  failureReason: AdminMediaDtoOutputFailureReason;
+  altTexts: AdminMediaDtoOutputAltTexts;
+  hasOriginal: boolean;
+  /**
+   * @nullable
+   * @pattern ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$
+   */
+  deletedAt: string | null;
+  /** @pattern ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$ */
+  createdAt: string;
+}
+
+export type CreateOriginalUploadRequestDtoFile = {
+  /** @maxLength 100 */
+  contentType: string;
+  /**
+   * @minimum 1
+   * @maximum 9007199254740991
+   */
+  size: number;
+};
+
+export interface CreateOriginalUploadRequestDto {
+  file: CreateOriginalUploadRequestDtoFile;
+}
+
+export type UpdateMediaRequestDtoAltTexts = {
+  /**
+   * @minLength 1
+   * @maxLength 300
+   * @nullable
+   */
+  pl?: string | null;
+  /**
+   * @minLength 1
+   * @maxLength 300
+   * @nullable
+   */
+  en?: string | null;
+  /**
+   * @minLength 1
+   * @maxLength 300
+   * @nullable
+   */
+  uk?: string | null;
+};
+
+export interface UpdateMediaRequestDto {
+  altTexts?: UpdateMediaRequestDtoAltTexts;
+  /**
+   * @nullable
+   * @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+   */
+  variantId?: string | null;
+  /**
+   * @maxItems 100
+   * @items.pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+   */
+  addonChoiceIds?: string[];
 }
 
 export type AdminProductsListParams = {
@@ -7274,4 +8117,889 @@ export const useAdminAddonGroupsRemove = <
   TContext
 > => {
   return useMutation(getAdminAddonGroupsRemoveMutationOptions(options), queryClient);
+};
+
+export const getAdminProductMediaListUrl = (productId: string) => {
+  return `/v1/admin/products/${productId}/media`;
+};
+
+export const adminProductMediaList = async (
+  productId: string,
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<AdminProductMediaResponseDtoOutput> => {
+  return apiFetch<AdminProductMediaResponseDtoOutput>(getAdminProductMediaListUrl(productId), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getAdminProductMediaListQueryKey = (productId: string) => {
+  return [`/v1/admin/products/${productId}/media`] as const;
+};
+
+export const getAdminProductMediaListQueryOptions = <
+  TData = Awaited<ReturnType<typeof adminProductMediaList>>,
+  TError = ErrorType<ProblemDetailsDtoOutput>,
+>(
+  productId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof adminProductMediaList>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getAdminProductMediaListQueryKey(productId);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof adminProductMediaList>>> = ({ signal }) =>
+    adminProductMediaList(productId, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: productId !== null && productId !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<Awaited<ReturnType<typeof adminProductMediaList>>, TError, TData> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+};
+
+export type AdminProductMediaListQueryResult = NonNullable<
+  Awaited<ReturnType<typeof adminProductMediaList>>
+>;
+export type AdminProductMediaListQueryError = ErrorType<ProblemDetailsDtoOutput>;
+
+export function useAdminProductMediaList<
+  TData = Awaited<ReturnType<typeof adminProductMediaList>>,
+  TError = ErrorType<ProblemDetailsDtoOutput>,
+>(
+  productId: string,
+  options: {
+    query: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof adminProductMediaList>>, TError, TData>
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof adminProductMediaList>>,
+          TError,
+          Awaited<ReturnType<typeof adminProductMediaList>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useAdminProductMediaList<
+  TData = Awaited<ReturnType<typeof adminProductMediaList>>,
+  TError = ErrorType<ProblemDetailsDtoOutput>,
+>(
+  productId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof adminProductMediaList>>, TError, TData>
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof adminProductMediaList>>,
+          TError,
+          Awaited<ReturnType<typeof adminProductMediaList>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useAdminProductMediaList<
+  TData = Awaited<ReturnType<typeof adminProductMediaList>>,
+  TError = ErrorType<ProblemDetailsDtoOutput>,
+>(
+  productId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof adminProductMediaList>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useAdminProductMediaList<
+  TData = Awaited<ReturnType<typeof adminProductMediaList>>,
+  TError = ErrorType<ProblemDetailsDtoOutput>,
+>(
+  productId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof adminProductMediaList>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getAdminProductMediaListQueryOptions(productId, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getAdminProductMediaReorderUrl = (productId: string) => {
+  return `/v1/admin/products/${productId}/media/order`;
+};
+
+export const adminProductMediaReorder = async (
+  productId: string,
+  reorderMediaRequestDto: ReorderMediaRequestDto,
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<AdminProductMediaResponseDtoOutput> => {
+  return apiFetch<AdminProductMediaResponseDtoOutput>(getAdminProductMediaReorderUrl(productId), {
+    ...options,
+    method: "PUT",
+    headers: getHeaders({ "Content-Type": "application/json" }, options?.headers),
+    body: JSON.stringify(reorderMediaRequestDto),
+  });
+};
+
+export const getAdminProductMediaReorderMutationKey = () => ["adminProductMediaReorder"] as const;
+
+export const getAdminProductMediaReorderMutationOptions = <
+  TError = ErrorType<ProblemDetailsDtoOutput>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof adminProductMediaReorder>>,
+    TError,
+    AdminProductMediaReorderMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof adminProductMediaReorder>>,
+  TError,
+  AdminProductMediaReorderMutationVariables,
+  TContext
+> => {
+  const mutationKey = getAdminProductMediaReorderMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof adminProductMediaReorder>>,
+    AdminProductMediaReorderMutationVariables
+  > = (props) => {
+    const { productId, data } = props ?? {};
+
+    return adminProductMediaReorder(productId, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type AdminProductMediaReorderMutationResult = NonNullable<
+  Awaited<ReturnType<typeof adminProductMediaReorder>>
+>;
+export type AdminProductMediaReorderMutationBody = ReorderMediaRequestDto;
+export type AdminProductMediaReorderMutationError = ErrorType<ProblemDetailsDtoOutput>;
+export type AdminProductMediaReorderMutationVariables = {
+  productId: string;
+  data: ReorderMediaRequestDto;
+};
+
+export const useAdminProductMediaReorder = <
+  TError = ErrorType<ProblemDetailsDtoOutput>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof adminProductMediaReorder>>,
+      TError,
+      AdminProductMediaReorderMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof adminProductMediaReorder>>,
+  TError,
+  AdminProductMediaReorderMutationVariables,
+  TContext
+> => {
+  return useMutation(getAdminProductMediaReorderMutationOptions(options), queryClient);
+};
+
+export const getAdminMediaCreateUploadUrl = () => {
+  return `/v1/admin/media/uploads`;
+};
+
+export const adminMediaCreateUpload = async (
+  createMediaUploadRequestDto: CreateMediaUploadRequestDto,
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<CreateMediaUploadResponseDtoOutput> => {
+  return apiFetch<CreateMediaUploadResponseDtoOutput>(getAdminMediaCreateUploadUrl(), {
+    ...options,
+    method: "POST",
+    headers: getHeaders({ "Content-Type": "application/json" }, options?.headers),
+    body: JSON.stringify(createMediaUploadRequestDto),
+  });
+};
+
+export const getAdminMediaCreateUploadMutationKey = () => ["adminMediaCreateUpload"] as const;
+
+export const getAdminMediaCreateUploadMutationOptions = <
+  TError = ErrorType<ProblemDetailsDtoOutput>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof adminMediaCreateUpload>>,
+    TError,
+    AdminMediaCreateUploadMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof adminMediaCreateUpload>>,
+  TError,
+  AdminMediaCreateUploadMutationVariables,
+  TContext
+> => {
+  const mutationKey = getAdminMediaCreateUploadMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof adminMediaCreateUpload>>,
+    AdminMediaCreateUploadMutationVariables
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return adminMediaCreateUpload(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type AdminMediaCreateUploadMutationResult = NonNullable<
+  Awaited<ReturnType<typeof adminMediaCreateUpload>>
+>;
+export type AdminMediaCreateUploadMutationBody = CreateMediaUploadRequestDto;
+export type AdminMediaCreateUploadMutationError = ErrorType<ProblemDetailsDtoOutput>;
+export type AdminMediaCreateUploadMutationVariables = { data: CreateMediaUploadRequestDto };
+
+export const useAdminMediaCreateUpload = <
+  TError = ErrorType<ProblemDetailsDtoOutput>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof adminMediaCreateUpload>>,
+      TError,
+      AdminMediaCreateUploadMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof adminMediaCreateUpload>>,
+  TError,
+  AdminMediaCreateUploadMutationVariables,
+  TContext
+> => {
+  return useMutation(getAdminMediaCreateUploadMutationOptions(options), queryClient);
+};
+
+export const getAdminMediaFinalizeUrl = (id: string) => {
+  return `/v1/admin/media/${id}/finalize`;
+};
+
+export const adminMediaFinalize = async (
+  id: string,
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<AdminMediaDtoOutput> => {
+  return apiFetch<AdminMediaDtoOutput>(getAdminMediaFinalizeUrl(id), {
+    ...options,
+    method: "POST",
+  });
+};
+
+export const getAdminMediaFinalizeMutationKey = () => ["adminMediaFinalize"] as const;
+
+export const getAdminMediaFinalizeMutationOptions = <
+  TError = ErrorType<ProblemDetailsDtoOutput>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof adminMediaFinalize>>,
+    TError,
+    AdminMediaFinalizeMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof adminMediaFinalize>>,
+  TError,
+  AdminMediaFinalizeMutationVariables,
+  TContext
+> => {
+  const mutationKey = getAdminMediaFinalizeMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof adminMediaFinalize>>,
+    AdminMediaFinalizeMutationVariables
+  > = (props) => {
+    const { id } = props ?? {};
+
+    return adminMediaFinalize(id, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type AdminMediaFinalizeMutationResult = NonNullable<
+  Awaited<ReturnType<typeof adminMediaFinalize>>
+>;
+
+export type AdminMediaFinalizeMutationError = ErrorType<ProblemDetailsDtoOutput>;
+export type AdminMediaFinalizeMutationVariables = { id: string };
+
+export const useAdminMediaFinalize = <
+  TError = ErrorType<ProblemDetailsDtoOutput>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof adminMediaFinalize>>,
+      TError,
+      AdminMediaFinalizeMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof adminMediaFinalize>>,
+  TError,
+  AdminMediaFinalizeMutationVariables,
+  TContext
+> => {
+  return useMutation(getAdminMediaFinalizeMutationOptions(options), queryClient);
+};
+
+export const getAdminMediaCreateOriginalUrl = (id: string) => {
+  return `/v1/admin/media/${id}/original`;
+};
+
+export const adminMediaCreateOriginal = async (
+  id: string,
+  createOriginalUploadRequestDto: CreateOriginalUploadRequestDto,
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<CreateMediaUploadResponseDtoOutput> => {
+  return apiFetch<CreateMediaUploadResponseDtoOutput>(getAdminMediaCreateOriginalUrl(id), {
+    ...options,
+    method: "POST",
+    headers: getHeaders({ "Content-Type": "application/json" }, options?.headers),
+    body: JSON.stringify(createOriginalUploadRequestDto),
+  });
+};
+
+export const getAdminMediaCreateOriginalMutationKey = () => ["adminMediaCreateOriginal"] as const;
+
+export const getAdminMediaCreateOriginalMutationOptions = <
+  TError = ErrorType<ProblemDetailsDtoOutput>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof adminMediaCreateOriginal>>,
+    TError,
+    AdminMediaCreateOriginalMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof adminMediaCreateOriginal>>,
+  TError,
+  AdminMediaCreateOriginalMutationVariables,
+  TContext
+> => {
+  const mutationKey = getAdminMediaCreateOriginalMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof adminMediaCreateOriginal>>,
+    AdminMediaCreateOriginalMutationVariables
+  > = (props) => {
+    const { id, data } = props ?? {};
+
+    return adminMediaCreateOriginal(id, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type AdminMediaCreateOriginalMutationResult = NonNullable<
+  Awaited<ReturnType<typeof adminMediaCreateOriginal>>
+>;
+export type AdminMediaCreateOriginalMutationBody = CreateOriginalUploadRequestDto;
+export type AdminMediaCreateOriginalMutationError = ErrorType<ProblemDetailsDtoOutput>;
+export type AdminMediaCreateOriginalMutationVariables = {
+  id: string;
+  data: CreateOriginalUploadRequestDto;
+};
+
+export const useAdminMediaCreateOriginal = <
+  TError = ErrorType<ProblemDetailsDtoOutput>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof adminMediaCreateOriginal>>,
+      TError,
+      AdminMediaCreateOriginalMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof adminMediaCreateOriginal>>,
+  TError,
+  AdminMediaCreateOriginalMutationVariables,
+  TContext
+> => {
+  return useMutation(getAdminMediaCreateOriginalMutationOptions(options), queryClient);
+};
+
+export const getAdminMediaFinalizeOriginalUrl = (id: string) => {
+  return `/v1/admin/media/${id}/original/finalize`;
+};
+
+export const adminMediaFinalizeOriginal = async (
+  id: string,
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<AdminMediaDtoOutput> => {
+  return apiFetch<AdminMediaDtoOutput>(getAdminMediaFinalizeOriginalUrl(id), {
+    ...options,
+    method: "POST",
+  });
+};
+
+export const getAdminMediaFinalizeOriginalMutationKey = () =>
+  ["adminMediaFinalizeOriginal"] as const;
+
+export const getAdminMediaFinalizeOriginalMutationOptions = <
+  TError = ErrorType<ProblemDetailsDtoOutput>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof adminMediaFinalizeOriginal>>,
+    TError,
+    AdminMediaFinalizeOriginalMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof adminMediaFinalizeOriginal>>,
+  TError,
+  AdminMediaFinalizeOriginalMutationVariables,
+  TContext
+> => {
+  const mutationKey = getAdminMediaFinalizeOriginalMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof adminMediaFinalizeOriginal>>,
+    AdminMediaFinalizeOriginalMutationVariables
+  > = (props) => {
+    const { id } = props ?? {};
+
+    return adminMediaFinalizeOriginal(id, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type AdminMediaFinalizeOriginalMutationResult = NonNullable<
+  Awaited<ReturnType<typeof adminMediaFinalizeOriginal>>
+>;
+
+export type AdminMediaFinalizeOriginalMutationError = ErrorType<ProblemDetailsDtoOutput>;
+export type AdminMediaFinalizeOriginalMutationVariables = { id: string };
+
+export const useAdminMediaFinalizeOriginal = <
+  TError = ErrorType<ProblemDetailsDtoOutput>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof adminMediaFinalizeOriginal>>,
+      TError,
+      AdminMediaFinalizeOriginalMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof adminMediaFinalizeOriginal>>,
+  TError,
+  AdminMediaFinalizeOriginalMutationVariables,
+  TContext
+> => {
+  return useMutation(getAdminMediaFinalizeOriginalMutationOptions(options), queryClient);
+};
+
+export const getAdminMediaUpdateUrl = (id: string) => {
+  return `/v1/admin/media/${id}`;
+};
+
+export const adminMediaUpdate = async (
+  id: string,
+  updateMediaRequestDto: UpdateMediaRequestDto,
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<AdminMediaDtoOutput> => {
+  return apiFetch<AdminMediaDtoOutput>(getAdminMediaUpdateUrl(id), {
+    ...options,
+    method: "PATCH",
+    headers: getHeaders({ "Content-Type": "application/json" }, options?.headers),
+    body: JSON.stringify(updateMediaRequestDto),
+  });
+};
+
+export const getAdminMediaUpdateMutationKey = () => ["adminMediaUpdate"] as const;
+
+export const getAdminMediaUpdateMutationOptions = <
+  TError = ErrorType<ProblemDetailsDtoOutput>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof adminMediaUpdate>>,
+    TError,
+    AdminMediaUpdateMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof adminMediaUpdate>>,
+  TError,
+  AdminMediaUpdateMutationVariables,
+  TContext
+> => {
+  const mutationKey = getAdminMediaUpdateMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof adminMediaUpdate>>,
+    AdminMediaUpdateMutationVariables
+  > = (props) => {
+    const { id, data } = props ?? {};
+
+    return adminMediaUpdate(id, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type AdminMediaUpdateMutationResult = NonNullable<
+  Awaited<ReturnType<typeof adminMediaUpdate>>
+>;
+export type AdminMediaUpdateMutationBody = UpdateMediaRequestDto;
+export type AdminMediaUpdateMutationError = ErrorType<ProblemDetailsDtoOutput>;
+export type AdminMediaUpdateMutationVariables = { id: string; data: UpdateMediaRequestDto };
+
+export const useAdminMediaUpdate = <
+  TError = ErrorType<ProblemDetailsDtoOutput>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof adminMediaUpdate>>,
+      TError,
+      AdminMediaUpdateMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof adminMediaUpdate>>,
+  TError,
+  AdminMediaUpdateMutationVariables,
+  TContext
+> => {
+  return useMutation(getAdminMediaUpdateMutationOptions(options), queryClient);
+};
+
+export const getAdminMediaRemoveUrl = (id: string) => {
+  return `/v1/admin/media/${id}`;
+};
+
+export const adminMediaRemove = async (
+  id: string,
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<AdminProductMediaResponseDtoOutput> => {
+  return apiFetch<AdminProductMediaResponseDtoOutput>(getAdminMediaRemoveUrl(id), {
+    ...options,
+    method: "DELETE",
+  });
+};
+
+export const getAdminMediaRemoveMutationKey = () => ["adminMediaRemove"] as const;
+
+export const getAdminMediaRemoveMutationOptions = <
+  TError = ErrorType<ProblemDetailsDtoOutput>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof adminMediaRemove>>,
+    TError,
+    AdminMediaRemoveMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof adminMediaRemove>>,
+  TError,
+  AdminMediaRemoveMutationVariables,
+  TContext
+> => {
+  const mutationKey = getAdminMediaRemoveMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof adminMediaRemove>>,
+    AdminMediaRemoveMutationVariables
+  > = (props) => {
+    const { id } = props ?? {};
+
+    return adminMediaRemove(id, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type AdminMediaRemoveMutationResult = NonNullable<
+  Awaited<ReturnType<typeof adminMediaRemove>>
+>;
+
+export type AdminMediaRemoveMutationError = ErrorType<ProblemDetailsDtoOutput>;
+export type AdminMediaRemoveMutationVariables = { id: string };
+
+export const useAdminMediaRemove = <
+  TError = ErrorType<ProblemDetailsDtoOutput>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof adminMediaRemove>>,
+      TError,
+      AdminMediaRemoveMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof adminMediaRemove>>,
+  TError,
+  AdminMediaRemoveMutationVariables,
+  TContext
+> => {
+  return useMutation(getAdminMediaRemoveMutationOptions(options), queryClient);
+};
+
+export const getAdminMediaSetPrimaryUrl = (id: string) => {
+  return `/v1/admin/media/${id}/primary`;
+};
+
+export const adminMediaSetPrimary = async (
+  id: string,
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<AdminProductMediaResponseDtoOutput> => {
+  return apiFetch<AdminProductMediaResponseDtoOutput>(getAdminMediaSetPrimaryUrl(id), {
+    ...options,
+    method: "POST",
+  });
+};
+
+export const getAdminMediaSetPrimaryMutationKey = () => ["adminMediaSetPrimary"] as const;
+
+export const getAdminMediaSetPrimaryMutationOptions = <
+  TError = ErrorType<ProblemDetailsDtoOutput>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof adminMediaSetPrimary>>,
+    TError,
+    AdminMediaSetPrimaryMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof adminMediaSetPrimary>>,
+  TError,
+  AdminMediaSetPrimaryMutationVariables,
+  TContext
+> => {
+  const mutationKey = getAdminMediaSetPrimaryMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof adminMediaSetPrimary>>,
+    AdminMediaSetPrimaryMutationVariables
+  > = (props) => {
+    const { id } = props ?? {};
+
+    return adminMediaSetPrimary(id, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type AdminMediaSetPrimaryMutationResult = NonNullable<
+  Awaited<ReturnType<typeof adminMediaSetPrimary>>
+>;
+
+export type AdminMediaSetPrimaryMutationError = ErrorType<ProblemDetailsDtoOutput>;
+export type AdminMediaSetPrimaryMutationVariables = { id: string };
+
+export const useAdminMediaSetPrimary = <
+  TError = ErrorType<ProblemDetailsDtoOutput>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof adminMediaSetPrimary>>,
+      TError,
+      AdminMediaSetPrimaryMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof adminMediaSetPrimary>>,
+  TError,
+  AdminMediaSetPrimaryMutationVariables,
+  TContext
+> => {
+  return useMutation(getAdminMediaSetPrimaryMutationOptions(options), queryClient);
+};
+
+export const getAdminMediaRestoreUrl = (id: string) => {
+  return `/v1/admin/media/${id}/restore`;
+};
+
+export const adminMediaRestore = async (
+  id: string,
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<AdminProductMediaResponseDtoOutput> => {
+  return apiFetch<AdminProductMediaResponseDtoOutput>(getAdminMediaRestoreUrl(id), {
+    ...options,
+    method: "POST",
+  });
+};
+
+export const getAdminMediaRestoreMutationKey = () => ["adminMediaRestore"] as const;
+
+export const getAdminMediaRestoreMutationOptions = <
+  TError = ErrorType<ProblemDetailsDtoOutput>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof adminMediaRestore>>,
+    TError,
+    AdminMediaRestoreMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof adminMediaRestore>>,
+  TError,
+  AdminMediaRestoreMutationVariables,
+  TContext
+> => {
+  const mutationKey = getAdminMediaRestoreMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof adminMediaRestore>>,
+    AdminMediaRestoreMutationVariables
+  > = (props) => {
+    const { id } = props ?? {};
+
+    return adminMediaRestore(id, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type AdminMediaRestoreMutationResult = NonNullable<
+  Awaited<ReturnType<typeof adminMediaRestore>>
+>;
+
+export type AdminMediaRestoreMutationError = ErrorType<ProblemDetailsDtoOutput>;
+export type AdminMediaRestoreMutationVariables = { id: string };
+
+export const useAdminMediaRestore = <
+  TError = ErrorType<ProblemDetailsDtoOutput>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof adminMediaRestore>>,
+      TError,
+      AdminMediaRestoreMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof adminMediaRestore>>,
+  TError,
+  AdminMediaRestoreMutationVariables,
+  TContext
+> => {
+  return useMutation(getAdminMediaRestoreMutationOptions(options), queryClient);
 };
