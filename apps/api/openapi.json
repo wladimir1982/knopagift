@@ -8511,6 +8511,8 @@
                   "type": "string",
                   "enum": [
                     "image_too_small",
+                    "image_too_many_pixels",
+                    "image_unreadable",
                     "interrupted",
                     "unexpected_error",
                     null
@@ -8765,6 +8767,8 @@
                   "type": "string",
                   "enum": [
                     "image_too_small",
+                    "image_too_many_pixels",
+                    "image_unreadable",
                     "interrupted",
                     "unexpected_error",
                     null
@@ -9100,6 +9104,8 @@
                 "type": "string",
                 "enum": [
                   "image_too_small",
+                  "image_too_many_pixels",
+                  "image_unreadable",
                   "interrupted",
                   "unexpected_error",
                   null
@@ -9399,6 +9405,8 @@
             "type": "string",
             "enum": [
               "image_too_small",
+              "image_too_many_pixels",
+              "image_unreadable",
               "interrupted",
               "unexpected_error",
               null
