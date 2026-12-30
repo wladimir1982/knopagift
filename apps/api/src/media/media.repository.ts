@@ -1,13 +1,20 @@
 // Reading and locking media, and turning rows into the contract's shapes. The URLs of generated
 // files are built in one place, `toFiles`, for the admin and the storefront.
-import type { AdminMedia, Locale, MediaFile, MediaType, PublicMedia } from "@knopagift/contracts";
-import { and, desc, eq, isNotNull, isNull, ne, not, or, sql, type SQL } from "drizzle-orm";
+import type {
+  AdminMedia,
+  Locale,
+  MediaFile,
+  MediaType,
+  ProductThumbnail,
+  PublicMedia,
+} from "@knopagift/contracts";
+import { and, desc, eq, inArray, isNotNull, isNull, ne, not, or, sql, type SQL } from "drizzle-orm";
 import { requireFound } from "../catalog/edits";
 import { assertNotArchived, lockProduct } from "../catalog/product.repository";
 import type { Database, Transaction } from "../db/database.tokens";
 import {
   productMedia,
-  type productMediaFiles,
+  productMediaFiles,
   type productMediaSources,
   type products,
 } from "../db/schema";
@@ -180,6 +187,44 @@ export async function loadPrimaryImage(tx: Transaction, productId: string) {
     with: { translations: true },
   });
   return row && { status: row.status, altTexts: altTextsOf(row.translations) };
+}
+
+/**
+ * The ready primary images of these products by product id, each at its smallest generated width.
+ * WebP: every browser of the admin shows it, and at this size AVIF would save next to nothing.
+ */
+export async function loadThumbnails(
+  db: Database,
+  storage: MediaStorage,
+  productIds: readonly string[],
+): Promise<Map<string, ProductThumbnail>> {
+  if (productIds.length === 0) return new Map();
+  const rows = await db
+    .selectDistinctOn([productMedia.productId], {
+      productId: productMedia.productId,
+      dominantColor: productMedia.dominantColor,
+      key: productMediaFiles.key,
+      width: productMediaFiles.width,
+      height: productMediaFiles.height,
+    })
+    .from(productMedia)
+    .innerJoin(productMediaFiles, eq(productMediaFiles.mediaId, productMedia.id))
+    .where(
+      and(
+        inArray(productMedia.productId, [...productIds]),
+        eq(productMedia.isPrimary, true),
+        // The rows of the files are written before the files exist (media-image.ts).
+        eq(productMedia.status, "ready"),
+        eq(productMediaFiles.kind, "image"),
+        eq(productMediaFiles.format, "webp"),
+      ),
+    )
+    .orderBy(productMedia.productId, productMediaFiles.width);
+  return new Map(
+    rows.flatMap(({ productId, key, ...image }) =>
+      productId === null ? [] : [[productId, { ...image, url: storage.publicUrl(key) }]],
+    ),
+  );
 }
 
 function sharedFields(storage: MediaStorage, row: LoadedMedia) {

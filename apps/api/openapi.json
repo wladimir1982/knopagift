@@ -7121,6 +7121,36 @@
                     }
                   },
                   "additionalProperties": false
+                },
+                "thumbnail": {
+                  "type": "object",
+                  "properties": {
+                    "url": {
+                      "type": "string"
+                    },
+                    "width": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "height": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "dominantColor": {
+                      "type": "string",
+                      "nullable": true
+                    }
+                  },
+                  "required": [
+                    "url",
+                    "width",
+                    "height",
+                    "dominantColor"
+                  ],
+                  "additionalProperties": false,
+                  "nullable": true
                 }
               },
               "required": [
@@ -7132,7 +7162,8 @@
                 "variants",
                 "version",
                 "updatedAt",
-                "names"
+                "names",
+                "thumbnail"
               ],
               "additionalProperties": false
             }

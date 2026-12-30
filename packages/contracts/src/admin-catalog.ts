@@ -501,7 +501,10 @@ export type ProductLifecycleRequest = z.infer<typeof ProductLifecycleRequestSche
 
 export const DEFAULT_PAGE_SIZE = 24;
 
-/** Query strings carry text, so numbers are coerced; filters that are left out match everything. */
+/**
+ * Query strings carry text, so numbers are coerced. Filters that are left out match everything, with
+ * one exception: without a `status` archived products are left out; ask for `archived` to see them.
+ */
 export const AdminProductListQuerySchema = z.object({
   page: z.coerce.number().int().min(1).max(100_000).default(1),
   limit: z.coerce.number().int().min(1).max(100).default(DEFAULT_PAGE_SIZE),
@@ -517,6 +520,18 @@ export const AdminProductListQuerySchema = z.object({
 
 export type AdminProductListQuery = z.infer<typeof AdminProductListQuerySchema>;
 
+/** The primary image at the smallest generated width, for lists. */
+export const ProductThumbnailSchema = z.object({
+  /** Immutable: a changed picture gets a new URL. */
+  url: z.string(),
+  width: z.number().int(),
+  height: z.number().int(),
+  /** Such as `#a1b2c3`: shown until the picture has loaded. */
+  dominantColor: z.string().nullable(),
+});
+
+export type ProductThumbnail = z.infer<typeof ProductThumbnailSchema>;
+
 export const AdminProductListItemSchema = AdminProductSchema.pick({
   id: true,
   kind: true,
@@ -526,7 +541,11 @@ export const AdminProductListItemSchema = AdminProductSchema.pick({
   variants: true,
   version: true,
   updatedAt: true,
-}).extend({ names: perLocale(z.string().optional()) });
+}).extend({
+  names: perLocale(z.string().optional()),
+  /** Null without a primary image, and until that image is processed. */
+  thumbnail: ProductThumbnailSchema.nullable(),
+});
 
 export type AdminProductListItem = z.infer<typeof AdminProductListItemSchema>;
 
