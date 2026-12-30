@@ -53,7 +53,9 @@ export default defineConfig(({ command, mode }) => {
         },
       }),
     ],
-    server: { port: 5173, strictPort: true },
+    // Without a host Vite listens only on [::1] on Windows, and `adb reverse` from a phone connects to
+    // 127.0.0.1.
+    server: { host: "127.0.0.1", port: 5173, strictPort: true },
     preview: { port: 4173, strictPort: true },
   };
 });

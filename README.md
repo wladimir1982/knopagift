@@ -122,9 +122,8 @@ Passkeys, sign-out and "sign out on all devices" are managed at `/settings/secur
 To try sign-in on an Android phone, connect it over USB with USB debugging on and forward both ports. The phone then opens `http://localhost:5173`, which browsers treat as secure, so no HTTPS and no tunnel is needed:
 
 ```bash
-pnpm --filter api dev
-pnpm --filter admin dev --host 127.0.0.1   # adb connects over IPv4; by default Vite may listen on ::1 only
-adb reverse tcp:5173 tcp:5173              # with two phones: adb -s <serial> reverse …
+pnpm dev
+adb reverse tcp:5173 tcp:5173   # with two phones: adb -s <serial> reverse …
 adb reverse tcp:4000 tcp:4000
 ```
 
