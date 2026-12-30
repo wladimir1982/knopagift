@@ -36,9 +36,22 @@ export function ProductList({ search, onReset }: ProductListProps) {
 
   return (
     <>
-      <p ref={summary} role="status" tabIndex={-1} className="text-sm text-text-muted">
-        {data ? summaryText(data.total, data.page, pages) : !error && messages.common.loading}
-      </p>
+      <div className="flex flex-wrap items-center gap-x-4">
+        <p ref={summary} role="status" tabIndex={-1} className="text-sm text-text-muted">
+          {data ? summaryText(data.total, data.page, pages) : !error && messages.common.loading}
+        </p>
+        {filtered && (
+          <Button
+            variant="ghost"
+            onPress={() => {
+              onReset();
+              focusSummary();
+            }}
+          >
+            {texts.resetFilters}
+          </Button>
+        )}
+      </div>
       {error && (
         <LoadError
           error={error}
@@ -64,20 +77,7 @@ export function ProductList({ search, onReset }: ProductListProps) {
               <p className="text-text-muted">{texts.archiveHint}</p>
             </>
           )}
-          {data.total === 0 && filtered && (
-            <>
-              <p>{texts.nothingFound}</p>
-              <Button
-                variant="secondary"
-                onPress={() => {
-                  onReset();
-                  focusSummary();
-                }}
-              >
-                {texts.resetFilters}
-              </Button>
-            </>
-          )}
+          {data.total === 0 && filtered && <p>{texts.nothingFound}</p>}
           {data.total > 0 && data.items.length === 0 && <p>{texts.noSuchPage}</p>}
           <Pages page={data.page} pages={pages} onOpen={focusSummary} />
         </div>

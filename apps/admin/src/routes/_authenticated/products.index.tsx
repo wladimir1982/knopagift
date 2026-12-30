@@ -1,4 +1,4 @@
-import { isAccessoryAvailability, type ProductKind } from "@knopagift/contracts";
+import type { ProductKind } from "@knopagift/contracts";
 import { Tab, TabList, TabPanel, Tabs, buttonLook } from "@knopagift/ui";
 import { Link, createFileRoute } from "@tanstack/react-router";
 import { useCallback, useState } from "react";
@@ -31,27 +31,20 @@ function ProductsPage() {
     [navigate],
   );
 
-  /** Counts resets: new filters also forget a search that is typed but not sent yet. */
+  /** Counts resets: the search field also forgets what is typed but not sent yet. */
   const [resets, setResets] = useState(0);
-  const reset = () => {
+  const reset = (patch: ProductListSearch = {}) => {
     setResets(resets + 1);
-    change(NO_FILTERS);
-  };
-
-  const openKind = (next: ProductKind) => {
-    const { availability } = search;
-    // An accessory is never one of a kind or on request: such a filter would find nothing.
-    const fits = next === "product" || !availability || isAccessoryAvailability(availability);
-    change({
-      kind: next === "product" ? undefined : next,
-      availability: fits ? availability : undefined,
-    });
+    change({ ...NO_FILTERS, ...patch });
   };
 
   return (
     <>
       <PageTitle>{messages.products.title}</PageTitle>
-      <Tabs selectedKey={kind} onSelectionChange={(key) => openKind(key as ProductKind)}>
+      <Tabs
+        selectedKey={kind}
+        onSelectionChange={(key) => reset({ kind: key === "accessory" ? key : undefined })}
+      >
         <TabList aria-label={messages.products.kindsLabel}>
           {KINDS.map((id) => (
             <Tab key={id} id={id}>
@@ -59,16 +52,16 @@ function ProductsPage() {
             </Tab>
           ))}
         </TabList>
-        {/* Outside the panels: another tab keeps what is typed and the open filters. */}
+        {/* Outside the panels: the filter panel of a phone stays open when the tab changes. */}
         <div>
           <Link to="/products/new" search={{ kind: search.kind }} className={buttonLook()}>
             {messages.products.create[kind]}
           </Link>
         </div>
-        <ProductFilters key={resets} search={search} onChange={change} />
+        <ProductFilters resets={resets} search={search} onChange={change} />
         {KINDS.map((id) => (
           <TabPanel key={id} id={id}>
-            <ProductList search={search} onReset={reset} />
+            <ProductList search={search} onReset={() => reset()} />
           </TabPanel>
         ))}
       </Tabs>

@@ -142,9 +142,17 @@ describe("the product list", () => {
     expect(screen.getByText(format(texts.found, { total: "2" }))).toBeTruthy();
   });
 
-  it("switches to accessories with the keyboard and drops a filter they cannot have", async () => {
-    const { app } = open("/products?availability=on_request", {
-      [list("availability=on_request&kind=product&page=1")]: page([]),
+  it("switches to accessories with the keyboard and resets the search and filters", async () => {
+    const { app } = open("/products?search=кіт&status=draft&availability=on_request&page=2", {
+      [list(
+        new URLSearchParams({
+          search: "кіт",
+          status: "draft",
+          availability: "on_request",
+          kind: "product",
+          page: "2",
+        }).toString(),
+      )]: page([], 0, 2),
       [ACCESSORIES]: page([item(3, { kind: "accessory", names: { uk: "Тестовий аксесуар" } })]),
     });
     (await screen.findByRole("tab", { name: texts.kinds.product })).focus();
@@ -152,6 +160,8 @@ describe("the product list", () => {
 
     expect(await screen.findByRole("link", { name: "Тестовий аксесуар" })).toBeTruthy();
     expect(app.location()).toBe("/products?kind=accessory");
+    expect(screen.getByLabelText<HTMLInputElement>(texts.filters.search).value).toBe("");
+    expect(screen.getByRole("button", { name: texts.filters.open })).toBeTruthy();
     expect(screen.getByRole("link", { name: texts.create.accessory }).getAttribute("href")).toBe(
       "/products/new?kind=accessory",
     );
@@ -175,17 +185,26 @@ describe("the product list", () => {
     expect(await screen.findByRole("heading", { name: messages.home.title })).toBeTruthy();
   });
 
-  it("keeps a search that is still being typed when the tab changes", async () => {
-    const { app } = open("/products", {
-      [PRODUCTS]: page([]),
-      [ACCESSORIES]: page([]),
-      [searchFor("кіт").replace("kind=product", "kind=accessory")]: page([]),
-    });
+  it("forgets a search that is still being typed when the tab changes", async () => {
+    const { api, app } = open("/products", { [PRODUCTS]: page([]), [ACCESSORIES]: page([]) });
     await userEvent.type(await screen.findByLabelText(texts.filters.search), "кіт");
     await userEvent.click(screen.getByRole("tab", { name: texts.kinds.accessory }));
-    await waitFor(() =>
-      expect(app.router.state.location.search).toMatchObject({ kind: "accessory", search: "кіт" }),
-    );
+    await screen.findByText(texts.empty.accessory);
+    await new Promise((resolve) => setTimeout(resolve, 400));
+    expect(app.location()).toBe("/products?kind=accessory");
+    expect(api.calls.some(({ route }) => route.includes("search="))).toBe(false);
+  });
+
+  it("offers the reset also when something is found", async () => {
+    const { app } = open("/products?status=draft", {
+      [list("status=draft&kind=product&page=1")]: page([item(1)]),
+      [PRODUCTS]: page([item(1), item(2)]),
+    });
+    await screen.findByRole("link", { name: "Тестовий товар 1" });
+    await userEvent.click(screen.getByRole("button", { name: texts.resetFilters }));
+    expect(await screen.findByRole("link", { name: "Тестовий товар 2" })).toBeTruthy();
+    expect(app.location()).toBe("/products");
+    expect(screen.queryByRole("button", { name: texts.resetFilters })).toBeNull();
   });
 
   it("searches at once on Enter, and a reset forgets what is not sent yet", async () => {
@@ -345,6 +364,26 @@ describe("creating", () => {
     expect(api.to(CREATE)).toEqual([]);
   });
 
+  it("clears each error as soon as its field is right", async () => {
+    open("/products/new");
+    const name = await screen.findByRole("textbox", { name: new RegExp(messages.newProduct.name) });
+    await userEvent.click(screen.getByRole("button", { name: messages.newProduct.submit }));
+    await screen.findByText(messages.newProduct.nameInvalid);
+
+    await userEvent.type(name, "Т");
+    await waitFor(() => expect(screen.queryByText(messages.newProduct.nameInvalid)).toBeNull());
+    expect(screen.getByText(messages.newProduct.availabilityMissing)).toBeTruthy();
+    await userEvent.click(screen.getByRole("radio", { name: messages.availabilities.in_stock }));
+    await waitFor(() =>
+      expect(screen.queryByText(messages.newProduct.availabilityMissing)).toBeNull(),
+    );
+
+    // And comes back when the name is wrong again: no slug can be made from it.
+    await userEvent.clear(name);
+    await userEvent.type(name, "!");
+    expect(await screen.findByText(messages.newProduct.nameInvalid)).toBeTruthy();
+  });
+
   it("keeps what is typed when the connection is lost", async () => {
     open("/products/new");
     const name = await screen.findByRole<HTMLInputElement>("textbox", {
@@ -359,6 +398,19 @@ describe("creating", () => {
 });
 
 describe("the product page", () => {
+  it.each([
+    ["in_stock", 0, true],
+    ["in_stock", 3, false],
+    ["made_to_order", null, false],
+  ] as const)("explains an empty stock: %s, %s", async (availability, stock, explained) => {
+    const variants = [{ id: id(906), sku: null, price: null, stock, labels: {} }];
+    open(`/products/${id(6)}`, {
+      [`GET /v1/admin/products/${id(6)}`]: json(product(6, { availability, variants })),
+    });
+    await screen.findByRole("heading", { name: "Тестовий товар 6" });
+    expect(screen.queryByText(messages.product.stockHint) !== null).toBe(explained);
+  });
+
   it("says when there is no such product", async () => {
     open(`/products/${id(404)}`, {
       [`GET /v1/admin/products/${id(404)}`]: () => problem(404, "not_found"),

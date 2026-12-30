@@ -1,5 +1,5 @@
 // How a product reads in a list: its name, price and stock in Ukrainian.
-import type { AdminProductListItem, Locale } from "@knopagift/contracts";
+import { tracksStock, type AdminProductListItem, type Locale } from "@knopagift/contracts";
 import { format, formatMoney } from "../i18n/format";
 import { messages } from "../i18n/messages";
 
@@ -37,14 +37,26 @@ export function priceText(variants: Variants): string {
   return same ? price : format(messages.products.priceFrom, { price });
 }
 
+function unitsOf(variants: Variants): number {
+  return variants.reduce((sum, { stock }) => sum + (stock ?? 0), 0);
+}
+
+/** Stock is counted, but nothing is there: so it is with every new product. */
+export function isOutOfStock({
+  availability,
+  variants,
+}: Pick<AdminProductListItem, "availability" | "variants">): boolean {
+  return tracksStock(availability) && unitsOf(variants) === 0;
+}
+
 /** Units in stock of all variants, or how the product is ordered when stock is not tracked. */
 export function stockText({
   availability,
   variants,
 }: Pick<AdminProductListItem, "availability" | "variants">): string {
   const label = messages.availabilities[availability];
-  if (availability === "made_to_order" || availability === "on_request") return label;
-  const units = variants.reduce((sum, { stock }) => sum + (stock ?? 0), 0);
+  if (!tracksStock(availability)) return label;
+  const units = unitsOf(variants);
   const stock = units
     ? format(messages.products.inStock, { units: String(units) })
     : messages.products.outOfStock;

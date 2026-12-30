@@ -19,12 +19,14 @@ const texts = messages.products.filters;
 
 interface FiltersProps {
   search: ProductListSearch;
+  /** Another number empties the search field, also when its text is not in the URL yet. */
+  resets: number;
   /** `replace`: without a new step for the Back button. */
   onChange: (patch: ProductListSearch, options?: { replace: boolean }) => void;
 }
 
 /** On a phone the filters are behind a button that says how many are on; wider screens show them. */
-export function ProductFilters({ search, onChange }: FiltersProps) {
+export function ProductFilters({ search, resets, onChange }: FiltersProps) {
   const [open, setOpen] = useState(false);
   const panelId = useId();
   const active = countFilters(search);
@@ -38,7 +40,7 @@ export function ProductFilters({ search, onChange }: FiltersProps) {
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-col gap-3">
-        <SearchField value={search.search ?? ""} onSearch={onSearch} />
+        <SearchField key={resets} value={search.search ?? ""} onSearch={onSearch} />
         <div className="sm:hidden">
           <Button
             variant="secondary"

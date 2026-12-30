@@ -5,7 +5,7 @@ import { PageTitle } from "../../components/page-title";
 import { NoUkrainianBadge, StatusBadge } from "../../components/product-labels";
 import { NotFound, Pending } from "../../components/route-states";
 import { messages } from "../../i18n/messages";
-import { priceText, productName, stockText } from "../../products/texts";
+import { isOutOfStock, priceText, productName, stockText } from "../../products/texts";
 
 export const Route = createFileRoute("/_authenticated/products/$productId")({
   component: ProductPage,
@@ -48,6 +48,7 @@ function ProductSummary({ product }: { product: AdminProductDtoOutput }) {
         <span>{priceText(variants)}</span>
         <span className="text-text-muted">{stockText(product)}</span>
       </div>
+      {isOutOfStock(product) && <p>{messages.product.stockHint}</p>}
       <p>{messages.product.formComesLater}</p>
       <Link
         to="/products"
