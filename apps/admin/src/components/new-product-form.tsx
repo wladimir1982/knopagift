@@ -65,6 +65,8 @@ export function NewProductForm({ kind }: { kind: ProductKind }) {
         <FormTextField
           control={form.control}
           name="translations.uk.name"
+          // A name that gives no slug is an error of the slug, which this form does not have.
+          deps={["translations.uk.slug"]}
           label={texts.name}
           error={nameErrors && texts.nameInvalid}
           requiredText={messages.common.required}
