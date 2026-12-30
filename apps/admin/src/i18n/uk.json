@@ -12,11 +12,13 @@
     "retry": "Спробувати ще раз",
     "loadFailedTitle": "Не вдалося відкрити сторінку",
     "notFoundTitle": "Такої сторінки немає",
-    "goHome": "На головну"
+    "goHome": "На головну",
+    "required": "обов'язкове поле"
   },
   "nav": {
     "label": "Розділи",
     "home": "Головна",
+    "products": "Товари",
     "security": "Безпека"
   },
   "theme": {
@@ -122,6 +124,86 @@
     "signOut": "Вийти",
     "signOutEverywhere": "Вийти на всіх пристроях",
     "signOutEverywhereHint": "Завершить усі сесії, зокрема цю. Ключі доступу залишаться."
+  },
+  "products": {
+    "title": "Товари й аксесуари",
+    "kindsLabel": "Що показати",
+    "kinds": {
+      "product": "Товари",
+      "accessory": "Аксесуари"
+    },
+    "create": {
+      "product": "Створити товар",
+      "accessory": "Створити аксесуар"
+    },
+    "filters": {
+      "search": "Пошук за назвою",
+      "open": "Фільтри",
+      "openWithCount": "Фільтри ({count})",
+      "status": "Статус",
+      "anyStatus": "Усі, крім архівних",
+      "statuses": {
+        "draft": "Чернетки",
+        "published": "Опубліковані",
+        "hidden": "Приховані",
+        "archived": "Архівні"
+      },
+      "category": "Категорія",
+      "anyCategory": "Усі категорії",
+      "categoriesFailed": "Не вдалося завантажити категорії. Оновіть сторінку.",
+      "availability": "Наявність",
+      "anyAvailability": "Будь-яка"
+    },
+    "found": "Знайдено: {total}.",
+    "page": "Сторінка {page} з {pages}.",
+    "empty": {
+      "product": "Товарів ще немає. Створіть перший.",
+      "accessory": "Аксесуарів ще немає. Створіть перший."
+    },
+    "archiveHint": "Архівні тут не показані: їх відкриває фільтр «Архівні».",
+    "nothingFound": "За цим запитом нічого не знайдено.",
+    "resetFilters": "Скинути пошук і фільтри",
+    "noSuchPage": "На цій сторінці вже нічого немає.",
+    "pagesLabel": "Сторінки списку",
+    "previousPage": "Попередня",
+    "nextPage": "Наступна",
+    "noName": "Без назви",
+    "noUkrainian": "немає UK",
+    "noPrice": "Ціну не вказано",
+    "priceFrom": "від {price}",
+    "inStock": "На складі: {units}",
+    "outOfStock": "Немає на складі"
+  },
+  "newProduct": {
+    "title": {
+      "product": "Новий товар",
+      "accessory": "Новий аксесуар"
+    },
+    "intro": "Створимо чернетку: покупці її не бачать. Поля із зірочкою обов'язкові.",
+    "name": "Назва українською",
+    "nameInvalid": "Введіть назву до 200 символів. У ній має бути хоча б одна літера або цифра.",
+    "availability": "Наявність",
+    "availabilityMissing": "Виберіть один варіант.",
+    "submit": "Створити чернетку"
+  },
+  "product": {
+    "formComesLater": "Редагування з'явиться на цій сторінці трохи згодом.",
+    "backToList": {
+      "product": "До списку товарів",
+      "accessory": "До списку аксесуарів"
+    }
+  },
+  "productStatuses": {
+    "draft": "Чернетка",
+    "published": "Опубліковано",
+    "hidden": "Приховано",
+    "archived": "В архіві"
+  },
+  "availabilities": {
+    "in_stock": "В наявності",
+    "one_of_a_kind": "Єдиний екземпляр",
+    "made_to_order": "Під замовлення",
+    "on_request": "За запитом"
   },
   "stockMovementReasons": {
     "order": "Замовлення на сайті",

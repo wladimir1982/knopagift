@@ -11,7 +11,7 @@ interface FormTextFieldProps<Values extends FieldValues> extends Omit<
   "name" | "value" | "defaultValue" | "onChange" | "onBlur" | "ref"
 > {
   control: Control<Values>;
-  name: FieldPathByValue<Values, string>;
+  name: FieldPathByValue<Values, string | undefined>;
   /** Changes what is typed before the form stores and shows it. */
   parse?: (value: string) => string;
 }
@@ -31,7 +31,7 @@ export function FormTextField<Values extends FieldValues>({
       <TextField
         {...props}
         name={field.name}
-        value={field.value}
+        value={field.value ?? ""}
         onChange={(value) => field.onChange(parse(value))}
         onBlur={field.onBlur}
         ref={ref}

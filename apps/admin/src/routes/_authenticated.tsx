@@ -33,8 +33,11 @@ function AuthenticatedLayout() {
   return (
     <>
       <nav aria-label={messages.nav.label} className="flex flex-wrap items-center gap-x-4">
-        <Link to="/" className={NAV_LINK}>
+        <Link to="/" activeOptions={{ exact: true }} className={NAV_LINK}>
           {messages.nav.home}
+        </Link>
+        <Link to="/products" activeOptions={{ includeSearch: false }} className={NAV_LINK}>
+          {messages.nav.products}
         </Link>
         <Link to="/settings/security" className={NAV_LINK}>
           {messages.nav.security}
