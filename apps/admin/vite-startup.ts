@@ -8,8 +8,17 @@ export const startupPlugin = {
   name: "knopagift:startup",
   apply: "build",
   generateBundle(_options, bundle) {
-    for (const chunk of Object.values(bundle)) {
-      if (chunk.type !== "chunk" || !chunk.isEntry) continue;
+    // The entry files and everything they import statically: a browser loads all of it at once.
+    const atStart = new Set(
+      Object.values(bundle).flatMap((file) =>
+        file.type === "chunk" && file.isEntry ? [file.fileName] : [],
+      ),
+    );
+    // A set also visits what is added while it is being read.
+    for (const fileName of atStart) {
+      const chunk = bundle[fileName];
+      if (chunk?.type !== "chunk") continue;
+      for (const imported of chunk.imports) atStart.add(imported);
       const found = Object.keys(chunk.modules)
         .map((id) => id.replaceAll("\\", "/"))
         .find((id) => NOT_AT_START.some((pattern) => pattern.test(id)));
