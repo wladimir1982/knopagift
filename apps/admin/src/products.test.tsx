@@ -185,6 +185,23 @@ describe("the product list", () => {
     expect(await screen.findByRole("heading", { name: messages.home.title })).toBeTruthy();
   });
 
+  it("keeps everything when the open tab is pressed again", async () => {
+    const { app } = open("/products?search=кіт&status=draft", {
+      [list(
+        new URLSearchParams({
+          search: "кіт",
+          status: "draft",
+          kind: "product",
+          page: "1",
+        }).toString(),
+      )]: page([item(1)]),
+    });
+    await screen.findByRole("link", { name: "Тестовий товар 1" });
+    await userEvent.click(screen.getByRole("tab", { name: texts.kinds.product }));
+    expect(app.router.state.location.search).toMatchObject({ search: "кіт", status: "draft" });
+    expect(screen.getByLabelText<HTMLInputElement>(texts.filters.search).value).toBe("кіт");
+  });
+
   it("forgets a search that is still being typed when the tab changes", async () => {
     const { api, app } = open("/products", { [PRODUCTS]: page([]), [ACCESSORIES]: page([]) });
     await userEvent.type(await screen.findByLabelText(texts.filters.search), "кіт");

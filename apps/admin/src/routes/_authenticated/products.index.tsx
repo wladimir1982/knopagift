@@ -43,7 +43,10 @@ function ProductsPage() {
       <PageTitle>{messages.products.title}</PageTitle>
       <Tabs
         selectedKey={kind}
-        onSelectionChange={(key) => reset({ kind: key === "accessory" ? key : undefined })}
+        onSelectionChange={(key) => {
+          // React Aria also reports a press on the tab that is open already.
+          if (key !== kind) reset({ kind: key === "accessory" ? key : undefined });
+        }}
       >
         <TabList aria-label={messages.products.kindsLabel}>
           {KINDS.map((id) => (

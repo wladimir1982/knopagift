@@ -46,13 +46,18 @@ export function kindSearch(raw: Record<string, unknown>): Pick<ProductListSearch
  * makes no sense is overwritten with undefined, not left out.
  */
 export function productListSearch(raw: Record<string, unknown>): ProductListSearch {
+  const { kind } = kindSearch(raw);
+  const { in_stock, made_to_order } = AdminProductsListAvailability;
+  // As ACCESSORY_AVAILABILITIES of the contracts, which would bring Zod; a test compares them.
+  const availabilities: Record<string, AdminProductsListAvailability> =
+    kind === "accessory" ? { in_stock, made_to_order } : AdminProductsListAvailability;
   return {
-    ...kindSearch(raw),
+    kind,
     search: textOf(raw.search),
     status: oneOf(AdminProductsListStatus, raw.status),
     category:
       typeof raw.category === "string" && UUID.test(raw.category) ? raw.category : undefined,
-    availability: oneOf(AdminProductsListAvailability, raw.availability),
+    availability: oneOf(availabilities, raw.availability),
     page: pageOf(raw.page),
   };
 }

@@ -36,13 +36,13 @@ export function ProductList({ search, onReset }: ProductListProps) {
 
   return (
     <>
-      <div className="flex flex-wrap items-center gap-x-4">
-        <p ref={summary} role="status" tabIndex={-1} className="text-sm text-text-muted">
+      <div className="my-4 flex flex-wrap items-center gap-x-4 gap-y-2">
+        <p ref={summary} role="status" tabIndex={-1} className="my-0 text-sm text-text-muted">
           {data ? summaryText(data.total, data.page, pages) : !error && messages.common.loading}
         </p>
         {filtered && (
           <Button
-            variant="ghost"
+            variant="secondary"
             onPress={() => {
               onReset();
               focusSummary();

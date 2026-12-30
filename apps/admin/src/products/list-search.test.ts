@@ -1,4 +1,8 @@
-import { AdminProductListQuerySchema } from "@knopagift/contracts";
+import {
+  ACCESSORY_AVAILABILITIES,
+  AVAILABILITIES,
+  AdminProductListQuerySchema,
+} from "@knopagift/contracts";
 import { describe, expect, it } from "vitest";
 import { MAX_SEARCH_LENGTH, countFilters, productListSearch } from "./list-search";
 
@@ -38,6 +42,15 @@ describe("productListSearch", () => {
     expect(productListSearch(wrong)).toStrictEqual(nothing);
     expect(productListSearch({ kind: "product", search: "  ", page: 1 })).toStrictEqual(nothing);
     expect(productListSearch({ page: 1.5 })).toStrictEqual(nothing);
+  });
+
+  it("drops an availability that accessories cannot have", () => {
+    const kept = (kind: string) =>
+      AVAILABILITIES.filter(
+        (availability) => productListSearch({ kind, availability }).availability === availability,
+      );
+    expect(kept("accessory")).toEqual(ACCESSORY_AVAILABILITIES);
+    expect(kept("product")).toEqual(AVAILABILITIES);
   });
 
   it("reads a number as text and cuts what the API would refuse", () => {
