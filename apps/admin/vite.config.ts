@@ -4,6 +4,7 @@ import { tanstackRouter } from "@tanstack/router-plugin/vite";
 import react from "@vitejs/plugin-react";
 import { defineConfig, loadEnv } from "vite";
 import { VitePWA } from "vite-plugin-pwa";
+import { startupPlugin } from "./vite-startup";
 import { themePlugin } from "./vite-theme";
 import uk from "./src/i18n/uk.json" with { type: "json" };
 
@@ -25,6 +26,7 @@ export default defineConfig(({ command, mode }) => {
       react(),
       tailwindcss(),
       themePlugin,
+      startupPlugin,
       VitePWA({
         registerType: "autoUpdate",
         includeAssets: ["icon.svg", "apple-touch-icon.png"],
