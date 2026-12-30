@@ -7,6 +7,7 @@ import {
   composeRenderProps,
   type ButtonProps as AriaButtonProps,
 } from "react-aria-components";
+import { BUTTON_BASE, BUTTON_PRIMARY, BUTTON_SECONDARY } from "./button-look.js";
 
 export type ButtonVariant = "primary" | "secondary" | "danger" | "ghost";
 
@@ -22,14 +23,12 @@ export interface ButtonProps extends Omit<AriaButtonProps, "className" | "style"
 }
 
 const button = cva(
-  "inline-flex max-w-full wrap-break-word min-h-target min-w-target cursor-pointer items-center justify-center gap-2 rounded-control border px-4 py-2 font-semibold transition-colors data-disabled:cursor-default data-disabled:opacity-60 data-pending:cursor-default data-pending:opacity-60",
+  `${BUTTON_BASE} data-disabled:cursor-default data-disabled:opacity-60 data-pending:cursor-default data-pending:opacity-60`,
   {
     variants: {
       variant: {
-        primary:
-          "border-accent bg-accent text-on-accent data-hovered:border-accent-hover data-hovered:bg-accent-hover data-pressed:bg-accent-hover",
-        secondary:
-          "border-border-strong bg-surface-raised text-text data-hovered:border-text data-pressed:bg-highlight",
+        primary: `${BUTTON_PRIMARY} data-hovered:border-accent-hover data-hovered:bg-accent-hover data-pressed:bg-accent-hover`,
+        secondary: `${BUTTON_SECONDARY} data-hovered:border-text data-pressed:bg-highlight`,
         danger:
           "border-danger bg-danger text-on-danger data-hovered:border-danger-hover data-hovered:bg-danger-hover data-pressed:bg-danger-hover",
         ghost:
