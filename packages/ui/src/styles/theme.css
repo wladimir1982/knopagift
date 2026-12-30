@@ -57,6 +57,8 @@
   --spacing-8: var(--space-8);
   --spacing-12: var(--space-12);
   --spacing-target: var(--space-11);
+  /* The picture of a product in a list: `size-thumbnail`. */
+  --spacing-thumbnail: var(--space-18);
 
   /* Width of a page's content: `max-w-page` */
   --container-page: 40rem;
