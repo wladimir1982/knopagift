@@ -476,6 +476,9 @@ export const CreateProductRequestSchema = z.object({
 
 export type CreateProductRequest = z.infer<typeof CreateProductRequestSchema>;
 
+/** What a form holds before validation: defaults are not filled in yet. */
+export type CreateProductRequestInput = z.input<typeof CreateProductRequestSchema>;
+
 /**
  * Changing the availability to one that does not track stock writes the remaining units off;
  * changing it back starts from 0. Changing it to `one_of_a_kind` needs a single variant with at most
@@ -509,7 +512,7 @@ export const AdminProductListQuerySchema = z.object({
   page: z.coerce.number().int().min(1).max(100_000).default(1),
   limit: z.coerce.number().int().min(1).max(100).default(DEFAULT_PAGE_SIZE),
   kind: ProductKindSchema.optional(),
-  status: ProductStatusSchema.optional(),
+  status: ProductStatusSchema.optional().describe("Without it, archived products are left out."),
   availability: AvailabilitySchema.optional(),
   /** Products of the category and of its subcategories. */
   categoryId: z.uuid().optional(),

@@ -108,6 +108,7 @@ export {
   type CreateCategoryRequest,
   type CreateCollectionRequest,
   type CreateProductRequest,
+  type CreateProductRequestInput,
   type CreateProductVariantRequest,
   type MarkdownIssueParams,
   type PageTranslation,

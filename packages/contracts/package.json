@@ -4,6 +4,7 @@
   "private": true,
   "description": "Zod schemas, shared enums and cache-tag names: the single source of truth for API, admin and storefront (ADR-0004).",
   "type": "module",
+  "sideEffects": false,
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",

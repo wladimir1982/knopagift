@@ -1937,6 +1937,7 @@
             "name": "status",
             "required": false,
             "in": "query",
+            "description": "Without it, archived products are left out.",
             "schema": {
               "type": "string",
               "enum": [

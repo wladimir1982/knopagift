@@ -3508,6 +3508,7 @@ export type AdminProductsListParams = {
    */
   limit?: number;
   kind?: AdminProductsListKind;
+  /** Without it, archived products are left out. */
   status?: AdminProductsListStatus;
   availability?: AdminProductsListAvailability;
   /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$ */
