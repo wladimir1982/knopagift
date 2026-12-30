@@ -175,21 +175,53 @@ describe("the product list", () => {
     expect(await screen.findByRole("heading", { name: messages.home.title })).toBeTruthy();
   });
 
+  it("keeps a search that is still being typed when the tab changes", async () => {
+    const { app } = open("/products", {
+      [PRODUCTS]: page([]),
+      [ACCESSORIES]: page([]),
+      [searchFor("кіт").replace("kind=product", "kind=accessory")]: page([]),
+    });
+    await userEvent.type(await screen.findByLabelText(texts.filters.search), "кіт");
+    await userEvent.click(screen.getByRole("tab", { name: texts.kinds.accessory }));
+    await waitFor(() =>
+      expect(app.router.state.location.search).toMatchObject({ kind: "accessory", search: "кіт" }),
+    );
+  });
+
+  it("searches at once on Enter, and a reset forgets what is not sent yet", async () => {
+    const { api, app } = open("/products?status=draft", {
+      [list("status=draft&kind=product&page=1")]: page([]),
+      [PRODUCTS]: page([item(1)]),
+      [searchFor("кіт")]: page([]),
+    });
+    const reset = await screen.findByRole("button", { name: texts.resetFilters });
+    await userEvent.type(screen.getByLabelText(texts.filters.search), "кіт");
+    await userEvent.click(reset);
+    await screen.findByRole("link", { name: "Тестовий товар 1" });
+    await new Promise((resolve) => setTimeout(resolve, 400));
+    expect(app.location()).toBe("/products");
+    expect(api.calls.some(({ route }) => route.includes("search="))).toBe(false);
+
+    await userEvent.type(screen.getByLabelText(texts.filters.search), "кіт{Enter}");
+    expect(app.router.state.location.search).toMatchObject({ search: "кіт" });
+  });
+
   it("shows the search of the URL when Back or a reset changes it", async () => {
     const { app } = open("/products?search=старе", {
       [PRODUCTS]: page([item(1)]),
       [searchFor("старе")]: page([]),
     });
-    const field = await screen.findByLabelText<HTMLInputElement>(texts.filters.search);
-    expect(field.value).toBe("старе");
+    const input = () => screen.getByLabelText<HTMLInputElement>(texts.filters.search);
+    await screen.findByLabelText(texts.filters.search);
+    expect(input().value).toBe("старе");
     await userEvent.click(await screen.findByRole("button", { name: texts.resetFilters }));
     expect(await screen.findByRole("link", { name: "Тестовий товар 1" })).toBeTruthy();
-    expect(field.value).toBe("");
+    expect(input().value).toBe("");
     // The pressed button is gone: the focus is on the summary, not lost.
     expect(document.activeElement?.getAttribute("role")).toBe("status");
 
     app.router.history.back();
-    await waitFor(() => expect(field.value).toBe("старе"));
+    await waitFor(() => expect(input().value).toBe("старе"));
   });
 
   it("filters by status and category and counts the filters on the button", async () => {
@@ -253,6 +285,7 @@ describe("the product list", () => {
     await userEvent.click(screen.getByRole("button", { name: messages.common.retry }));
     expect(await screen.findByRole("link", { name: "Тестовий товар 1" })).toBeTruthy();
     expect(screen.queryByRole("alert")).toBeNull();
+    expect(document.activeElement?.getAttribute("role")).toBe("status");
   });
 });
 

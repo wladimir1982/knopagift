@@ -1,5 +1,6 @@
+import { AdminProductListQuerySchema } from "@knopagift/contracts";
 import { describe, expect, it } from "vitest";
-import { countFilters, productListSearch } from "./list-search";
+import { MAX_SEARCH_LENGTH, countFilters, productListSearch } from "./list-search";
 
 const category = "0198c5a0-0000-7000-8000-0000000000c1";
 
@@ -41,7 +42,10 @@ describe("productListSearch", () => {
 
   it("reads a number as text and cuts what the API would refuse", () => {
     expect(productListSearch({ search: 100 }).search).toBe("100");
-    expect(productListSearch({ search: "а".repeat(200) }).search).toHaveLength(100);
+    expect(productListSearch({ search: "а".repeat(200) }).search).toHaveLength(MAX_SEARCH_LENGTH);
+    const accepts = (length: number) =>
+      AdminProductListQuerySchema.safeParse({ search: "а".repeat(length) }).success;
+    expect([accepts(MAX_SEARCH_LENGTH), accepts(MAX_SEARCH_LENGTH + 1)]).toEqual([true, false]);
   });
 });
 

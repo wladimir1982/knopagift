@@ -39,7 +39,16 @@ export function ProductList({ search, onReset }: ProductListProps) {
       <p ref={summary} role="status" tabIndex={-1} className="text-sm text-text-muted">
         {data ? summaryText(data.total, data.page, pages) : !error && messages.common.loading}
       </p>
-      {error && <LoadError error={error} isRetrying={isFetching} onRetry={() => void refetch()} />}
+      {error && (
+        <LoadError
+          error={error}
+          isRetrying={isFetching}
+          onRetry={() => {
+            focusSummary();
+            void refetch();
+          }}
+        />
+      )}
       {data && (
         <div aria-busy={isPlaceholderData} className={isPlaceholderData ? "opacity-60" : ""}>
           {data.items.length > 0 && (

@@ -1,7 +1,7 @@
 import { isAccessoryAvailability, type ProductKind } from "@knopagift/contracts";
 import { Tab, TabList, TabPanel, Tabs, buttonLook } from "@knopagift/ui";
 import { Link, createFileRoute } from "@tanstack/react-router";
-import { useCallback } from "react";
+import { useCallback, useState } from "react";
 import { PageTitle } from "../../components/page-title";
 import { ProductFilters } from "../../components/product-filters";
 import { ProductList } from "../../components/product-list";
@@ -31,6 +31,13 @@ function ProductsPage() {
     [navigate],
   );
 
+  /** Counts resets: new filters also forget a search that is typed but not sent yet. */
+  const [resets, setResets] = useState(0);
+  const reset = () => {
+    setResets(resets + 1);
+    change(NO_FILTERS);
+  };
+
   const openKind = (next: ProductKind) => {
     const { availability } = search;
     // An accessory is never one of a kind or on request: such a filter would find nothing.
@@ -52,19 +59,16 @@ function ProductsPage() {
             </Tab>
           ))}
         </TabList>
+        {/* Outside the panels: another tab keeps what is typed and the open filters. */}
+        <div>
+          <Link to="/products/new" search={{ kind: search.kind }} className={buttonLook()}>
+            {messages.products.create[kind]}
+          </Link>
+        </div>
+        <ProductFilters key={resets} search={search} onChange={change} />
         {KINDS.map((id) => (
           <TabPanel key={id} id={id}>
-            <div className="mb-4">
-              <Link
-                to="/products/new"
-                search={{ kind: search.kind }}
-                className={buttonLook({ variant: "primary" })}
-              >
-                {messages.products.create[id]}
-              </Link>
-            </div>
-            <ProductFilters search={search} onChange={change} />
-            <ProductList search={search} onReset={() => change(NO_FILTERS)} />
+            <ProductList search={search} onReset={reset} />
           </TabPanel>
         ))}
       </Tabs>

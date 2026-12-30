@@ -150,6 +150,8 @@
       },
       "category": "Категорія",
       "anyCategory": "Усі категорії",
+      "chosenCategory": "Вибрана категорія",
+      "unknownCategory": "Категорію видалено",
       "categoriesFailed": "Не вдалося завантажити категорії. Оновіть сторінку.",
       "availability": "Наявність",
       "anyAvailability": "Будь-яка"

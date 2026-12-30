@@ -102,6 +102,11 @@ function SearchField({ value, onSearch }: { value: string; onSearch: (value: str
       label={texts.search}
       value={text}
       onChange={setText}
+      onKeyDown={({ key }) => {
+        if (key !== "Enter" || typed === sent) return;
+        setSent(typed);
+        onSearch(typed);
+      }}
       maxLength={MAX_SEARCH_LENGTH}
       autoComplete="off"
       enterKeyHint="search"
@@ -140,11 +145,16 @@ function Filter<Id extends string>({
 
 function CategoryFilter({ value, onChange }: Pick<FilterProps<string>, "value" | "onChange">) {
   const { data, isError } = useAdminCategoriesList();
+  const options = categoryOptions(data?.items ?? []);
+  // From the URL: not loaded yet, or deleted since. The filter is on, so it must not look empty.
+  if (value && !options.some(({ id }) => id === value)) {
+    options.push({ id: value, label: data ? texts.unknownCategory : texts.chosenCategory });
+  }
   return (
     <Filter
       label={texts.category}
       all={texts.anyCategory}
-      options={categoryOptions(data?.items ?? [])}
+      options={options}
       value={value}
       onChange={onChange}
       hint={isError ? texts.categoriesFailed : undefined}
