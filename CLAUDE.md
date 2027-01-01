@@ -63,10 +63,11 @@ pnpm dev              # run web, admin, api and its background worker
 pnpm build            # build everything (Turborepo)
 pnpm lint             # ESLint (type-aware) in every workspace and the repository root
 pnpm typecheck        # tsc --noEmit across workspaces
-pnpm test             # unit tests (Vitest), no database needed
+pnpm test             # unit tests (Vitest; node:test for scripts/), no database needed
 pnpm test:integration # tests against real PostgreSQL (*.integration.test.ts; needs pnpm db:up and ffmpeg)
 pnpm test:stories     # every story of packages/ui in Chromium, light and dark (axe, 44 px targets, overflow)
 pnpm storybook        # Storybook of packages/ui on http://localhost:6006
+pnpm phone            # open the running apps on an Android phone over USB (--off undoes it)
 pnpm format           # Prettier (format:check to verify only)
 pnpm generate         # write apps/api/openapi.json and regenerate packages/api-client
 pnpm clean            # remove build output and caches only

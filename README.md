@@ -65,6 +65,7 @@ Each app documents its environment variables in its own `.env.example`; the defa
 | `pnpm test:stories`     | Test every story of `packages/ui` in Chromium       |
 | `pnpm storybook`        | Open the components in Storybook on port 6006       |
 | `pnpm test:integration` | Tests with PostgreSQL (`pnpm db:up`) and ffmpeg     |
+| `pnpm phone`            | Open the running apps on an Android phone over USB  |
 | `pnpm format`           | Format with Prettier (`format:check` only checks)   |
 | `pnpm clean`            | Remove build output and caches only                 |
 
@@ -119,15 +120,7 @@ The session cookie `__Host-kg_admin` has the same flags everywhere (`Secure`, `H
 
 Passkeys, sign-out and "sign out on all devices" are managed at `/settings/security`. Every admin page lives in `apps/admin/src/routes/_authenticated/`, whose guard sends an admin without a session to sign-in and back; the API checks every request itself.
 
-To try sign-in on an Android phone, connect it over USB with USB debugging on and forward both ports. The phone then opens `http://localhost:5173`, which browsers treat as secure, so no HTTPS and no tunnel is needed:
-
-```bash
-pnpm dev
-adb reverse tcp:5173 tcp:5173   # with two phones: adb -s <serial> reverse …
-adb reverse tcp:4000 tcp:4000
-```
-
-An iPhone has no such forwarding and needs an HTTPS deployment.
+To try sign-in on an Android phone, connect it over USB and run `pnpm phone` while `pnpm dev` is running ([Check on a phone](CONTRIBUTING.md#check-on-a-phone)). The phone then opens `http://localhost:5173`, which browsers treat as secure, so no HTTPS and no tunnel is needed. An iPhone has no such forwarding and needs an HTTPS deployment.
 
 In production, `NODE_ENV=production` must be set (without it the API keeps its local defaults and serves Swagger UI), `ADMIN_ORIGIN` must be HTTPS, `ADMIN_RP_ID` the shared registrable domain (`knopagift.com`), `ADMIN_CODE_SECRET` a random value of at least 32 bytes (`openssl rand -base64 32`), `MEDIA_STORAGE=s3` with its settings ([media storage](docs/media-storage.md)), and `TRUST_PROXY` set when the API runs behind a reverse proxy (`apps/api/.env.example`). The admin CLI reads the same configuration, so it needs all of these too, the media settings included.
 

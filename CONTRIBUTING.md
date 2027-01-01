@@ -25,6 +25,20 @@ Setup and commands are in the [README](README.md#getting-started). The local Pos
 - Reset: `docker compose down -v`, then `pnpm db:up`. **This permanently deletes all local database data.** It is deliberately not a `pnpm` script.
 - Tests that touch the database run against this real PostgreSQL, never a mock (ADR-0005). They are `*.integration.test.ts` files, run by `pnpm test:integration`, each in its own temporary database; `pnpm test` never needs a database.
 
+### Check on a phone
+
+`pnpm phone` lets Chrome on an Android phone open the apps running on your computer, over USB. It needs `adb` from Android SDK Platform-Tools on the PATH (Windows: `winget install Google.PlatformTools`).
+
+1. On the phone, once: tap the build number in the system settings seven times, then turn on **USB debugging** in the developer options.
+2. Connect the phone with a USB data cable, unlock it and confirm "Allow USB debugging?".
+3. Run `pnpm dev`, and `pnpm phone` in a second terminal. It warns about every app that does not answer yet.
+4. On the phone, open `http://localhost:5173` (admin) or `http://localhost:3000` (storefront). Use `localhost`, not `127.0.0.1`: passkeys work only there.
+5. To sign in to the admin for the first time, choose "Новий пристрій?", enter your admin e-mail and then the code that the API prints to its log under `Mail`. The admin must exist already ([create one](README.md#admin-sign-in-locally)).
+
+The forwards disappear when the phone is disconnected, so run `pnpm phone` again after reconnecting it. `pnpm phone --off` removes them while it stays connected.
+
+With several devices connected, set `ANDROID_SERIAL` to the serial of the one to use (`adb devices` lists them), as for `adb` itself. In PowerShell: `$env:ANDROID_SERIAL = "<serial>"`; in Bash: `ANDROID_SERIAL=<serial> pnpm phone`.
+
 ### Database schema and migrations
 
 The schema is TypeScript in `apps/api/src/db/schema/`, one file per module re-exported from `schema/index.ts` (drizzle-kit reads only the index); migrations are SQL in `apps/api/drizzle/` (ADR-0005).
