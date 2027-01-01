@@ -48,6 +48,9 @@
         "packages/config/package.json"
       ]
     },
+    "//#test:root": {
+      "inputs": ["scripts/**"]
+    },
     "generate": {
       "cache": false
     },
