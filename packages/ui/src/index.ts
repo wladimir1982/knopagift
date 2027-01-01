@@ -1,5 +1,6 @@
 export type { SortedFiles } from "./accepted-files.js";
 export { AiLabel, Badge, type AiLabelProps, type BadgeProps, type BadgeTone } from "./badge.js";
+export { buttonLook } from "./button-look.js";
 export { Button, type ButtonProps, type ButtonVariant } from "./button.js";
 export { Checkbox, type CheckboxProps } from "./checkbox.js";
 export { ComboBox, type ComboBoxProps } from "./combo-box.js";

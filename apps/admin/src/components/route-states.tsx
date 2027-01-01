@@ -1,5 +1,6 @@
-// What the router shows while a page loads, when it cannot load, and when it does not exist.
-import { Button } from "@knopagift/ui";
+// What the router shows while a page loads, when it cannot load, and when it does not exist. Part of
+// the start-up JavaScript, so the button is a native one: `Button` would bring React Aria with it.
+import { buttonLook } from "@knopagift/ui";
 import { Link, useRouter, type ErrorComponentProps } from "@tanstack/react-router";
 import { errorMessage } from "../auth/errors";
 import { messages } from "../i18n/messages";
@@ -17,7 +18,9 @@ export function LoadFailed({ error }: ErrorComponentProps) {
     <>
       <PageTitle>{messages.common.loadFailedTitle}</PageTitle>
       <ErrorMessage>{errorMessage(error)}</ErrorMessage>
-      <Button onPress={() => void router.invalidate()}>{messages.common.retry}</Button>
+      <button type="button" className={buttonLook()} onClick={() => void router.invalidate()}>
+        {messages.common.retry}
+      </button>
     </>
   );
 }

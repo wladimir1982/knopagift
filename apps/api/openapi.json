@@ -1937,6 +1937,7 @@
             "name": "status",
             "required": false,
             "in": "query",
+            "description": "Without it, archived products are left out.",
             "schema": {
               "type": "string",
               "enum": [
@@ -7121,6 +7122,36 @@
                     }
                   },
                   "additionalProperties": false
+                },
+                "thumbnail": {
+                  "type": "object",
+                  "properties": {
+                    "url": {
+                      "type": "string"
+                    },
+                    "width": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "height": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "dominantColor": {
+                      "type": "string",
+                      "nullable": true
+                    }
+                  },
+                  "required": [
+                    "url",
+                    "width",
+                    "height",
+                    "dominantColor"
+                  ],
+                  "additionalProperties": false,
+                  "nullable": true
                 }
               },
               "required": [
@@ -7132,7 +7163,8 @@
                 "variants",
                 "version",
                 "updatedAt",
-                "names"
+                "names",
+                "thumbnail"
               ],
               "additionalProperties": false
             }

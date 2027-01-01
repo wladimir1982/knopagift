@@ -153,11 +153,11 @@ export async function loadProduct(db: Database | Transaction, id: string): Promi
   };
 }
 
-/** The products with these ids as list items, in the same order. */
+/** The products with these ids as list items without their pictures, in the same order. */
 export async function loadProductListItems(
   db: Database,
   ids: string[],
-): Promise<AdminProductListItem[]> {
+): Promise<Omit<AdminProductListItem, "thumbnail">[]> {
   if (ids.length === 0) return [];
   const rows = await db.query.products.findMany({
     where: { id: { in: ids } },

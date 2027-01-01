@@ -41,6 +41,7 @@ The system's scheme decides until a person chooses light or dark in `ThemeSwitch
 `packages/ui` wraps each React Aria component once. The apps import only from `@knopagift/ui`, never from `react-aria-components`.
 
 - **No `className`:** the look is chosen by props such as `variant` and `tone`. Inside the package variants are written with `cva`; an app adds only the space around a component.
+- **A link that looks like a button** takes `className={buttonLook({ variant })}`. The admin's error page uses it for a native button too: that page is part of the start-up JavaScript and must work when another file does not load.
 - **Texts are props**, from the translation files of the app (also the text of `AiLabel`). React Aria's own texts, numbers and dates follow `I18nProvider`; an app that uses the components renders it once, with the language of the page.
 - **Fields** share `label`, `hint` and `error`, and are controlled: `value` and `onChange(value)` (`isSelected` for `Checkbox` and `Switch`). With React Hook Form use `useController`, not `register`. React Aria says `isDisabled`, so pass `field.disabled` to it when a form can be disabled. `requiredText="…"` makes a field required: an asterisk for the eyes, the text for screen readers. Explain the asterisk once at the top of the form. The form validates; the browser's own messages are off.
 - **A running action** is `<Button isPending>`: the button does nothing but keeps the focus, and `pendingText` tells screen readers that it is working.

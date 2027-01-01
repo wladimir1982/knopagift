@@ -4,6 +4,8 @@ import { tanstackRouter } from "@tanstack/router-plugin/vite";
 import react from "@vitejs/plugin-react";
 import { defineConfig, loadEnv } from "vite";
 import { VitePWA } from "vite-plugin-pwa";
+import { localUrlPlugin } from "./vite-local-url";
+import { startupPlugin } from "./vite-startup";
 import { themePlugin } from "./vite-theme";
 import uk from "./src/i18n/uk.json" with { type: "json" };
 
@@ -25,6 +27,8 @@ export default defineConfig(({ command, mode }) => {
       react(),
       tailwindcss(),
       themePlugin,
+      startupPlugin,
+      localUrlPlugin,
       VitePWA({
         registerType: "autoUpdate",
         includeAssets: ["icon.svg", "apple-touch-icon.png"],
@@ -51,7 +55,9 @@ export default defineConfig(({ command, mode }) => {
         },
       }),
     ],
-    server: { port: 5173, strictPort: true },
+    // Without a host Vite listens only on [::1] on Windows, and `adb reverse` from a phone connects to
+    // 127.0.0.1.
+    server: { host: "127.0.0.1", port: 5173, strictPort: true },
     preview: { port: 4173, strictPort: true },
   };
 });

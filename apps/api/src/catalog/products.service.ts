@@ -8,14 +8,15 @@ import {
   type UpdateProductRequest,
 } from "@knopagift/contracts";
 import { HttpStatus, Inject, Injectable } from "@nestjs/common";
-import { and, desc, eq, exists, inArray, notInArray, or, sql, type SQL } from "drizzle-orm";
+import { and, desc, eq, exists, inArray, ne, notInArray, or, sql, type SQL } from "drizzle-orm";
 import { assertRecentStepUp, type AdminSession } from "../admin-auth/admin-session";
 import { DATABASE, type Database, type Transaction } from "../db/database.tokens";
 import { categories, productCollections, productTranslations, products } from "../db/schema";
 import { SqlState, onSqlState } from "../db/sql-state";
 import { ProblemException } from "../http/problem";
 import { detachMedia } from "../media/detach-media";
-import { loadPrimaryImage } from "../media/media.repository";
+import { loadPrimaryImage, loadThumbnails } from "../media/media.repository";
+import { MEDIA_STORAGE, type MediaStorage } from "../media-storage/media-storage";
 import { assertAccessoryRules } from "./accessories";
 import { requireVersion } from "./edits";
 import { assertOneOfAKind } from "./one-of-a-kind";
@@ -56,6 +57,7 @@ export class ProductsService {
   constructor(
     @Inject(DATABASE) private readonly db: Database,
     private readonly storefront: StorefrontCache,
+    @Inject(MEDIA_STORAGE) private readonly storage: MediaStorage,
   ) {}
 
   async list(query: AdminProductListQuery): Promise<AdminProductListResponse> {
@@ -71,11 +73,17 @@ export class ProductsService {
         .limit(limit)
         .offset((page - 1) * limit),
     ]);
-    const items = await loadProductListItems(
-      this.db,
-      rows.map((row) => row.id),
-    );
-    return { items, page, limit, total };
+    const ids = rows.map((row) => row.id);
+    const [items, thumbnails] = await Promise.all([
+      loadProductListItems(this.db, ids),
+      loadThumbnails(this.db, this.storage, ids),
+    ]);
+    return {
+      items: items.map((item) => ({ ...item, thumbnail: thumbnails.get(item.id) ?? null })),
+      page,
+      limit,
+      total,
+    };
   }
 
   async get(id: string): Promise<AdminProduct> {
@@ -229,7 +237,8 @@ export class ProductsService {
     const { kind, status, availability, categoryId, collectionId, search } = query;
     return and(
       kind && eq(products.kind, kind),
-      status && eq(products.status, status),
+      // Archived products are out of the way until they are asked for.
+      status ? eq(products.status, status) : ne(products.status, "archived"),
       availability && eq(products.availability, availability),
       categoryId
         ? or(

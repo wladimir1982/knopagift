@@ -1,12 +1,21 @@
 import { MutationCache, QueryCache, QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { I18nProvider, Toasts } from "@knopagift/ui";
+import { I18nProvider } from "@knopagift/ui";
 import { RouterProvider, type RouterHistory } from "@tanstack/react-router";
+import { Suspense, lazy, type ComponentType } from "react";
 import { ApiError } from "./api";
 import { isUnauthenticated } from "./auth/errors";
 import { endSession } from "./auth/session";
 import { createAppRouter } from "./router";
 
 const MAX_RETRIES = 2;
+
+/**
+ * Loaded after the first page, because it brings React Aria. When that fails, the app goes on without
+ * toasts instead of showing nothing at all.
+ */
+const Toasts = lazy<ComponentType>(() =>
+  import("./components/toasts").catch(() => ({ default: () => null })),
+);
 
 /** The query client and the router, wired so that a lost session anywhere leads to sign-in. */
 export function createApp(history?: RouterHistory) {
@@ -58,7 +67,9 @@ export function App({ queryClient, router }: ReturnType<typeof createApp>) {
       <QueryClientProvider client={queryClient}>
         <RouterProvider router={router} />
       </QueryClientProvider>
-      <Toasts />
+      <Suspense>
+        <Toasts />
+      </Suspense>
     </I18nProvider>
   );
 }

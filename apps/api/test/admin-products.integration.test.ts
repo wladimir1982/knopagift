@@ -2,7 +2,8 @@
 import type { AdminProduct, AdminProductListResponse } from "@knopagift/contracts";
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { productVariants, stockMovements } from "../src/db/schema";
+import { productMedia, productMediaFiles, productVariants, stockMovements } from "../src/db/schema";
+import { MEDIA_STORAGE, type MediaStorage } from "../src/media-storage/media-storage";
 import { CatalogApi, UNKNOWN_ID, uniqueName, variantId, variantPath } from "./support/catalog-api";
 
 let api: CatalogApi;
@@ -342,6 +343,59 @@ describe("listing", () => {
     expect(await idsOf(`categoryId=${parent}&status=published`)).toEqual([inChild.id]);
     expect(await idsOf(`categoryId=${parent}&availability=in_stock`)).toEqual([inParent.id]);
     expect(await idsOf(`categoryId=${parent}&status=hidden`)).toEqual([]);
+  });
+
+  it("leaves archived products out unless they are asked for", async () => {
+    const categoryId = await api.categoryId();
+    const live = await api.completeDraft({ categoryId });
+    const archived = await api.act(await api.published({ categoryId }), "archive");
+
+    expect(await list(`categoryId=${categoryId}`)).toMatchObject({
+      items: [{ id: live.id }],
+      total: 1,
+    });
+    expect(await idsOf(`categoryId=${categoryId}&status=archived`)).toEqual([archived.id]);
+  });
+
+  it("shows the smallest WebP of the primary image once it is ready", async () => {
+    const categoryId = await api.categoryId();
+    const { id: productId } = await api.completeDraft({ categoryId });
+    const thumbnail = async () => (await list(`categoryId=${categoryId}`)).items[0]?.thumbnail;
+    // The image of the fixture has no files.
+    expect(await thumbnail()).toBeNull();
+
+    const primary = eq(productMedia.productId, productId);
+    const [media] = await api.db
+      .update(productMedia)
+      .set({ dominantColor: "#a1b2c3" })
+      .where(primary)
+      .returning({ mediaId: productMedia.id });
+    if (!media) throw new Error("The product has no media");
+    const file = (name: string, width: number) => ({
+      ...media,
+      key: `p/${media.mediaId}/${name}`,
+      width,
+      height: width,
+    });
+    await api.db.insert(productMediaFiles).values([
+      { ...file("test-640.webp", 640), kind: "image", format: "webp" },
+      { ...file("test-320.avif", 320), kind: "image", format: "avif" },
+      { ...file("test-320.webp", 320), kind: "image", format: "webp" },
+      { ...file("test-og.jpg", 100), kind: "og", format: "jpeg" },
+    ]);
+    // Another picture of the gallery is not the one lists show.
+    await api.db
+      .insert(productMedia)
+      .values({ productId, type: "image", provenance: "photo", status: "processing" });
+    expect(await thumbnail()).toEqual({
+      url: api.app.get<MediaStorage>(MEDIA_STORAGE).publicUrl(`p/${media.mediaId}/test-320.webp`),
+      width: 320,
+      height: 320,
+      dominantColor: "#a1b2c3",
+    });
+
+    await api.db.update(productMedia).set({ status: "processing" }).where(primary);
+    expect(await thumbnail()).toBeNull();
   });
 
   it("returns pages with the total", async () => {
