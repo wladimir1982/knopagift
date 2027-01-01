@@ -23,7 +23,8 @@ async function phone({
     env,
     adb: async (command) => {
       calls.push(command.join(" "));
-      if (fail) throw fail(command);
+      const failure = fail?.(command);
+      if (failure) throw failure;
       if (command[0] === "devices") {
         return `List of devices attached\r\n${devices.join("\r\n")}\r\n\r\n`;
       }
@@ -119,6 +120,11 @@ describe("the choice of the device", () => {
       devices: ["PHONE1\tunauthorized"],
       message: /has not allowed USB debugging[^]*Allow USB debugging\?/,
     },
+    {
+      name: "a phone that Linux does not let the user access",
+      devices: ["PHONE1\tno permissions (missing udev rules?); see [http://example.com]"],
+      message: /may not access the phone PHONE1[^]*udev rules/,
+    },
     { name: "an offline phone", devices: ["PHONE1\toffline"], message: /not ready .*"offline"/ },
     {
       name: "two devices",
@@ -178,6 +184,26 @@ describe("adb failures", () => {
 
     assert.equal(code, 1);
     assert.equal(errors, "adb devices failed: error: closed");
+  });
+
+  it("does not claim success when a forward fails", async () => {
+    const failed = Object.assign(new Error("Command failed"), { code: 1 });
+    const { code, out, errors } = await phone({
+      fail: (command) =>
+        command.includes("tcp:4000") ? adbError(command, failed, "error: closed\n") : undefined,
+    });
+
+    assert.equal(code, 1);
+    assert.equal(out, "");
+    assert.match(errors, /reverse tcp:4000 tcp:4000 failed: error: closed/);
+  });
+
+  it("says when adb did not answer in time", async () => {
+    const killed = Object.assign(new Error("Command failed"), { killed: true });
+    const { code, errors } = await phone({ fail: (command) => adbError(command, killed, "") });
+
+    assert.equal(code, 1);
+    assert.equal(errors, "adb devices failed: no answer in time");
   });
 
   it("does not hide a bug in the script", async () => {

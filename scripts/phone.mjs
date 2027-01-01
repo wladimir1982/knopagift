@@ -41,7 +41,7 @@ export function parseDevices(output) {
     });
 }
 
-/** The device to use: the one in ANDROID_SERIAL, as adb itself does, or else the only one connected. */
+/** The device to use: the one whose serial is in ANDROID_SERIAL, or else the only one connected. */
 export function chooseDevice(devices, wantedSerial) {
   const device = wantedSerial
     ? devices.find(({ serial }) => serial === wantedSerial)
@@ -72,6 +72,12 @@ export function chooseDevice(devices, wantedSerial) {
     throw new PhoneError(
       `The phone ${device.serial} has not allowed USB debugging from this computer.\n` +
         'Unlock it, confirm "Allow USB debugging?" and run the command again.',
+    );
+  }
+  if (device.state.startsWith("no permissions")) {
+    throw new PhoneError(
+      `This user may not access the phone ${device.serial} (adb reports "${device.state}").\n` +
+        "On Linux, install the udev rules for Android devices, then reconnect the cable.",
     );
   }
   if (device.state !== "device") {
